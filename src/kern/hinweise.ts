@@ -1,4 +1,4 @@
-import { ALLERGENS, type Allergen, type Food, type FoodTag } from './lebensmittel';
+import { ALLERGENS, EU_GROUPS, type Allergen, type EuGroup, type Food, type FoodTag } from './lebensmittel';
 import { stepText, type Portions, type ScaledIngredient } from './portion';
 import type { LocalizedText } from './pruefen';
 import type { Step } from './rezepte';
@@ -26,8 +26,14 @@ export function linseedLevel(grams: number): LinseedLevel {
 export type SafetyHint =
   | { kind: 'leinsamen'; grams: number; level: LinseedLevel }
   | { kind: 'tk_beere' }
-  | { kind: 'zimt'; grams: number };
+  | { kind: 'zimt'; grams: number }
+  | { kind: 'waschen' | 'blattgemuese' | 'chia' | 'koffein' };
 
+/** Tiefkühlbeeren: als solche geführt oder per Schalter „tiefgekühlt“. */
+export const needsHeating = ({ food, frozen }: ScaledIngredient): boolean =>
+  food.tags.includes('tk_beere') || (frozen === true && food.frozenSwitch === true);
+
+/** Jede Art von Hinweis höchstens einmal, egal wie viele Zutaten sie auslösen. */
 export function safetyHints(ingredients: readonly ScaledIngredient[]): SafetyHint[] {
   const tagged = (tag: FoodTag) => ingredients.filter(({ food }) => food.tags.includes(tag));
   const total = (list: readonly ScaledIngredient[]) => list.reduce((sum, { amount }) => sum + amount, 0);
@@ -38,9 +44,13 @@ export function safetyHints(ingredients: readonly ScaledIngredient[]): SafetyHin
     const grams = total(linseed);
     hints.push({ kind: 'leinsamen', grams, level: linseedLevel(grams) });
   }
-  if (tagged('tk_beere').length > 0) hints.push({ kind: 'tk_beere' });
+  if (tagged('chia').length > 0) hints.push({ kind: 'chia' });
+  if (ingredients.some(needsHeating)) hints.push({ kind: 'tk_beere' });
+  if (tagged('waschen').length > 0) hints.push({ kind: 'waschen' });
+  if (tagged('blattgemuese').length > 0) hints.push({ kind: 'blattgemuese' });
   const cinnamon = tagged('zimt');
   if (cinnamon.length > 0) hints.push({ kind: 'zimt', grams: total(cinnamon) });
+  if (tagged('koffein').length > 0) hints.push({ kind: 'koffein' });
   return hints;
 }
 
@@ -51,22 +61,26 @@ export function preparationSteps(
   portions: Portions,
   heatBerries: string,
 ): string[] {
-  const berries = ingredients.some(({ food }) => food.tags.includes('tk_beere'));
+  const berries = ingredients.some(needsHeating);
   return [...(berries ? [heatBerries] : []), ...steps.map((step) => stepText(step, portions))];
 }
 
 export interface AllergenSummary {
   contains: Allergen[];
   mayContain: Allergen[];
+  /** Gruppen, die bei mindestens einer Zutat unbekannt sind. */
+  unknown: EuGroup[];
   unknownNotes: LocalizedText[];
 }
 
 export function allergenSummary(foods: readonly Food[]): AllergenSummary {
   const contained = new Set(foods.flatMap((food) => food.allergens.contains));
   const traces = new Set(foods.flatMap((food) => food.allergens.mayContain));
+  const unknown = new Set(foods.flatMap((food) => food.allergens.unknown));
   return {
     contains: ALLERGENS.filter((allergen) => contained.has(allergen)),
     mayContain: ALLERGENS.filter((allergen) => traces.has(allergen) && !contained.has(allergen)),
+    unknown: EU_GROUPS.filter((group) => unknown.has(group)),
     unknownNotes: foods.flatMap((food) => (food.allergens.unknownNote ? [food.allergens.unknownNote] : [])),
   };
 }

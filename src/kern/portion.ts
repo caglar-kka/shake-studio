@@ -6,6 +6,8 @@ export type Portions = (typeof PORTIONS)[number];
 
 export interface ScaledIngredient extends Ingredient {
   food: Food;
+  /** Schalter „tiefgekühlt“ im Mixer. */
+  frozen?: boolean;
 }
 
 export interface ScaledRecipe {

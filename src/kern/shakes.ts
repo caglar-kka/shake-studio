@@ -10,6 +10,8 @@ const ID = /^[a-z0-9][a-z0-9:._-]{0,99}$/;
 export interface ShakeIngredient {
   foodId: string;
   amount: number;
+  /** Schalter „tiefgekühlt“; fehlt, wenn er aus ist. */
+  frozen?: boolean;
 }
 
 export interface SavedShake {
@@ -25,9 +27,10 @@ const isId = (value: unknown): value is string => typeof value === 'string' && I
 
 function parseIngredient(value: unknown): ShakeIngredient | null {
   if (!isObject(value)) return null;
-  const { foodId, amount } = value;
+  const { foodId, amount, frozen } = value;
   if (!isId(foodId) || typeof amount !== 'number') return null;
-  return amount > 0 && amount <= AMOUNT_MAX ? { foodId, amount } : null;
+  if (frozen !== undefined && typeof frozen !== 'boolean') return null;
+  return amount > 0 && amount <= AMOUNT_MAX ? { foodId, amount, ...(frozen ? { frozen } : {}) } : null;
 }
 
 function parseShake(value: unknown): SavedShake | null {

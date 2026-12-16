@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import css from '../src/oberflaeche/css/mixer.css?raw';
 import { emptyDraft, mixerFoods, mixerView, savedView, shakesView, shakeView, summaryView } from '../src/oberflaeche/mixer';
-import { validCollection, validFoods } from './daten';
+import { validFoods } from './daten';
 import { Element, fakeDocument } from './dom-attrappe';
 
 beforeAll(() => vi.stubGlobal('document', fakeDocument));
 afterAll(() => vi.unstubAllGlobals());
 
-const foods = () => mixerFoods(validFoods(), validCollection());
+const foods = () => mixerFoods(validFoods());
 const byClass = (root: Element, name: string) =>
   root.descendants().filter((node) => node.attributes.class?.split(' ').includes(name));
 const wrap = (nodes: unknown[]) => {
@@ -111,7 +111,8 @@ describe('Prüfen und gespeicherte Shakes', () => {
       'Hinweis zu Tiefkühlbeeren',
       'Milch',
       'Hafer (glutenhaltiges Getreide)',
-      'Unbekannt bedeutet nicht frei.',
+      'Spuren sind unbekannt.',
+      'Laut Rezeptur nicht enthalten',
       'Die Allergenangaben beziehen sich auf die Standardzutaten.',
     ]) {
       expect(text).toContain(expected);

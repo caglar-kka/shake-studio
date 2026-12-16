@@ -1,3 +1,5 @@
+import { parseGroups } from './allergenfilter';
+import type { EuGroup } from './lebensmittel';
 import { cleanName } from './name';
 import { isObject } from './pruefen';
 import { parseShakes, SHAKES_MAX, type SavedShake, type ShakeIngredient } from './shakes';
@@ -12,8 +14,13 @@ export const DATA_KEY = `${NAMESPACE}daten`;
  * statt ihn beim nächsten Speichern der übrigen Daten zu verlieren.
  */
 export const SHAKES_KEY = `${NAMESPACE}shakes`;
+/** Ebenfalls eigene Einträge, aus demselben Grund. */
+export const FILTER_KEY = `${NAMESPACE}allergenfilter`;
+export const RECENT_KEY = `${NAMESPACE}zuletzt`;
+export const RECENT_MAX = 8;
 export const SCHEMA_VERSION = 1;
 export const SHAKES_SCHEMA_VERSION = 1;
+export const FILTER_SCHEMA_VERSION = 1;
 
 /** Asynchron, damit der Speicher später ohne Umbau ausgetauscht werden kann. */
 export interface KeyValueStore {
@@ -76,6 +83,26 @@ export function parseStoredShakes(raw: string | null): ShakesLoad {
 const serializeShakes = (shakes: readonly SavedShake[]) =>
   JSON.stringify({ schemaVersion: SHAKES_SCHEMA_VERSION, shakes });
 
+/** defekt: Es ist ein Filter gespeichert, aber nicht lesbar. Das muss sichtbar werden. */
+export type FilterLoad = { status: 'ok' | 'defekt'; gruppen: EuGroup[] };
+
+export function parseStoredFilter(raw: string | null): FilterLoad {
+  if (raw === null) return { status: 'ok', gruppen: [] };
+  const broken: FilterLoad = { status: 'defekt', gruppen: [] };
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return broken;
+  }
+  if (!isObject(value) || value.schemaVersion !== FILTER_SCHEMA_VERSION) return broken;
+  const gruppen = parseGroups(value.gruppen);
+  return gruppen ? { status: 'ok', gruppen } : broken;
+}
+
+const serializeFilter = (gruppen: readonly EuGroup[]) =>
+  JSON.stringify({ schemaVersion: FILTER_SCHEMA_VERSION, gruppen });
+
 export function parseUserData(raw: string | null): LoadResult {
   if (raw === null) return { status: 'ok', data: defaultData() };
   const broken: LoadResult = { status: 'defekt', data: defaultData() };
@@ -131,9 +158,46 @@ export function createUserStore(store: KeyValueStore) {
     }
   };
 
+  const loadFilter = async (): Promise<FilterLoad> => {
+    try {
+      return parseStoredFilter(await store.get(FILTER_KEY));
+    } catch {
+      return { status: 'defekt', gruppen: [] };
+    }
+  };
+
+  /** Nur eine Bequemlichkeit: Nicht Lesbares zählt als leer. */
+  const loadRecent = async (): Promise<string[]> => {
+    try {
+      const value: unknown = JSON.parse((await store.get(RECENT_KEY)) ?? '[]');
+      if (!Array.isArray(value)) return [];
+      return value.filter((id): id is string => typeof id === 'string').slice(0, RECENT_MAX);
+    } catch {
+      return [];
+    }
+  };
+
   return {
     load,
     loadShakes,
+    loadFilter,
+    loadRecent,
+    /** Die neue Auswahl ersetzt auch einen nicht lesbaren Eintrag. */
+    setFilter: (gruppen: readonly EuGroup[]): Promise<boolean> =>
+      enqueue(async () => {
+        try {
+          await store.set(FILTER_KEY, serializeFilter(gruppen));
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    addRecent: (id: string): Promise<string[]> =>
+      enqueue(async () => {
+        const next = [id, ...(await loadRecent()).filter((entry) => entry !== id)].slice(0, RECENT_MAX);
+        await store.set(RECENT_KEY, JSON.stringify(next)).catch(() => undefined);
+        return next;
+      }),
     addShake: (name: string, ingredients: readonly ShakeIngredient[], now = new Date()): Promise<ShakeResult> =>
       enqueue(async () => {
         const current = await loadShakes();
@@ -143,7 +207,7 @@ export function createUserStore(store: KeyValueStore) {
           id: `user:${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
           name: cleanName(name) || 'Mein Shake',
           created: now.toISOString(),
-          ingredients: ingredients.map(({ foodId, amount }) => ({ foodId, amount })),
+          ingredients: ingredients.map(({ foodId, amount, frozen }) => ({ foodId, amount, ...(frozen ? { frozen } : {}) })),
         };
         // Nie etwas schreiben, das beim nächsten Lesen als defekt gelten würde.
         if (!parseShakes([shake])) return { ok: false, reason: 'speicher' };
@@ -175,27 +239,32 @@ export function createUserStore(store: KeyValueStore) {
     setName: (name: string) => change((data) => ({ ...data, name: cleanName(name) })),
     finishWelcome: (name: string) => change((data) => ({ ...data, name: cleanName(name), welcomed: true })),
     /**
-     * Ersetzt Favoriten und Name durch den Stand einer Sicherung, ebenso die Shakes, wenn sie
-     * welche enthält. Ältere Sicherungen kennen keine Shakes; dann bleiben die vorhandenen.
+     * Ersetzt Favoriten und Name durch den Stand einer Sicherung, ebenso Shakes und
+     * Allergenfilter, wenn sie welche enthält. Was eine ältere Sicherung nicht kennt, bleibt.
      */
-    restore: (backup: Pick<UserData, 'favorites' | 'name'> & { shakes?: SavedShake[] }): Promise<SaveResult> =>
+    restore: (
+      backup: Pick<UserData, 'favorites' | 'name'> & { shakes?: SavedShake[]; allergenfilter?: EuGroup[] },
+    ): Promise<SaveResult> =>
       enqueue(async () => {
         if ((await load()).status === 'defekt') return { ok: false, reason: 'defekt' };
         if (backup.shakes && (await loadShakes()).status === 'defekt') return { ok: false, reason: 'defekt' };
         const data: UserData = { favorites: [...backup.favorites], name: cleanName(backup.name), welcomed: true };
-        let previous: string | null = null;
-        let replaced = false;
+        const writes: [string, string][] = [
+          ...(backup.shakes ? [[SHAKES_KEY, serializeShakes(backup.shakes)] as [string, string]] : []),
+          ...(backup.allergenfilter ? [[FILTER_KEY, serializeFilter(backup.allergenfilter)] as [string, string]] : []),
+          [DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data })],
+        ];
+        const written: [string, string | null][] = [];
         try {
-          if (backup.shakes) {
-            previous = await store.get(SHAKES_KEY);
-            await store.set(SHAKES_KEY, serializeShakes(backup.shakes));
-            replaced = true;
+          for (const [key, value] of writes) {
+            const previous = await store.get(key);
+            await store.set(key, value);
+            written.push([key, previous]);
           }
-          await store.set(DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data }));
         } catch {
-          // Ganz oder gar nicht: die schon ersetzten Shakes zurückschreiben.
-          if (replaced) {
-            await (previous === null ? store.remove(SHAKES_KEY) : store.set(SHAKES_KEY, previous)).catch(() => undefined);
+          // Ganz oder gar nicht: schon ersetzte Einträge zurückschreiben.
+          for (const [key, previous] of written) {
+            await (previous === null ? store.remove(key) : store.set(key, previous)).catch(() => undefined);
           }
           return { ok: false, reason: 'speicher' };
         }

@@ -40,23 +40,35 @@ export function changeAmount(mix: Mix, food: Food, direction: 1 | -1, foods: rea
  * Gilt auch für gespeicherte oder wiederhergestellte Shakes. Unbekannte IDs fehlen hier.
  */
 export function mixIngredients(stored: readonly ShakeIngredient[], foods: readonly Food[]): ScaledIngredient[] {
-  const amounts = new Map(stored.map(({ foodId, amount }) => [foodId, amount]));
+  const entries = new Map(stored.map((entry) => [entry.foodId, entry]));
   let linseedLeft = LINSEED_MAX;
   return foods.flatMap((food) => {
-    const wanted = amounts.get(food.id);
-    if (wanted === undefined || !food.mixer) return [];
-    let amount = Math.min(wanted, food.mixer.max);
+    const entry = entries.get(food.id);
+    if (entry === undefined || !food.mixer) return [];
+    let amount = Math.min(entry.amount, food.mixer.max);
     if (isLinseed(food)) {
       amount = Math.min(amount, linseedLeft);
       linseedLeft -= amount;
     }
     if (amount <= 0) return [];
     const measure = measureText(food, amount);
-    return [{ foodId: food.id, amount, unit: food.mixer.unit, ...(measure ? { measure: { de: measure } } : {}), food }];
+    const frozen = entry.frozen === true && food.frozenSwitch === true;
+    return [
+      {
+        foodId: food.id,
+        amount,
+        unit: food.mixer.unit,
+        ...(measure ? { measure: { de: measure } } : {}),
+        ...(frozen ? { frozen } : {}),
+        food,
+      },
+    ];
   });
 }
 
-export const toStored = (mix: Mix): ShakeIngredient[] => [...mix].map(([foodId, amount]) => ({ foodId, amount }));
+/** `frozen`: Zutaten, deren Schalter „tiefgekühlt“ an ist. */
+export const toStored = (mix: Mix, frozen: ReadonlySet<string> = new Set()): ShakeIngredient[] =>
+  [...mix].map(([foodId, amount]) => ({ foodId, amount, ...(frozen.has(foodId) ? { frozen: true } : {}) }));
 
 const FRACTIONS: Record<number, string> = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' };
 

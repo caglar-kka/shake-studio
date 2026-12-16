@@ -17,6 +17,11 @@
       "quelle": "USDA FoodData Central, FDC 171265 (Milk, whole, 3.25% milkfat): 1 cup (236,6 ml) = 244 g",
       "url": "https://fdc.nal.usda.gov/food-details/171265/measures",
       "abgerufen": "2026-12-16"
+    },
+    "wasser": {
+      "gJeMl": 1.0,
+      "quelle": "Festlegung des Auftraggebers: Wasser 1,0 g/ml",
+      "abgerufen": "2026-12-16"
     }
   },
   "lebensmittel": {
@@ -40,6 +45,42 @@
     "backkakao": { "code": "S713000", "name": "Kakaopulver stark entölt", "je100g": { "kcal": 311, "protein": 25.503, "fat": 11.2, "carbs": 12.3, "fiber": 29.688, "omega3": 0 }, "sorte": "nicht angegeben", "annahme": "Sorte nicht angegeben. Ersatzwert für die Rechnung: stark entölt.", "anzeige": "Backkakao: stark entölt gerechnet (Annahme)." },
     "honig": { "code": "S120000", "name": "Honig", "je100g": { "kcal": 305, "protein": 0.4, "fat": 0, "carbs": 74.091, "fiber": null, "omega3": 0 }, "annahme": "Ballaststoffe im BLS unter der Nachweisgrenze, hier unbekannt.", "anzeige": "Honig: Ballaststoffgehalt unbekannt, deshalb ist diese Summe unvollständig." },
     "rapsoel": { "code": "Q180000", "name": "Rapsöl/Rüböl", "je100g": { "kcal": 900, "protein": 0, "fat": 100, "carbs": 0, "fiber": 0, "omega3": 8.47 } },
-    "zimt-gemahlen": { "code": "FDC 171320", "name": "Spices, cinnamon, ground", "je100g": { "kcal": 247, "protein": 3.99, "fat": 1.24, "carbs": 27.49, "fiber": 53.1, "omega3": 0.011 }, "quelle": "Ergänzung, nicht BLS: USDA FoodData Central, SR Legacy, FDC 171320", "url": "https://api.nal.usda.gov/fdc/v1/food/171320?api_key=DEMO_KEY", "abgerufen": "2026-12-16", "annahme": "Kein Eintrag für Zimt im BLS 4.0 gefunden. Kohlenhydrate wie im BLS ohne Ballaststoffe: 80,59 g (by difference) − 53,1 g.", "anzeige": "Zimt: Werte aus USDA FoodData Central, nicht aus dem BLS; Sorte nicht angegeben." }
+    "zimt-gemahlen": { "code": "FDC 171320", "name": "Spices, cinnamon, ground", "je100g": { "kcal": 247, "protein": 3.99, "fat": 1.24, "carbs": 27.49, "fiber": 53.1, "omega3": 0.011 }, "quelle": "Ergänzung, nicht BLS: USDA FoodData Central, SR Legacy, FDC 171320", "url": "https://api.nal.usda.gov/fdc/v1/food/171320?api_key=DEMO_KEY", "abgerufen": "2026-12-16", "annahme": "Kein Eintrag für Zimt im BLS 4.0 gefunden. Kohlenhydrate wie im BLS ohne Ballaststoffe: 80,59 g (by difference) − 53,1 g.", "anzeige": "Zimt: Werte aus USDA FoodData Central, nicht aus dem BLS; Sorte nicht angegeben." },
+    "fettarme-milch-1-5": { "code": "M111200", "name": "Milch fettarm, frisch, 1,5 % Fett, pasteurisiert", "je100g": { "kcal": 44, "protein": 3.49, "fat": 1.54, "carbs": 3.86, "fiber": 0, "omega3": 0.01 } },
+    "buttermilch": { "code": "M150000", "name": "Buttermilch", "je100g": { "kcal": 39, "protein": 3.23, "fat": 0.56, "carbs": 4.73, "fiber": 0, "omega3": 0.0049 } },
+    "kefir": { "code": "M130300", "name": "Kefir mind. 3,5 % Fett", "je100g": { "kcal": 63, "protein": 3.164, "fat": 3.5, "carbs": 4.13, "fiber": 0, "omega3": 0.016 } },
+    "haferdrink": { "code": "C660000", "name": "Haferdrink ungesüßt", "je100g": { "kcal": 29, "protein": 0.74, "fat": 1.01, "carbs": 4, "fiber": 0.45, "omega3": 0.0069 } },
+    "sojadrink": { "code": "H841100", "name": "Sojadrink ungesüßt", "je100g": { "kcal": 30, "protein": 3.22, "fat": 1.297, "carbs": 0.4, "fiber": 1.75, "omega3": 0.0877 } },
+    "mandeldrink": { "code": "H800000", "name": "Mandeldrink ungesüßt", "je100g": { "kcal": 24, "protein": 0.87, "fat": 2.159, "carbs": 0.2, "fiber": 0.13, "omega3": 0.0006 } },
+    "wasser": { "code": "N110000", "name": "Trinkwasser", "je100g": { "kcal": 0, "protein": 0, "fat": 0, "carbs": 0, "fiber": 0, "omega3": 0 } },
+    "orangensaft": { "code": "F603600", "name": "Orangensaft", "je100g": { "kcal": 41, "protein": 0.75, "fat": null, "carbs": 8.5, "fiber": 0.31, "omega3": 0 } },
+    "apfelsaft": { "code": "F110600", "name": "Apfelsaft", "je100g": { "kcal": 44, "protein": 0.097, "fat": null, "carbs": 10.585, "fiber": 0.31, "omega3": 0 } },
+    "skyr-natur": { "code": "M710100", "name": "Skyr, Frischkäse < 10 % Fett i. Tr.", "je100g": { "kcal": 64, "protein": 10.35, "fat": 0.84, "carbs": 3.19, "fiber": 0.18, "omega3": 0 } },
+    "magerquark": { "code": "M713100", "name": "Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr.", "je100g": { "kcal": 66, "protein": 11.85, "fat": 0.18, "carbs": 3.68, "fiber": 0, "omega3": 0.00051 } },
+    "naturjoghurt-1-5": { "code": "M141200", "name": "Joghurt fettarm, mind. 1,5 % bis max. 1,8 % Fett", "je100g": { "kcal": 62, "protein": 5.035, "fat": 1.6, "carbs": 6.046, "fiber": 0, "omega3": 0.011 } },
+    "sojajoghurt-natur": { "code": "H844000", "name": "Soja-Joghurtalternative ungesüßt", "je100g": { "kcal": 44, "protein": 4.17, "fat": 2.67, "carbs": 0.33, "fiber": 0, "omega3": 0.148 } },
+    "erdbeeren": { "code": "F301100", "name": "Erdbeere roh", "je100g": { "kcal": 38, "protein": 0.82, "fat": 0.4, "carbs": 5.917, "fiber": 2, "omega3": 0.1045 } },
+    "himbeeren": { "code": "F302100", "name": "Himbeere roh", "je100g": { "kcal": 43, "protein": 1, "fat": 0.3, "carbs": 5.2, "fiber": 4.7, "omega3": 0.065 } },
+    "heidelbeeren": { "code": "F304100", "name": "Heidelbeere roh", "je100g": { "kcal": 61, "protein": 0.5, "fat": 0.6, "carbs": 9.7, "fiber": 4.9, "omega3": 0.184194 } },
+    "kirschen": { "code": "F211100", "name": "Süßkirsche roh", "je100g": { "kcal": 70, "protein": 0.9, "fat": 0.31, "carbs": 15.33, "fiber": 1.9, "omega3": 0.046 } },
+    "apfel": { "code": "F110100", "name": "Apfel roh", "je100g": { "kcal": 58, "protein": 0.424, "fat": 0.5, "carbs": 11.7, "fiber": 2.275, "omega3": 0.044 } },
+    "birne": { "code": "F130100", "name": "Birne roh", "je100g": { "kcal": 58, "protein": 0.3, "fat": 0.29, "carbs": 13.16, "fiber": 2.8, "omega3": 0.0186 } },
+    "pfirsich": { "code": "F203100", "name": "Pfirsich roh", "je100g": { "kcal": 39, "protein": 0.7, "fat": 0.11, "carbs": 8.02, "fiber": 1.7, "omega3": 0.001 } },
+    "ananas": { "code": "F501100", "name": "Ananas roh", "je100g": { "kcal": 46, "protein": 0.5, "fat": 0.1, "carbs": 9.4, "fiber": 1.4, "omega3": 0.0118 } },
+    "kiwi": { "code": "F514100", "name": "Kiwi roh", "je100g": { "kcal": 61, "protein": 0.9, "fat": 0.5, "carbs": 10.1, "fiber": 3.9, "omega3": 0.1 } },
+    "orange": { "code": "F603100", "name": "Orange roh", "je100g": { "kcal": 49, "protein": 1, "fat": 0.2, "carbs": 8.85, "fiber": 2.2, "omega3": 0.025375 } },
+    "spinat": { "code": "G211100", "name": "Spinat roh", "je100g": { "kcal": 18, "protein": 2.067, "fat": 0.3, "carbs": 0.93, "fiber": 1.8, "omega3": 0.134 } },
+    "gurke": { "code": "G520100", "name": "Gurke roh", "je100g": { "kcal": 16, "protein": 1.062, "fat": 0.2, "carbs": 1.97, "fiber": 0.9, "omega3": 0.042 } },
+    "moehre": { "code": "G620100", "name": "Karotte/Möhre, roh", "je100g": { "kcal": 40, "protein": 0.84, "fat": 0.4, "carbs": 6.471, "fiber": 2.9, "omega3": 0.00517 } },
+    "cashewkerne": { "code": "H170100", "name": "Cashewkern", "je100g": { "kcal": 618, "protein": 21.01, "fat": 47.1, "carbs": 26, "fiber": 3, "omega3": 0.08 } },
+    "erdnuesse": { "code": "H110600", "name": "Erdnuss geröstet", "je100g": { "kcal": 620, "protein": 29, "fat": 49.7, "carbs": 9.9, "fiber": 8.4, "omega3": 0.025 } },
+    "mandelmus": { "code": "H212800", "name": "Mandelmus", "je100g": { "kcal": 559, "protein": 25.3, "fat": 46.6, "carbs": 4.51, "fiber": 10.3, "omega3": 0.042 } },
+    "chiasamen": { "code": "H480100", "name": "Chia-Samen", "je100g": { "kcal": 479, "protein": 22.11, "fat": 32.79, "carbs": 3.66, "fiber": 40.23, "omega3": 19.41 } },
+    "dinkelflocken": { "code": "C236100", "name": "Dinkel Flocken", "je100g": { "kcal": 337, "protein": 14.25, "fat": 2.45, "carbs": 58.82, "fiber": 11.53, "omega3": 0.06 } },
+    "haferkleie": { "code": "C138000", "name": "Hafer Kleie", "je100g": { "kcal": 371, "protein": 15.6, "fat": 7.7, "carbs": 53.3, "fiber": 12.9, "omega3": 0.1 } },
+    "ahornsirup": { "code": "S151100", "name": "Ahornsirup", "je100g": { "kcal": 240, "protein": 0.04, "fat": 0.06, "carbs": 59.9, "fiber": null, "omega3": null } },
+    "zitronensaft": { "code": "F601600", "name": "Zitronensaft", "je100g": { "kcal": 30, "protein": 0.63, "fat": 0.3, "carbs": 1.7, "fiber": 0.129, "omega3": 0.072 } },
+    "schokoladeneis": { "code": "S242000", "name": "Schokoladeneis", "je100g": { "kcal": 232, "protein": 3.62, "fat": 10.48, "carbs": 29.25, "fiber": 2.41, "omega3": 0.3941 } },
+    "eiswuerfel": { "code": "N110000", "name": "Trinkwasser", "je100g": { "kcal": 0, "protein": 0, "fat": 0, "carbs": 0, "fiber": 0, "omega3": 0 } }
   }
 }

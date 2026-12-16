@@ -1,3 +1,5 @@
+import { parseGroups } from './allergenfilter';
+import type { EuGroup } from './lebensmittel';
 import { cleanName } from './name';
 import type { UserData } from './nutzerdaten';
 import { isObject } from './pruefen';
@@ -8,15 +10,18 @@ export const BACKUP_FORMAT = 'shake-studio-sicherung';
 /**
  * Version des Dateiformats, unabhängig von der Version des Speicherformats.
  * 1: Name und Favoriten. 2: zusätzlich die selbst gemixten Shakes.
+ * 3: zusätzlich der Schalter „tiefgekühlt“ je Zutat und der Allergenfilter.
  */
-export const BACKUP_VERSION = 2;
-/** Reicht für die Höchstzahl an Shakes; alles Größere ist keine Sicherung. */
-export const BACKUP_MAX_BYTES = 500_000;
+export const BACKUP_VERSION = 3;
+/** Reicht für 100 Shakes mit allen Zutaten; alles Größere ist keine Sicherung. */
+export const BACKUP_MAX_BYTES = 2_000_000;
 
 const FAVORITES_MAX = 1000;
 const ID = /^[a-z0-9][a-z0-9:._-]{0,99}$/;
 const KEYS_V1 = ['erstellt', 'favorites', 'format', 'name', 'version'];
 const KEYS_V2 = [...KEYS_V1, 'shakes'].sort();
+const KEYS_V3 = [...KEYS_V2, 'allergenfilter'].sort();
+const KEYS: Record<number, string[]> = { 1: KEYS_V1, 2: KEYS_V2, 3: KEYS_V3 };
 
 export interface Backup {
   /** Zeitpunkt der Sicherung (ISO 8601). */
@@ -25,6 +30,8 @@ export interface Backup {
   name: string;
   /** Fehlt bei Sicherungen im Format 1. */
   shakes?: SavedShake[];
+  /** Fehlt bei Sicherungen im Format 1 und 2. */
+  allergenfilter?: EuGroup[];
 }
 
 export type BackupResult =
@@ -32,7 +39,12 @@ export type BackupResult =
   /** kaputt: nicht lesbar oder unvollständig. fremd: andere Datei. neuer: Format einer späteren App-Version. */
   | { ok: false; reason: 'kaputt' | 'fremd' | 'neuer' };
 
-export function createBackup(data: UserData, shakes: readonly SavedShake[], now: Date): string {
+export function createBackup(
+  data: UserData,
+  shakes: readonly SavedShake[],
+  now: Date,
+  filter: readonly EuGroup[] = [],
+): string {
   const file = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -40,6 +52,7 @@ export function createBackup(data: UserData, shakes: readonly SavedShake[], now:
     name: data.name,
     favorites: data.favorites,
     shakes,
+    allergenfilter: filter,
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -65,8 +78,8 @@ export function parseBackup(text: string): BackupResult {
   const { version, erstellt, name, favorites } = value;
   // Vor den Feldern prüfen: Eine neuere Version darf andere Felder haben.
   if (typeof version === 'number' && Number.isInteger(version) && version > BACKUP_VERSION) return fail('neuer');
-  if (version !== 1 && version !== 2) return fail('kaputt');
-  if (Object.keys(value).sort().join() !== (version === 1 ? KEYS_V1 : KEYS_V2).join()) return fail('kaputt');
+  if (version !== 1 && version !== 2 && version !== 3) return fail('kaputt');
+  if (Object.keys(value).sort().join() !== KEYS[version]!.join()) return fail('kaputt');
   if (typeof erstellt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(erstellt) || Number.isNaN(Date.parse(erstellt))) {
     return fail('kaputt');
   }
@@ -76,5 +89,8 @@ export function parseBackup(text: string): BackupResult {
   const backup: Backup = { erstellt, name, favorites: [...new Set(favorites)] };
   if (version === 1) return { ok: true, backup };
   const shakes = parseShakes(value.shakes);
-  return shakes ? { ok: true, backup: { ...backup, shakes } } : fail('kaputt');
+  if (!shakes) return fail('kaputt');
+  if (version === 2) return { ok: true, backup: { ...backup, shakes } };
+  const allergenfilter = parseGroups(value.allergenfilter);
+  return allergenfilter ? { ok: true, backup: { ...backup, shakes, allergenfilter } } : fail('kaputt');
 }

@@ -1,19 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import belege from '../src/inhalte/allergen-belege.json';
 import { allergenSummary } from '../src/kern/hinweise';
-import { EU_GROUPS } from '../src/kern/lebensmittel';
+import { ALLERGEN_GROUP, EU_GROUPS, type Allergen } from '../src/kern/lebensmittel';
 import { recipeById, validFoods } from './daten';
 
 type Eintrag = { contains: Record<string, string>; unbekannt: string[]; spuren: string; grundlage: string };
-const GRUPPE: Record<string, string> = {
-  milch: 'milch',
-  hafer: 'gluten',
-  haselnuesse: 'schalenfruechte',
-  mandeln: 'schalenfruechte',
-  walnuesse: 'schalenfruechte',
-  erdnuesse: 'erdnuesse',
-  ei: 'eier',
-};
 const eintraege: Record<string, Eintrag | undefined> = belege.lebensmittel;
 
 describe('Allergenbelege', () => {
@@ -25,18 +16,30 @@ describe('Allergenbelege', () => {
     }
   });
 
-  it('nennen als Annahme nur die Milch im Vanilleeis', () => {
+  it('nennen als Annahme nur die Milch in den beiden Eissorten', () => {
     const annahmen = Object.entries(belege.lebensmittel).filter(([, e]) =>
       Object.values(e.contains).includes('annahme'),
     );
-    expect(annahmen.map(([id]) => id)).toEqual(['vanilleeis']);
+    expect(annahmen.map(([id]) => id)).toEqual(['vanilleeis', 'schokoladeneis']);
   });
 
-  it('führt jede der 14 Gruppen entweder als Angabe oder als unbekannt', () => {
+  it('führt dieselben unbekannten Gruppen wie die App, nie zugleich als enthalten', () => {
     expect(EU_GROUPS).toHaveLength(14);
-    for (const [id, eintrag] of Object.entries(eintraege)) {
-      const angegeben = Object.keys(eintrag!.contains).map((a) => GRUPPE[a]!);
-      expect([...new Set(angegeben), ...eintrag!.unbekannt].sort(), id).toEqual([...EU_GROUPS].sort());
+    for (const food of validFoods()) {
+      expect(eintraege[food.id]!.unbekannt, food.id).toEqual(food.allergens.unknown);
+      const angegeben = Object.keys(eintraege[food.id]!.contains).map((a) => ALLERGEN_GROUP[a as Allergen]);
+      expect(food.allergens.unknown.filter((group) => angegeben.includes(group)), food.id).toEqual([]);
+    }
+  });
+
+  it('lässt bei den vorhandenen 21 nur beim Vanilleeis etwas unbekannt und nennt die Grundlage', () => {
+    const vorhandene = validFoods().slice(0, 21);
+    expect(vorhandene.filter((food) => food.allergens.unknown.length > 0).map((food) => food.id)).toEqual(['vanilleeis']);
+    expect(vorhandene.find((food) => food.id === 'vanilleeis')!.allergens.unknown).toEqual(
+      EU_GROUPS.filter((group) => group !== 'milch'),
+    );
+    for (const { id } of vorhandene) {
+      expect(eintraege[id]!.grundlage, id).toContain('Gruppenregel, Auftraggeber 16.12.2026, fachlich ungeprüft');
     }
   });
 
@@ -51,7 +54,6 @@ describe('Allergenbelege', () => {
     const notiz = (id: string) => validFoods().find((f) => f.id === id)?.allergens.unknownNote?.de;
     expect(notiz('datteln')).toContain('Sulfite');
     expect(notiz('vanilleeis')).toContain('Ei');
-    expect(eintraege['datteln']?.unbekannt).toContain('sulfite');
   });
 
   it('meldet Mandeln als Allergen der Alternative beim Nuss-Honig-Shake', () => {

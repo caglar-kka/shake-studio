@@ -5,13 +5,10 @@
       "id": "vollmilch-3-5",
       "name": { "de": "Vollmilch 3,5 %" },
       "tags": [],
-      "allergens": {
-        "contains": ["milch"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "milk",
       "dot": "vanilla",
+      "image": "1f95b",
       "color": "#F3E6C8",
       "mixer": { "group": "fluessig", "unit": "ml", "step": 50, "max": 500 }
     },
@@ -19,58 +16,46 @@
       "id": "naturjoghurt-3-5",
       "name": { "de": "Naturjoghurt 3,5 %" },
       "tags": [],
-      "allergens": {
-        "contains": ["milch"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "milk",
       "dot": "vanilla",
+      "image": "1f963",
       "color": "#F3E6C8",
-      "mixer": { "group": "fluessig", "unit": "g", "step": 20, "max": 200 }
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
     },
     {
       "id": "joghurt-10",
       "name": { "de": "Joghurt 10 % Fett" },
       "tags": [],
-      "allergens": {
-        "contains": ["milch"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "milk",
       "dot": "banana",
+      "image": "1f963",
       "color": "#F3E6C8",
-      "mixer": { "group": "fluessig", "unit": "g", "step": 20, "max": 200 }
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
     },
     {
       "id": "speisequark-20",
       "name": { "de": "Speisequark 20 % Fett i. Tr." },
       "tags": [],
-      "allergens": {
-        "contains": ["milch"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "milk",
       "dot": "cream",
+      "image": "1f963",
       "color": "#F3E6C8",
-      "mixer": { "group": "fluessig", "unit": "g", "step": 20, "max": 200 }
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
     },
     {
       "id": "schlagsahne-30",
       "name": { "de": "Schlagsahne 30 %" },
       "tags": [],
-      "allergens": {
-        "contains": ["milch"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "milk",
       "dot": "mango",
+      "image": "1f95b",
       "color": "#F3E6C8",
       "mixer": {
-        "group": "fluessig",
+        "group": "suesse",
         "unit": "g",
         "step": 15,
         "max": 90,
@@ -83,12 +68,14 @@
       "tags": [],
       "allergens": {
         "contains": ["milch"],
+        "unknown": ["gluten", "krebstiere", "eier", "fische", "erdnuesse", "soja", "schalenfruechte", "sellerie", "senf", "sesam", "sulfite", "lupinen", "weichtiere"],
         "mayContain": [],
         "mayContainStatus": "unbekannt",
         "unknownNote": { "de": "Vanilleeis: Laut Rezept ggf. Ei; Vanillecremeeis enthält immer Ei. Ob Ei oder weitere Allergene enthalten sind, hängt vom Produkt ab. Prüfe die Packung." }
       },
       "icon": "milk",
       "dot": "berry",
+      "image": "1f368",
       "color": "#F3E6C8",
       "mixer": {
         "group": "extras",
@@ -102,13 +89,10 @@
       "id": "banane",
       "name": { "de": "Banane (ohne Schale)" },
       "tags": [],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "leaf",
       "dot": "banana",
+      "image": "1f34c",
       "color": "#FFCF1F", "colorRank": 5,
       "mixer": {
         "group": "obst",
@@ -122,13 +106,10 @@
       "id": "mango",
       "name": { "de": "Mango, Fruchtfleisch" },
       "tags": [],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "leaf",
       "dot": "mango",
+      "image": "1f96d",
       "color": "#FF9800", "colorRank": 3,
       "mixer": { "group": "obst", "unit": "g", "step": 20, "max": 200 }
     },
@@ -136,13 +117,10 @@
       "id": "beeren",
       "name": { "de": "Beeren, frisch oder erhitzt" },
       "tags": ["tk_beere"],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "cherry",
       "dot": "berry",
+      "image": "1f353",
       "color": "#F0367A", "colorRank": 2,
       "mixer": { "group": "obst", "unit": "g", "step": 25, "max": 150 }
     },
@@ -150,13 +128,10 @@
       "id": "avocado",
       "name": { "de": "Avocado, reif (Fruchtfleisch)" },
       "tags": [],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "leaf",
       "dot": "avocado",
+      "image": "1f951",
       "color": "#93CC2E", "colorRank": 4,
       "mixer": {
         "group": "obst",
@@ -172,6 +147,7 @@
       "tags": [],
       "allergens": {
         "contains": [],
+        "unknown": [],
         "mayContain": [],
         "mayContainStatus": "unbekannt",
         "unknownNote": { "de": "Datteln: Getrocknete Datteln dürfen geschwefelt sein (Sulfite). Prüfe die Packung." }
@@ -191,13 +167,10 @@
       "id": "walnuesse",
       "name": { "de": "Walnüsse" },
       "tags": [],
-      "allergens": {
-        "contains": ["walnuesse"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["walnuesse"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "nut",
       "dot": "nut",
+      "image": "1f330",
       "color": "#F3E6C8",
       "mixer": { "group": "nuesse", "unit": "g", "step": 5, "max": 50 }
     },
@@ -205,13 +178,10 @@
       "id": "haselnuesse",
       "name": { "de": "Haselnüsse" },
       "tags": [],
-      "allergens": {
-        "contains": ["haselnuesse"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["haselnuesse"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "nut",
       "dot": "nut",
+      "image": "1f330",
       "color": "#F3E6C8",
       "mixer": { "group": "nuesse", "unit": "g", "step": 5, "max": 50 }
     },
@@ -219,13 +189,10 @@
       "id": "mandeln-gemahlen",
       "name": { "de": "Mandeln, gemahlen" },
       "tags": [],
-      "allergens": {
-        "contains": ["mandeln"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["mandeln"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "nut",
       "dot": "date",
+      "image": "1f330",
       "color": "#F3E6C8",
       "mixer": { "group": "nuesse", "unit": "g", "step": 5, "max": 50 }
     },
@@ -233,13 +200,10 @@
       "id": "erdnussmus",
       "name": { "de": "Erdnussmus" },
       "tags": [],
-      "allergens": {
-        "contains": ["erdnuesse"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["erdnuesse"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "nut",
       "dot": "choco",
+      "image": "1f95c",
       "color": "#F3E6C8",
       "mixer": {
         "group": "nuesse",
@@ -253,27 +217,21 @@
       "id": "haferflocken",
       "name": { "de": "Haferflocken" },
       "tags": [],
-      "allergens": {
-        "contains": ["hafer"],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": ["hafer"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "wheat",
       "dot": "vanilla",
+      "image": "1f33e",
       "color": "#F3E6C8",
-      "mixer": { "group": "extras", "unit": "g", "step": 5, "max": 80 }
+      "mixer": { "group": "getreide", "unit": "g", "step": 5, "max": 80 }
     },
     {
       "id": "leinsamen-geschrotet",
       "name": { "de": "Leinsamen, geschrotet" },
       "tags": ["leinsamen_roh"],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "wheat",
       "dot": "date",
+      "image": "1f331",
       "color": "#F3E6C8",
       "mixer": {
         "group": "nuesse",
@@ -286,18 +244,15 @@
     {
       "id": "backkakao",
       "name": { "de": "Backkakao, ungesüßt" },
-      "tags": [],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "tags": ["koffein"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "cup-soda",
       "dot": "choco",
+      "image": "1f36b",
       "color": "#9A5530",
       "colorRank": 1,
       "mixer": {
-        "group": "extras",
+        "group": "suesse",
         "unit": "g",
         "step": 5,
         "max": 20,
@@ -308,16 +263,13 @@
       "id": "honig",
       "name": { "de": "Honig" },
       "tags": [],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "droplet",
       "dot": "mango",
+      "image": "1f36f",
       "color": "#F3E6C8",
       "mixer": {
-        "group": "extras",
+        "group": "suesse",
         "unit": "g",
         "step": 5,
         "max": 40,
@@ -328,35 +280,425 @@
       "id": "rapsoel",
       "name": { "de": "Rapsöl" },
       "tags": [],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "droplet",
       "dot": "banana",
+      "image": "1fad7",
       "color": "#F3E6C8",
-      "mixer": { "group": "extras", "unit": "g", "step": 9, "max": 36 }
+      "mixer": { "group": "suesse", "unit": "g", "step": 9, "max": 36 }
     },
     {
       "id": "zimt-gemahlen",
       "name": { "de": "Zimt, gemahlen" },
       "tags": ["zimt"],
-      "allergens": {
-        "contains": [],
-        "mayContain": [],
-        "mayContainStatus": "unbekannt"
-      },
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
       "icon": "flame",
       "dot": "choco",
       "color": "#F3E6C8",
       "mixer": {
-        "group": "extras",
+        "group": "suesse",
         "unit": "g",
         "step": 1,
         "max": 2,
         "measure": { "per": 2, "one": { "de": "TL" }, "many": { "de": "TL" } }
       }
+    },
+    {
+      "id": "fettarme-milch-1-5",
+      "name": { "de": "Fettarme Milch 1,5 %" },
+      "tags": [],
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "vanilla",
+      "image": "1f95b",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "buttermilch",
+      "name": { "de": "Buttermilch" },
+      "tags": [],
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "vanilla",
+      "image": "1f95b",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "kefir",
+      "name": { "de": "Kefir" },
+      "tags": [],
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "vanilla",
+      "image": "1f95b",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "haferdrink",
+      "name": { "de": "Haferdrink" },
+      "tags": [],
+      "allergens": { "contains": ["hafer"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "cream",
+      "image": "1f95b",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "sojadrink",
+      "name": { "de": "Sojadrink" },
+      "tags": [],
+      "allergens": { "contains": ["soja"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "cream",
+      "image": "1f95b",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "mandeldrink",
+      "name": { "de": "Mandeldrink" },
+      "tags": [],
+      "allergens": { "contains": ["mandeln"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "cream",
+      "image": "1f95b",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "wasser",
+      "name": { "de": "Wasser" },
+      "tags": [],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "droplet",
+      "dot": "cream",
+      "image": "1f4a7",
+      "mixer": { "group": "fluessig", "unit": "ml", "step": 50, "max": 500 }
+    },
+    {
+      "id": "orangensaft",
+      "name": { "de": "Orangensaft" },
+      "tags": [],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "cup-soda",
+      "dot": "mango",
+      "image": "1f9c3",
+      "color": "#FFA41B",
+      "colorRank": 5,
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "apfelsaft",
+      "name": { "de": "Apfelsaft" },
+      "tags": [],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "cup-soda",
+      "dot": "banana",
+      "image": "1f9c3",
+      "mixer": { "group": "fluessig", "unit": "g", "step": 50, "max": 500 }
+    },
+    {
+      "id": "skyr-natur",
+      "name": { "de": "Skyr natur" },
+      "tags": [],
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "cream",
+      "image": "1f963",
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
+    },
+    {
+      "id": "magerquark",
+      "name": { "de": "Magerquark" },
+      "tags": [],
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "cream",
+      "image": "1f963",
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
+    },
+    {
+      "id": "naturjoghurt-1-5",
+      "name": { "de": "Naturjoghurt 1,5 %" },
+      "tags": [],
+      "allergens": { "contains": ["milch"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "milk",
+      "dot": "vanilla",
+      "image": "1f963",
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
+    },
+    {
+      "id": "sojajoghurt-natur",
+      "name": { "de": "Sojajoghurt natur" },
+      "tags": [],
+      "allergens": { "contains": ["soja"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "cream",
+      "image": "1f963",
+      "mixer": { "group": "joghurt", "unit": "g", "step": 20, "max": 200 }
+    },
+    {
+      "id": "erdbeeren",
+      "name": { "de": "Erdbeeren" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "cherry",
+      "dot": "berry",
+      "image": "1f353",
+      "color": "#F0506E",
+      "colorRank": 2,
+      "frozenSwitch": true,
+      "mixer": { "group": "obst", "unit": "g", "step": 25, "max": 200 }
+    },
+    {
+      "id": "himbeeren",
+      "name": { "de": "Himbeeren" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "cherry",
+      "dot": "berry",
+      "color": "#D92B6A",
+      "colorRank": 2,
+      "frozenSwitch": true,
+      "mixer": { "group": "obst", "unit": "g", "step": 25, "max": 150 }
+    },
+    {
+      "id": "heidelbeeren",
+      "name": { "de": "Heidelbeeren" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "cherry",
+      "dot": "berry",
+      "image": "1fad0",
+      "color": "#6B4FA8",
+      "colorRank": 2,
+      "frozenSwitch": true,
+      "mixer": { "group": "obst", "unit": "g", "step": 25, "max": 150 }
+    },
+    {
+      "id": "kirschen",
+      "name": { "de": "Kirschen" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "cherry",
+      "dot": "berry",
+      "image": "1f352",
+      "color": "#B0183C",
+      "colorRank": 2,
+      "mixer": { "group": "obst", "unit": "g", "step": 25, "max": 150 }
+    },
+    {
+      "id": "apfel",
+      "name": { "de": "Apfel" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "vanilla",
+      "image": "1f34e",
+      "color": "#E8E4B0",
+      "colorRank": 6,
+      "mixer": { "group": "obst", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "birne",
+      "name": { "de": "Birne" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "vanilla",
+      "image": "1f350",
+      "color": "#DCE39A",
+      "colorRank": 6,
+      "mixer": { "group": "obst", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "pfirsich",
+      "name": { "de": "Pfirsich" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "mango",
+      "image": "1f351",
+      "color": "#FFB36B",
+      "colorRank": 5,
+      "mixer": { "group": "obst", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "ananas",
+      "name": { "de": "Ananas" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "banana",
+      "image": "1f34d",
+      "color": "#FFE14D",
+      "colorRank": 5,
+      "mixer": { "group": "obst", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "kiwi",
+      "name": { "de": "Kiwi" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "avocado",
+      "image": "1f95d",
+      "color": "#8DC63F",
+      "colorRank": 4,
+      "mixer": { "group": "obst", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "orange",
+      "name": { "de": "Orange" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "mango",
+      "image": "1f34a",
+      "color": "#FFA41B",
+      "colorRank": 5,
+      "mixer": { "group": "obst", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "spinat",
+      "name": { "de": "Spinat" },
+      "tags": ["blattgemuese"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "avocado",
+      "image": "1f96c",
+      "color": "#4E8F3A",
+      "colorRank": 3,
+      "mixer": { "group": "gemuese", "unit": "g", "step": 10, "max": 100 }
+    },
+    {
+      "id": "gurke",
+      "name": { "de": "Gurke" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "avocado",
+      "image": "1f952",
+      "color": "#BFE3A0",
+      "colorRank": 6,
+      "mixer": { "group": "gemuese", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "moehre",
+      "name": { "de": "Möhre" },
+      "tags": ["waschen"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "leaf",
+      "dot": "mango",
+      "image": "1f955",
+      "color": "#F28C28",
+      "colorRank": 5,
+      "mixer": { "group": "gemuese", "unit": "g", "step": 25, "max": 150 }
+    },
+    {
+      "id": "cashewkerne",
+      "name": { "de": "Cashewkerne" },
+      "tags": [],
+      "allergens": { "contains": ["cashew"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "nut",
+      "dot": "nut",
+      "image": "1f330",
+      "mixer": { "group": "nuesse", "unit": "g", "step": 5, "max": 50 }
+    },
+    {
+      "id": "erdnuesse",
+      "name": { "de": "Erdnüsse" },
+      "tags": [],
+      "allergens": { "contains": ["erdnuesse"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "nut",
+      "dot": "nut",
+      "image": "1f95c",
+      "mixer": { "group": "nuesse", "unit": "g", "step": 5, "max": 50 }
+    },
+    {
+      "id": "mandelmus",
+      "name": { "de": "Mandelmus" },
+      "tags": [],
+      "allergens": { "contains": ["mandeln"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "nut",
+      "dot": "date",
+      "image": "1fad9",
+      "mixer": { "group": "nuesse", "unit": "g", "step": 10, "max": 60 }
+    },
+    {
+      "id": "chiasamen",
+      "name": { "de": "Chiasamen" },
+      "tags": ["chia"],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "wheat",
+      "dot": "date",
+      "image": "1f331",
+      "mixer": { "group": "nuesse", "unit": "g", "step": 5, "max": 30 }
+    },
+    {
+      "id": "dinkelflocken",
+      "name": { "de": "Dinkelflocken" },
+      "tags": [],
+      "allergens": { "contains": ["weizen"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "wheat",
+      "dot": "vanilla",
+      "image": "1f33e",
+      "mixer": { "group": "getreide", "unit": "g", "step": 5, "max": 80 }
+    },
+    {
+      "id": "haferkleie",
+      "name": { "de": "Haferkleie" },
+      "tags": [],
+      "allergens": { "contains": ["hafer"], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "wheat",
+      "dot": "vanilla",
+      "image": "1f33e",
+      "mixer": { "group": "getreide", "unit": "g", "step": 5, "max": 40 }
+    },
+    {
+      "id": "ahornsirup",
+      "name": { "de": "Ahornsirup" },
+      "tags": [],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "droplet",
+      "dot": "date",
+      "image": "1fad7",
+      "mixer": { "group": "suesse", "unit": "g", "step": 5, "max": 40 }
+    },
+    {
+      "id": "zitronensaft",
+      "name": { "de": "Zitronensaft" },
+      "tags": [],
+      "allergens": { "contains": [], "unknown": ["sulfite"], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "droplet",
+      "dot": "banana",
+      "image": "1f34b",
+      "mixer": { "group": "suesse", "unit": "g", "step": 5, "max": 40 }
+    },
+    {
+      "id": "schokoladeneis",
+      "name": { "de": "Schokoladeneis" },
+      "tags": ["koffein"],
+      "allergens": {
+        "contains": ["milch"],
+        "unknown": ["gluten", "krebstiere", "eier", "fische", "erdnuesse", "soja", "schalenfruechte", "sellerie", "senf", "sesam", "sulfite", "lupinen", "weichtiere"],
+        "mayContain": [],
+        "mayContainStatus": "unbekannt"
+      },
+      "icon": "milk",
+      "dot": "choco",
+      "image": "1f368",
+      "color": "#8B5A3C",
+      "colorRank": 1,
+      "mixer": { "group": "extras", "unit": "g", "step": 50, "max": 200 }
+    },
+    {
+      "id": "eiswuerfel",
+      "name": { "de": "Eiswürfel" },
+      "tags": [],
+      "allergens": { "contains": [], "unknown": [], "mayContain": [], "mayContainStatus": "unbekannt" },
+      "icon": "droplet",
+      "dot": "cream",
+      "image": "1f9ca",
+      "mixer": { "group": "extras", "unit": "g", "step": 20, "max": 200 }
     }
   ]
 }

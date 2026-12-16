@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFoods } from '../src/kern/lebensmittel';
+import { MIXER_GROUPS, parseFoods } from '../src/kern/lebensmittel';
 import {
   changeAmount,
   CREAM,
@@ -15,7 +15,7 @@ import {
 import { mixerFoods } from '../src/oberflaeche/mixer';
 import { validCollection, validFoods } from './daten';
 
-const foods = mixerFoods(validFoods(), validCollection());
+const foods = mixerFoods(validFoods());
 const food = (id: string) => foods.find((entry) => entry.id === id)!;
 const linseed = food('leinsamen-geschrotet');
 const mixOf = (entries: Record<string, number>): Mix => new Map(Object.entries(entries));
@@ -28,10 +28,9 @@ function press(id: string, times: number, direction: 1 | -1 = 1, start: Mix = ne
 }
 
 describe('Zutaten im Mixer', () => {
-  it('sind genau die Zutaten der zwölf Rezepte, jede in einer der vier Gruppen', () => {
-    const used = new Set(validCollection().recipes.flatMap((recipe) => recipe.ingredients.map((i) => i.foodId)));
-    expect(new Set(foods.map((entry) => entry.id))).toEqual(used);
-    expect(new Set(foods.map((entry) => entry.mixer!.group))).toEqual(new Set(['fluessig', 'obst', 'nuesse', 'extras']));
+  it('sind alle 57 Zutaten, verteilt auf acht Kategorien', () => {
+    expect(foods).toHaveLength(57);
+    expect(new Set(foods.map((entry) => entry.mixer!.group))).toEqual(new Set(MIXER_GROUPS));
     expect(linseed.mixer!.group).toBe('nuesse');
   });
 
@@ -121,8 +120,8 @@ describe('Farbe der Mischung', () => {
     expect(mixColor(mixIngredients([{ foodId: 'beeren', amount: 50 }], [plain]))).toBe(CREAM);
   });
 
-  it('steht als gültiger Farbwert in den Daten jeder Zutat', () => {
-    for (const entry of foods) expect(entry.color, entry.id).toMatch(/^#[0-9A-F]{6}$/);
+  it('steht, wo vorhanden, als gültiger Farbwert in den Daten', () => {
+    for (const entry of foods) if (entry.color !== undefined) expect(entry.color, entry.id).toMatch(/^#[0-9A-F]{6}$/);
   });
 });
 
@@ -148,7 +147,7 @@ describe('Lebensmittelprüfung für den Mixer', () => {
     id: 'x',
     name: { de: 'X' },
     tags: [],
-    allergens: { contains: [], mayContain: [], mayContainStatus: 'unbekannt' },
+    allergens: { contains: [], unknown: [], mayContain: [], mayContainStatus: 'unbekannt' },
     icon: 'leaf',
     dot: 'cream',
   };
@@ -162,7 +161,7 @@ describe('Lebensmittelprüfung für den Mixer', () => {
     { color: 'rot' },
     { mixer: { group: 'obst', unit: 'g', step: 30, max: 100 } },
     { mixer: { group: 'obst', unit: 'g', step: 0, max: 100 } },
-    { mixer: { group: 'gemuese', unit: 'g', step: 10, max: 100 } },
+    { mixer: { group: 'sonstiges', unit: 'g', step: 10, max: 100 } },
   ])('lehnt %j ab', (fields) => {
     expect(parse(fields).ok).toBe(false);
   });

@@ -172,7 +172,11 @@ describe('Sicherung mit Shakes', () => {
   });
 
   it('passt auch mit der Höchstzahl großer Shakes unter die Größengrenze', () => {
-    const ingredients = Array.from({ length: 21 }, (_, i) => ({ foodId: `lebensmittel-mit-langer-id-${i}`, amount: 500 }));
+    const ingredients = Array.from({ length: 57 }, (_, i) => ({
+      foodId: `lebensmittel-mit-langer-id-${i}`,
+      amount: 500,
+      frozen: true,
+    }));
     const full = Array.from({ length: SHAKES_MAX }, (_, i) => ({ ...SHAKE, id: `user:${i}`, name: '🥤'.repeat(30), ingredients }));
     const text = createBackup({ ...DATA, favorites: [] }, full, NOW);
     expect(new TextEncoder().encode(text).length).toBeLessThan(BACKUP_MAX_BYTES);

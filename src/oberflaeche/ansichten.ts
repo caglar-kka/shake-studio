@@ -300,6 +300,13 @@ export function restoreQuestion(backup: Backup): string {
           shakes === 1 ? t('sicherung.frage.shake') : t('sicherung.frage.shakes', shakes),
           t('sicherung.frage.folgeshakes'),
         ]),
+    ...(backup.allergenfilter === undefined
+      ? []
+      : [
+          backup.allergenfilter.length > 0
+            ? t('sicherung.frage.filter', backup.allergenfilter.map((group) => t(`gruppe.${group}`)).join(', '))
+            : t('sicherung.frage.ohnefilter'),
+        ]),
   ].join(' ');
 }
 

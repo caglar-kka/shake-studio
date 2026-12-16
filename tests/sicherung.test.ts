@@ -28,19 +28,23 @@ describe('Sicherungsdatei', () => {
     expect(backupFileName(NOW)).toBe('shake-studio-sicherung-2026-12-06.json');
   });
 
-  it('ist versioniert und enthält nur Name, Favoriten und Shakes', () => {
+  it('ist versioniert und enthält nur Name, Favoriten, Shakes und Allergenfilter', () => {
     expect(valid()).toEqual({
       format: 'shake-studio-sicherung',
-      version: 2,
+      version: 3,
       erstellt: NOW.toISOString(),
       name: 'Kim',
       favorites: DATA.favorites,
       shakes: [],
+      allergenfilter: [],
     });
   });
 
   it('wird unverändert wieder gelesen, auch mit Byte-Reihenfolge-Marke', () => {
-    const expected = { ok: true, backup: { erstellt: NOW.toISOString(), name: 'Kim', favorites: DATA.favorites, shakes: [] } };
+    const expected = {
+      ok: true,
+      backup: { erstellt: NOW.toISOString(), name: 'Kim', favorites: DATA.favorites, shakes: [], allergenfilter: [] },
+    };
     expect(parseBackup(backupText())).toEqual(expected);
     expect(parseBackup(`﻿${backupText()}`)).toEqual(expected);
   });
@@ -51,7 +55,10 @@ describe('Sicherungsdatei', () => {
     ['zu groß', ' '.repeat(BACKUP_MAX_BYTES + 1)],
     ['ohne Version', withFields({ version: undefined })],
     ['Version 0', withFields({ version: 0 })],
-    ['Version als Text', withFields({ version: '2' })],
+    ['Version als Text', withFields({ version: '3' })],
+    ['ohne Allergenfilter', withFields({ allergenfilter: undefined })],
+    ['unbekannte Gruppe im Filter', withFields({ allergenfilter: ['nuesse'] })],
+    ['doppelte Gruppe im Filter', withFields({ allergenfilter: ['milch', 'milch'] })],
     ['ohne Favoriten', withFields({ favorites: undefined })],
     ['Favoriten als Text', withFields({ favorites: 'a' })],
     ['Zahl als Favorit', withFields({ favorites: [1] })],
@@ -74,7 +81,7 @@ describe('Sicherungsdatei', () => {
   );
 
   it('erkennt eine neuere Dateiversion, auch mit unbekannten Feldern', () => {
-    expect(parseBackup(withFields({ version: 3, extra: [] }))).toEqual({ ok: false, reason: 'neuer' });
+    expect(parseBackup(withFields({ version: 4, extra: [] }))).toEqual({ ok: false, reason: 'neuer' });
   });
 });
 
@@ -102,7 +109,7 @@ describe('Wiederherstellen', () => {
   it.each([
     ['{kaputt', 'sicherung.kaputt'],
     ['{"rezepte":[]}', 'sicherung.fremd'],
-    [withFields({ version: 3 }), 'sicherung.neuer'],
+    [withFields({ version: 4 }), 'sicherung.neuer'],
   ])('behält bei %s die Daten und fragt nicht', async (text, expected) => {
     const { message, confirm, stored } = await run(text);
     expect(message).toBe(expected);

@@ -2,8 +2,9 @@
  * Shake-Mixer: zusammenstellen, prüfen, speichern und gespeicherte Shakes ansehen.
  * Aufbau nach docs/shake-mixer-entwurf.html.
  */
-import { safetyHints } from '../kern/hinweise';
-import { MIXER_GROUPS, type Food } from '../kern/lebensmittel';
+import { blockedBy, isBlocked } from '../kern/allergenfilter';
+import { needsHeating, safetyHints } from '../kern/hinweise';
+import { MIXER_GROUPS, type EuGroup, type Food } from '../kern/lebensmittel';
 import {
   changeAmount,
   fillLevel,
@@ -17,10 +18,9 @@ import {
 } from '../kern/mixer';
 import { NAME_MAX } from '../kern/name';
 import type { ScaledIngredient } from '../kern/portion';
-import type { Collection } from '../kern/rezepte';
 import type { SavedShake, ShakeIngredient } from '../kern/shakes';
 import { matchesSearch } from '../kern/suche';
-import { allergens, hintBox, nutrientRows } from './detail';
+import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { mixerGraphic } from './mixer-grafik';
 import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
@@ -31,17 +31,47 @@ import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 /** Der gerade gemixte Shake; lebt nur, solange die App offen ist. */
 export interface Draft {
   mix: Mix;
+  /** Zutaten mit eingeschaltetem „tiefgekühlt“. */
+  frozen: Set<string>;
   name: string;
   /** Zuletzt geöffnete Gruppe, damit „Zutaten ändern“ dort weitermacht. */
   group: number;
 }
 
-export const emptyDraft = (): Draft => ({ mix: new Map(), name: '', group: 0 });
+export const emptyDraft = (): Draft => ({ mix: new Map(), frozen: new Set(), name: '', group: 0 });
 
-/** Nur Zutaten, die in den Rezepten vorkommen. */
-export function mixerFoods(foods: readonly Food[], collection: Collection): Food[] {
-  const used = new Set(collection.recipes.flatMap((recipe) => recipe.ingredients.map(({ foodId }) => foodId)));
-  return foods.filter((food) => food.mixer && used.has(food.id));
+/** Alle Zutaten mit Mixer-Angaben. */
+export const mixerFoods = (foods: readonly Food[]): Food[] => foods.filter((food) => food.mixer);
+
+/** Deutliche Warnung, wenn eine Mischung ein gefiltertes Allergen enthält; sonst nichts. */
+function filterWarning(
+  ingredients: readonly ScaledIngredient[],
+  filter: readonly EuGroup[],
+  unknownIds = 0,
+): HTMLElement[] {
+  if (filter.length === 0) return [];
+  const lines = ingredients.flatMap(({ food }) => {
+    const { contains, unknown } = blockedBy(food, filter);
+    const parts = [
+      ...(contains.length > 0
+        ? [t('filter.warnung.enthaelt', contains.map((entry) => t(`allergen.${entry}`)).join(', '))]
+        : []),
+      ...(unknown.length > 0
+        ? [t('filter.warnung.unbekannt', unknown.map((group) => t(`gruppe.${group}`)).join(', '))]
+        : []),
+    ];
+    return parts.length > 0 ? [`${food.name.de}: ${parts.join('; ')}`] : [];
+  });
+  if (unknownIds > 0) lines.push(t('filter.warnung.fremd'));
+  if (lines.length === 0) return [];
+  return [
+    el(
+      'div',
+      { class: 'filter-warnung', role: 'alert' },
+      el('strong', {}, t('filter.warnung.titel')),
+      el('ul', {}, ...lines.map((line) => el('li', {}, line))),
+    ),
+  ];
 }
 
 const amountText = (food: Food, amount: number): string => {
@@ -69,15 +99,23 @@ const button = (style: string, label: TextKey, name?: IconName) =>
   el('button', { class: `btn ${style}`, type: 'button' }, ...(name ? [icon(name)] : []), t(label));
 
 /** Die Zusammenstellung. `bar` steht unten am Bildschirm. */
-export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node[]; bar: HTMLElement } {
+export function mixerView(
+  draft: Draft,
+  foods: readonly Food[],
+  filter: readonly EuGroup[] = [],
+): { content: Node[]; bar: HTMLElement } {
+  // Gewähltes bleibt sichtbar, auch wenn der Filter es sonst ausblendet: Nichts verschwindet still.
+  const shown = foods.filter((food) => !isBlocked(food, filter) || draft.mix.has(food.id));
+  const warning = el('div', { class: 'mixer-warnung' });
   const graphic = mixerGraphic();
   const clear = button('btn--secondary', 'mixer.leeren');
   const next = button('btn--primary', 'mixer.weiter');
   const refreshers: (() => void)[] = [];
 
   const update = (): void => {
-    const ingredients = mixIngredients(toStored(draft.mix), foods);
+    const ingredients = mixIngredients(toStored(draft.mix, draft.frozen), foods);
     const empty = ingredients.length === 0;
+    warning.replaceChildren(...filterWarning(ingredients, filter));
     graphic.show(fillLevel(ingredients), mixColor(ingredients));
     // aria-disabled statt disabled: der Tastaturfokus bleibt auf der Taste.
     clear.setAttribute('aria-disabled', String(empty));
@@ -113,7 +151,13 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
     return el(
       'li',
       { class: 'mix-row' },
-      el('div', { class: 'mix-row__text' }, el('span', { class: 'mix-row__name' }, food.name.de), value),
+      el(
+        'div',
+        { class: 'mix-row__text' },
+        el('span', { class: 'mix-row__name' }, food.name.de),
+        value,
+        ...(food.frozenSwitch ? [frozenSwitch(draft, food, update)] : []),
+      ),
       less,
       count,
       more,
@@ -140,7 +184,7 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
   const list = tabs(
     t('mixer.gruppen'),
     MIXER_GROUPS.map((group) => {
-      const members = foods.filter((food) => food.mixer?.group === group);
+      const members = shown.filter((food) => food.mixer?.group === group);
       return {
         id: `gruppe-${group}`,
         label: t(`mixer.gruppe.${group}`),
@@ -156,6 +200,7 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
 
   clear.addEventListener('click', () => {
     draft.mix = new Map();
+    draft.frozen.clear();
     draft.name = '';
     update();
   });
@@ -172,7 +217,7 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
     autocomplete: 'off',
     enterkeyhint: 'search',
   });
-  const hits = foods.map((food) => ({ food, element: row(food) }));
+  const hits = shown.map((food) => ({ food, element: row(food) }));
   const nothing = el('p', { class: 'mixer-treffer__leer', role: 'status' });
   const hitNote = linseedNote();
   const results = el(
@@ -212,6 +257,7 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
       el('a', { href: SHAKES_HREF }, t('shakes.titel')),
     ),
     el('div', { class: 'mixer-suchfeld' }, input),
+    warning,
     list,
     results,
   );
@@ -227,6 +273,23 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
   return { content: [page], bar };
 }
 
+/** Schalter „tiefgekühlt“ einer Zutat; beide Ansichten (Liste und Treffer) bleiben gleich. */
+function frozenSwitch(draft: Draft, food: Food, changed: () => void): HTMLElement {
+  const input = el('input', {
+    type: 'checkbox',
+    role: 'switch',
+    'data-frozen': food.id,
+    'aria-label': t('mixer.tiefgekuehlt.schalter', food.name.de),
+  });
+  input.checked = draft.frozen.has(food.id);
+  input.addEventListener('change', () => {
+    if (input.checked) draft.frozen.add(food.id);
+    else draft.frozen.delete(food.id);
+    changed();
+  });
+  return el('label', { class: 'mix-frost' }, input, el('span', {}, t('mixer.tiefgekuehlt')));
+}
+
 /** Zutaten und Summen eines Shakes, für Liste und Detailansicht gleich berechnet. */
 function shakeSums(stored: readonly ShakeIngredient[], foods: readonly Food[]) {
   const ingredients = mixIngredients(stored, foods);
@@ -237,15 +300,17 @@ function shakeSums(stored: readonly ShakeIngredient[], foods: readonly Food[]) {
 }
 
 /** Zutaten, Nährwerte mit Annahmen, Allergene und Hinweise. */
-function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[]): Node[] {
+function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[], filter: readonly EuGroup[]): Node[] {
   const { ingredients, unknown, sums } = shakeSums(stored, foods);
   const assumed = assumptions(ingredients);
   const hints = safetyHints(ingredients).map((hint) => hintBox(hint, 1));
 
-  const row = ({ food, amount }: ScaledIngredient) => el('li', {}, `${amountText(food, amount)} ${food.name.de}`);
+  const row = ({ food, amount, frozen }: ScaledIngredient) =>
+    el('li', {}, `${amountText(food, amount)} ${food.name.de}${frozen ? ` (${t('mixer.tiefgekuehlt')})` : ''}`);
   const card = (...content: Node[]) => el('section', { class: 'card stack' }, ...content);
 
   return [
+    ...filterWarning(ingredients, filter, unknown.length),
     ...(unknown.length > 0 ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.unbekannt'))] : []),
     el(
       'section',
@@ -254,6 +319,9 @@ function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[]):
       el('ul', { class: 'mix-zutaten' }, ...ingredients.map(row)),
       el('p', { class: 'mix-summe' }, `${kcalText(sums.kcal)} · ${proteinText(sums)}`),
     ),
+    ...(ingredients.some(needsHeating)
+      ? [card(el('h2', {}, t('tab.zubereitung')), el('p', {}, t('schritt.tk_beere')))]
+      : []),
     card(
       el('h2', {}, t('tab.naehrwerte')),
       el('dl', { class: 'nutrient-list' }, ...nutrientRows(sums, null)),
@@ -276,13 +344,18 @@ function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[]):
         el('span', { class: 'draft-mark' }, t('daten.ungeprueft')),
       ),
       ...(hints.length > 0 ? [el('div', { class: 'stack' }, ...hints)] : []),
-      allergens(ingredients.map(({ food }) => food), []),
+      mixAllergens(ingredients.map(({ food }) => food), unknown.length > 0),
     ),
   ];
 }
 
 /** Zweiter Schritt: benennen, prüfen, speichern. */
-export function summaryView(draft: Draft, foods: readonly Food[], save: () => Promise<void>): Node[] {
+export function summaryView(
+  draft: Draft,
+  foods: readonly Food[],
+  save: () => Promise<void>,
+  filter: readonly EuGroup[] = [],
+): Node[] {
   const input = el('input', {
     class: 'field__input',
     id: 'shake-name',
@@ -293,11 +366,21 @@ export function summaryView(draft: Draft, foods: readonly Food[], save: () => Pr
   });
   input.value = draft.name;
   input.addEventListener('input', () => (draft.name = input.value));
+  const facts = el('div', { class: 'stack' });
+  const refresh = () => facts.replaceChildren(...shakeFacts(toStored(draft.mix, draft.frozen), foods, filter));
+  refresh();
+  // Schalter auch hier: Wer das Blatt nicht geöffnet hat, sieht ihn vor dem Speichern.
+  const switches = mixIngredients(toStored(draft.mix), foods)
+    .filter(({ food }) => food.frozenSwitch)
+    .map(({ food }) =>
+      el('li', { class: 'mix-row' }, el('span', { class: 'mix-row__name mix-row__text' }, food.name.de), frozenSwitch(draft, food, refresh)),
+    );
   const form = el(
     'form',
     { class: 'stack' },
     el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'shake-name' }, t('mixer.name')), input),
-    ...shakeFacts(toStored(draft.mix), foods),
+    ...(switches.length > 0 ? [el('ul', { class: 'mix-list' }, ...switches)] : []),
+    facts,
     el('button', { class: 'btn btn--primary btn--block', type: 'submit' }, t('name.speichern')),
     el('a', { class: 'btn btn--ghost btn--block', href: MIXER_HREF }, t('mixer.aendern')),
   );
@@ -314,8 +397,16 @@ export function summaryView(draft: Draft, foods: readonly Food[], save: () => Pr
 const shakeKcal = (shake: SavedShake, foods: readonly Food[]) =>
   kcalText(shakeSums(shake.ingredients, foods).sums.kcal);
 
+/** Kurze Warnung auf der Karte eines Shakes in Liste und Bestätigung. */
+function shakeWarning(shake: SavedShake, foods: readonly Food[], filter: readonly EuGroup[]): HTMLElement[] {
+  const { ingredients, unknown } = shakeSums(shake.ingredients, foods);
+  const blocked = ingredients.some(({ food }) => isBlocked(food, filter));
+  if (!blocked && !(filter.length > 0 && unknown.length > 0)) return [];
+  return [el('span', { class: 'filter-warnung' }, t(blocked ? 'filter.warnung.titel' : 'filter.warnung.fremd'))];
+}
+
 /** Dritter Schritt: Bestätigung nach dem Speichern. */
-export function savedView(shake: SavedShake, foods: readonly Food[]): Node[] {
+export function savedView(shake: SavedShake, foods: readonly Food[], filter: readonly EuGroup[] = []): Node[] {
   return [
     head(shake.name),
     body(
@@ -325,6 +416,7 @@ export function savedView(shake: SavedShake, foods: readonly Food[]): Node[] {
         { class: 'card shake-card', href: shakeHref(shake.id) },
         el('span', { class: 'shake-card__name' }, shake.name),
         el('span', { class: 'muted' }, `${shakeKcal(shake, foods)} · ${t('mixer.lokal')}`),
+        ...shakeWarning(shake, foods, filter),
       ),
       el('a', { class: 'btn btn--primary btn--block', href: MIXER_HREF }, t('mixer.neu')),
       el('a', { class: 'btn btn--ghost btn--block', href: SHAKES_HREF }, t('shakes.titel')),
@@ -332,7 +424,11 @@ export function savedView(shake: SavedShake, foods: readonly Food[]): Node[] {
   ];
 }
 
-export function shakesView(shakes: readonly SavedShake[], foods: readonly Food[]): Node[] {
+export function shakesView(
+  shakes: readonly SavedShake[],
+  foods: readonly Food[],
+  filter: readonly EuGroup[] = [],
+): Node[] {
   const item = (shake: SavedShake) =>
     el(
       'li',
@@ -342,6 +438,7 @@ export function shakesView(shakes: readonly SavedShake[], foods: readonly Food[]
         { class: 'card shake-card', href: shakeHref(shake.id) },
         el('span', { class: 'shake-card__name' }, shake.name),
         el('span', { class: 'muted' }, `${shakeKcal(shake, foods)} · ${new Date(shake.created).toLocaleDateString('de-DE')}`),
+        ...shakeWarning(shake, foods, filter),
       ),
     );
   return [
@@ -359,7 +456,12 @@ export function shakesView(shakes: readonly SavedShake[], foods: readonly Food[]
   ];
 }
 
-export function shakeView(shake: SavedShake, foods: readonly Food[], remove: () => void): Node[] {
+export function shakeView(
+  shake: SavedShake,
+  foods: readonly Food[],
+  remove: () => void,
+  filter: readonly EuGroup[] = [],
+): Node[] {
   const trash = button('btn--danger-outline btn--block', 'shakes.loeschen', 'trash');
   trash.addEventListener('click', remove);
   // Nur die Anzeige ist begrenzt, der gespeicherte Shake bleibt, wie er ist.
@@ -372,7 +474,7 @@ export function shakeView(shake: SavedShake, foods: readonly Food[], remove: () 
     head(shake.name, { href: SHAKES_HREF, label: 'shakes.zurueck' }),
     body(
       ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
-      ...shakeFacts(shake.ingredients, foods),
+      ...shakeFacts(shake.ingredients, foods, filter),
       trash,
     ),
   ];

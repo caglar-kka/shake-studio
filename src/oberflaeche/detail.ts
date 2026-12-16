@@ -1,6 +1,6 @@
 import { energyShares, type EnergyShare } from '../kern/energie';
 import { allergenSummary, preparationSteps, safetyHints, type SafetyHint } from '../kern/hinweise';
-import type { Allergen, Food } from '../kern/lebensmittel';
+import type { Allergen, Food, FoodTag } from '../kern/lebensmittel';
 import { PORTIONS, scaleRecipe, type Portions, type ScaledIngredient } from '../kern/portion';
 import { NUTRIENTS, type Nutrient, type Recipe } from '../kern/rezepte';
 import { photo } from './bild';
@@ -22,13 +22,22 @@ const NUTRIENT_ICONS: Record<Nutrient, IconName> = {
 const ALLERGEN_ICONS: Record<Allergen, IconName> = {
   milch: 'milk',
   hafer: 'wheat',
+  weizen: 'wheat',
+  soja: 'leaf',
   haselnuesse: 'nut',
   mandeln: 'nut',
   walnuesse: 'nut',
+  cashew: 'nut',
   erdnuesse: 'nut',
   ei: 'exclamation',
 };
-const TREE_NUTS: readonly Allergen[] = ['haselnuesse', 'mandeln', 'walnuesse'];
+const TREE_NUTS: readonly Allergen[] = ['haselnuesse', 'mandeln', 'walnuesse', 'cashew'];
+/** Zutaten mit diesen Markern sind in der Rezeptliste hervorgehoben. */
+const ROW_FLAGS: Partial<Record<FoodTag, TextKey>> = {
+  leinsamen_roh: 'zutat.leinsamen',
+  tk_beere: 'zutat.tk_beere',
+  zimt: 'zutat.zimt',
+};
 
 function portionLabel(portions: Portions): string {
   if (portions === 0.5) return t('portion.halbe');
@@ -36,9 +45,9 @@ function portionLabel(portions: Portions): string {
 }
 
 function ingredientRow({ food, amount, unit, measure }: ScaledIngredient): HTMLElement {
-  const flags = food.tags.map((tag) => {
-    if (tag === 'leinsamen_roh') return t('zutat.leinsamen', amount);
-    return t(tag === 'tk_beere' ? 'zutat.tk_beere' : 'zutat.zimt');
+  const flags = food.tags.flatMap((tag) => {
+    const key = ROW_FLAGS[tag];
+    return key ? [t(key, amount)] : [];
   });
   const quantity = `${formatNumber(amount)} ${unit}${measure ? ` (${measure.de})` : ''}`;
 
@@ -107,6 +116,7 @@ const noticeText = (...content: (Node | string)[]) => el('p', { class: 'notice__
 export function hintBox(hint: SafetyHint, portions: Portions): HTMLElement {
   if (hint.kind === 'tk_beere') return notice('beeren.titel', noticeText(t('beeren.text')));
   if (hint.kind === 'zimt') return notice('zimt.titel', noticeText(t('zimt.text', hint.grams)));
+  if (hint.kind !== 'leinsamen') return notice(`${hint.kind}.titel`, noticeText(t(`${hint.kind}.text`)));
 
   // Menge zuerst, dann die Warnungen, danach die Einordnung.
   const warning =
@@ -189,6 +199,43 @@ export function allergens(foods: readonly Food[], alternatives: readonly Food[])
       ...unknownNotes.map((note) => text(note.de)),
       text(t('allergen.unbekannt.rest')),
     ),
+    el('p', { class: 'allergens__legal' }, t('allergen.pflicht')),
+  );
+}
+
+/**
+ * Allergene einer eigenen Mischung in drei Zuständen: enthalten, unbekannt, sonst laut
+ * Rezeptur nicht enthalten. `incomplete`: Eine Zutat kennt die App nicht; dann gilt nichts
+ * als „nicht enthalten“.
+ */
+export function mixAllergens(foods: readonly Food[], incomplete: boolean): HTMLElement {
+  const { contains, unknown, unknownNotes } = allergenSummary(foods);
+  const text = (content: string) => el('p', { class: 'allergen-group__text' }, content);
+  const hasUnknown = incomplete || unknown.length > 0 || unknownNotes.length > 0;
+
+  return el(
+    'div',
+    { class: 'allergens allergens--compact' },
+    allergenGroup(
+      'allergen.enthaelt',
+      'exclamation',
+      contains.length > 0
+        ? allergenTags(contains, 'tag--contains')
+        : text(t(incomplete ? 'allergen.unbekannt' : 'allergen.mix.keine')),
+    ),
+    allergenGroup('allergen.spuren', 'exclamation', text(t('allergen.mix.spuren'))),
+    ...(hasUnknown
+      ? [
+          allergenGroup(
+            'allergen.unbekannt',
+            'question',
+            ...(unknown.length > 0 ? [text(unknown.map((group) => t(`gruppe.${group}`)).join(', '))] : []),
+            ...unknownNotes.map((note) => text(note.de)),
+            ...(incomplete ? [text(t('shakes.unbekannt'))] : []),
+          ),
+        ]
+      : []),
+    ...(incomplete ? [] : [allergenGroup('allergen.mix.nicht', 'question', text(t('allergen.mix.nicht.text')))]),
     el('p', { class: 'allergens__legal' }, t('allergen.pflicht')),
   );
 }

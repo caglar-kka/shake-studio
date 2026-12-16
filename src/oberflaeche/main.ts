@@ -12,6 +12,8 @@ import {
   defaultData,
   localStorageStore,
   SHAKES_KEY,
+  FILTER_KEY,
+  type FilterLoad,
   type LoadResult,
   type SaveResult,
   type UserData,
@@ -111,6 +113,16 @@ function announce(key: TextKey): void {
 
 const userStore = createUserStore(localStorageStore(() => window.localStorage));
 let user: UserData = defaultData();
+let allergenFilter: FilterLoad = { status: 'ok', gruppen: [] };
+
+async function loadMixerSettings(): Promise<void> {
+  allergenFilter = await userStore.loadFilter();
+}
+
+/** Ein nicht lesbarer Filter darf nicht unbemerkt wie „kein Filter“ wirken. */
+function warnIfFilterBroken(): void {
+  if (allergenFilter.status === 'defekt') status.textContent = t('filter.defekt');
+}
 
 const data = load();
 // Die Übersicht wird nur einmal gebaut, damit Auswahl und Filter beim Zurückgehen erhalten bleiben.
@@ -144,6 +156,7 @@ async function deleteData(): Promise<boolean> {
   const done = await userStore.deleteAll();
   if (done) {
     showUser(defaultData());
+    await loadMixerSettings();
     draft = emptyDraft();
     lastSaved = null;
   }
@@ -156,9 +169,10 @@ async function exportData(): Promise<TextKey | null> {
   const current = await userStore.load();
   const own = await userStore.loadShakes();
   // Sonst fehlten die Shakes unbemerkt in der Sicherung.
-  if (current.status === 'defekt' || own.status === 'defekt') return 'sicherung.gesperrt';
+  const filter = await userStore.loadFilter();
+  if (current.status === 'defekt' || own.status === 'defekt' || filter.status === 'defekt') return 'sicherung.gesperrt';
   const now = new Date();
-  const file = new File([createBackup(current.data, own.shakes, now)], backupFileName(now), {
+  const file = new File([createBackup(current.data, own.shakes, now, filter.gruppen)], backupFileName(now), {
     type: 'application/json',
   });
   try {
@@ -173,7 +187,10 @@ async function exportData(): Promise<TextKey | null> {
 async function importData(file: File): Promise<{ message: TextKey | null; name: string }> {
   const message = await restore(file, confirmRestore, async (backup) => {
     const result = await userStore.restore(backup);
-    if (result.ok) showUser(result.data);
+    if (result.ok) {
+      showUser(result.data);
+      await loadMixerSettings();
+    }
     return result;
   });
   return { message, name: user.name };
@@ -185,7 +202,7 @@ const isLegalHash = (hash: string) => hash === IMPRINT_HREF || hash === PRIVACY_
 
 async function saveShake(): Promise<void> {
   if (!data) return;
-  const ingredients = mixIngredients(toStored(draft.mix), mixerFoods(data.foods, data.collection));
+  const ingredients = mixIngredients(toStored(draft.mix, draft.frozen), mixerFoods(data.foods));
   const result = await userStore.addShake(draft.name || t('shakes.standardname'), ingredients);
   if (!result.ok) {
     const messages = { defekt: 'speicher.gesperrt', speicher: 'speicher.fehler', voll: 'shakes.voll' } as const;
@@ -215,15 +232,18 @@ async function removeShake(shake: SavedShake): Promise<void> {
 async function renderShakes(id: string | null, initial: boolean): Promise<void> {
   if (!data) return;
   const current = renderCount;
-  const foods = mixerFoods(data.foods, data.collection);
+  const foods = mixerFoods(data.foods);
   main.replaceChildren();
   const own = await userStore.loadShakes();
+  await loadMixerSettings();
   if (current !== renderCount) return;
+  const filter = allergenFilter.gruppen;
   const shake = own.shakes.find((entry) => entry.id === id);
   if (own.status === 'defekt') main.replaceChildren(...shakesProblem('shakes.defekt'));
-  else if (id === null) main.replaceChildren(...shakesView(own.shakes, foods));
-  else if (shake) main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake)));
+  else if (id === null) main.replaceChildren(...shakesView(own.shakes, foods, filter));
+  else if (shake) main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter));
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
+  warnIfFilterBroken();
   setTitle(shake?.name ?? t('shakes.titel'));
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
@@ -231,26 +251,28 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
 
 function renderMixer(initial: boolean): void {
   if (!data) return;
-  const foods = mixerFoods(data.foods, data.collection);
+  const foods = mixerFoods(data.foods);
+  const filter = allergenFilter.gruppen;
   const id = shakeIdFromHash(location.hash);
   if (id !== null || location.hash === SHAKES_HREF) {
     void renderShakes(id, initial);
     return;
   }
   if (location.hash === MIXER_SAVED_HREF && lastSaved) {
-    main.replaceChildren(...savedView(lastSaved, foods));
+    main.replaceChildren(...savedView(lastSaved, foods, filter));
     setTitle(t('mixer.gespeichert'));
   } else if (location.hash === MIXER_DONE_HREF && draft.mix.size > 0) {
-    main.replaceChildren(...summaryView(draft, foods, saveShake));
+    main.replaceChildren(...summaryView(draft, foods, saveShake, filter));
     setTitle(t('mixer.pruefen'));
   } else {
     if (location.hash !== MIXER_HREF) history.replaceState(null, '', MIXER_HREF);
-    const { content, bar } = mixerView(draft, foods);
+    const { content, bar } = mixerView(draft, foods, filter);
     root!.setAttribute('data-ansicht', 'mixer');
     main.replaceChildren(...content);
     bottom.insertBefore(bar, status);
     setTitle(t('mixer.titel'));
   }
+  warnIfFilterBroken();
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
 }
@@ -414,6 +436,7 @@ function showLoadError(): void {
 
 async function start(initial: boolean): Promise<void> {
   const result: LoadResult = await userStore.load();
+  await loadMixerSettings();
   showUser(result.data);
   if (data && result.status === 'defekt') {
     showLoadError();
@@ -435,6 +458,12 @@ window.addEventListener('hashchange', (event) => {
 window.addEventListener('storage', (event) => {
   const onShakes = location.hash === SHAKES_HREF || shakeIdFromHash(location.hash) !== null;
   if (onShakes && (event.key === null || event.key === SHAKES_KEY)) render();
+  if (event.key === null || event.key === FILTER_KEY) {
+    // Ein in einem anderen Tab gesetzter Filter gilt sofort auch hier.
+    void loadMixerSettings().then(() => {
+      if (pageFromHash(location.hash) === 'mixer') render();
+    });
+  }
   if (event.key !== null && event.key !== DATA_KEY) return;
   void userStore.load().then((result) => showUser(result.data));
 });

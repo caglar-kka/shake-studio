@@ -66,7 +66,7 @@ describe('parseFoods', () => {
   });
 
   it('verlangt Allergenangaben', () => {
-    expect(foodErrorsFor((d) => void delete d.foods[0].allergens)).toHaveLength(3);
+    expect(foodErrorsFor((d) => void delete d.foods[0].allergens)).toHaveLength(4);
   });
 });
 
