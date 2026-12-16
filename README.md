@@ -13,6 +13,8 @@ npm ci
 npm run dev
 ```
 
+In Visual Studio: `shake-studio.slnx` öffnen und Strg+F5 drücken.
+
 `npm run build` prüft die Typen, führt die Tests aus und baut die App nach `dist`.
 
 ## Quellen

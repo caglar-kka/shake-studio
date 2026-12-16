@@ -1,6 +1,11 @@
 node_modules/
 bilder-original/
 dist/
+# Visual Studio
+.vs/
+obj/
+bin/
+*.user
 *.log
 .env*
 # Persönliche Angaben für Impressum und Datenschutz

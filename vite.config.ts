@@ -15,9 +15,12 @@ function rechtliches(): Plugin {
       if (requested !== id) return null;
       const data = file('./anbieter.txt');
       const draft = file('./docs/datenschutz-entwurf.md');
-      this.addWatchFile(data);
+      // Nur vorhandene Dateien beobachten: der Entwicklungsserver behandelt sie wie Importe
+      // und bricht bei einer fehlenden mit „Failed to resolve import“ ab.
+      const hasData = existsSync(data);
+      if (hasData) this.addWatchFile(data);
       this.addWatchFile(draft);
-      const { provider, missing } = parseProvider(existsSync(data) ? readFileSync(data, 'utf8') : '');
+      const { provider, missing } = parseProvider(hasData ? readFileSync(data, 'utf8') : '');
       if (!provider) {
         this.warn(`Impressum und Datenschutzerklärung ausgeblendet, in anbieter.txt fehlt oder ist ungültig: ${missing.join(', ')}`);
         return 'export default null;';

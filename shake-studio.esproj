@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.6887863">
+  <!-- Nur zum Starten in Visual Studio (Strg+F5). Gebaut und getestet wird weiter mit npm. -->
+  <PropertyGroup>
+    <StartupCommand>npm run dev -- --port 5173 --strictPort</StartupCommand>
+    <ShouldRunBuildScript>false</ShouldRunBuildScript>
+  </PropertyGroup>
+</Project>
