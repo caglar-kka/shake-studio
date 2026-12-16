@@ -75,6 +75,8 @@ for (const art of ['browser', 'text', 'normal'] as const) {
     await page.getByRole('button', { name: 'Fertig' }).click();
     await mixe(page, 'Haferflocken');
     await pruefe(page, art, 'mixer-gefiltert');
+    // Der Entwurf übersteht das Neuladen; der nächste Shake beginnt leer.
+    await page.getByRole('button', { name: 'Leeren' }).click();
 
     await oeffne(page, '#/mixer');
     await speichereShake(page, 'Bananen-Frühstück', 'Banane', 'Haferflocken');
@@ -99,6 +101,7 @@ for (const art of ['browser', 'text', 'normal'] as const) {
     await pruefe(page, art, 'bearbeiten-pruefen');
     await page.getByRole('link', { name: 'Zutaten ändern' }).click();
     await pruefe(page, art, 'bearbeiten-mixer');
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
     await oeffne(page, '#/meine-shakes');
     await page.locator('.shake-card__name', { hasText: 'Bananen-Frühstück' }).click();
     await oeffne(page, '#/meine-shakes');

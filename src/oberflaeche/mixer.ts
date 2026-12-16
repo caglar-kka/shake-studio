@@ -33,7 +33,7 @@ import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 import { picture } from './zutatenbild';
 
-/** Der gerade gemixte Shake; lebt nur, solange die App offen ist. */
+/** Der gerade gemixte Shake; bis auf Foto und offene Kategorien als Zwischenstand gespeichert. */
 export interface Draft extends PhotoChoice {
   mix: Mix;
   /** Zutaten mit eingeschaltetem „tiefgekühlt“. */
@@ -185,6 +185,8 @@ export interface MixerOptions {
   recent?: readonly string[];
   /** Die Auswahl im Allergen-Blatt hat sich geändert. */
   onFilter?: (groups: EuGroup[]) => void;
+  /** Die Mischung wurde durch eine Bedienung geändert. */
+  onChange?: () => void;
   /** Eine Zutat wurde in die Mischung genommen. */
   onUsed?: (foodId: string) => void;
   /** „Abbrechen“ beim Bearbeiten. */
@@ -195,7 +197,7 @@ export interface MixerOptions {
 export function mixerView(
   draft: Draft,
   foods: readonly Food[],
-  { filter: initialFilter = [], recent = [], onFilter, onUsed, onCancelEdit }: MixerOptions = {},
+  { filter: initialFilter = [], recent = [], onFilter, onUsed, onChange, onCancelEdit }: MixerOptions = {},
 ): { content: Node[]; bar: HTMLElement } {
   let filter = [...initialFilter];
   const graphic = mixerGraphic();
@@ -219,6 +221,12 @@ export function mixerView(
     for (const refresh of refreshers) refresh();
   };
 
+  /** Nach jeder Änderung an der Mischung. */
+  const changed = (): void => {
+    update();
+    onChange?.();
+  };
+
   /** Kachel: tippen nimmt die Zutat mit einem Schritt, nochmals tippen nimmt sie heraus. */
   const tile = (food: Food): HTMLElement => {
     const check = el('span', { class: 'kachel__haken', 'aria-hidden': 'true' }, icon('check', 'icon--sm'));
@@ -239,7 +247,7 @@ export function mixerView(
         draft.mix = changeAmount(draft.mix, food, 1, foods);
         if (draft.mix.has(food.id)) onUsed?.(food.id);
       }
-      update();
+      changed();
     });
     const item = el('li', {}, element);
     refreshers.push(() => {
@@ -307,7 +315,7 @@ export function mixerView(
       typed = false;
       const amount = Math.min(typedNumber(), maxAmount(draft.mix, food, foods));
       if (amount > 0) draft.mix = new Map(draft.mix).set(food.id, amount);
-      update();
+      changed();
     };
     field.addEventListener('change', commit);
     field.addEventListener('blur', commit);
@@ -333,13 +341,13 @@ export function mixerView(
         commit();
         limit.textContent = '';
         draft.mix = changeAmount(draft.mix, food, direction, foods);
-        update();
+        changed();
       });
       return element;
     };
     const less = stepButton('minus', 'mixer.weniger', -1, 'mix-btn--weniger');
     const more = stepButton('plus', 'mixer.mehr', 1, 'mix-btn--mehr');
-    const frost = food.frozenSwitch ? frozenSwitch(draft, food, update) : null;
+    const frost = food.frozenSwitch ? frozenSwitch(draft, food, changed) : null;
     refreshers.push(() => {
       const amount = draft.mix.get(food.id) ?? 0;
       measure.textContent = measureText(food, amount) ?? '';
@@ -560,7 +568,7 @@ export function mixerView(
       notice.replaceChildren(loaded);
     }
     discardPhoto(draft);
-    update();
+    changed();
   });
   next.addEventListener('click', () => {
     if (draft.mix.size > 0) location.hash = MIXER_DONE_HREF;
@@ -696,6 +704,8 @@ export function summaryView(
   save: () => Promise<void>,
   filter: readonly EuGroup[] = [],
   edit?: EditActions,
+  /** Name oder „tiefgekühlt“ wurde geändert. */
+  onChange?: () => void,
 ): Node[] {
   const original = draft.edit?.original;
   const input = el('input', {
@@ -708,7 +718,10 @@ export function summaryView(
     placeholder: original?.name ?? t('shakes.standardname'),
   });
   input.value = draft.name;
-  input.addEventListener('input', () => (draft.name = input.value));
+  input.addEventListener('input', () => {
+    draft.name = input.value;
+    onChange?.();
+  });
   const facts = el('div', { class: 'stack' });
   const refresh = () => facts.replaceChildren(...shakeFacts(draftIngredients(draft, foods), foods, filter, [], draft.mix));
   refresh();
@@ -720,7 +733,10 @@ export function summaryView(
         'li',
         { class: 'mix-row' },
         el('span', { class: 'mix-row__name mix-row__text' }, food.name.de),
-        frozenSwitch(draft, food, refresh).label,
+        frozenSwitch(draft, food, () => {
+          refresh();
+          onChange?.();
+        }).label,
       ),
     );
   const submit = el(
@@ -737,6 +753,7 @@ export function summaryView(
     if (original) return edit?.cancel();
     discardPhoto(draft);
     draft.name = '';
+    onChange?.();
     location.hash = MIXER_HREF;
   });
   const form = el(

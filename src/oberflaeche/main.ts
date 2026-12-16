@@ -10,6 +10,7 @@ import { parseFoods, type EuGroup, type Food } from '../kern/lebensmittel';
 import {
   createUserStore,
   DATA_KEY,
+  DRAFT_KEY,
   defaultData,
   localStorageStore,
   SHAKES_KEY,
@@ -19,6 +20,7 @@ import {
   type SaveResult,
   type UserData,
 } from '../kern/nutzerdaten';
+import { parseDraft, type DraftState } from '../kern/entwurf';
 import { mixIngredients } from '../kern/mixer';
 import { copyName } from '../kern/uebernehmen';
 import { parseCollection, type Collection } from '../kern/rezepte';
@@ -148,6 +150,15 @@ function changeFilter(gruppen: EuGroup[]): void {
   void userStore.setFilter(gruppen).then((done) => done || announce('speicher.fehler'));
 }
 
+/** Der Mixer-Entwurf zum gespeicherten Zwischenstand; ohne einen leer. */
+const draftFrom = (stored: DraftState | null): Draft =>
+  stored ? { ...emptyDraft(), ...stored, mix: new Map(stored.mix), frozen: new Set(stored.frozen) } : emptyDraft();
+
+/** Zwischenstand des Mixers sichern; ein leerer Mixer entfernt ihn. */
+function keepDraft(): void {
+  void userStore.saveDraft(draft).then((done) => done || announce('speicher.fehler'));
+}
+
 function rememberFood(foodId: string): void {
   void userStore.addRecent(foodId).then((next) => (recentFoodIds = next));
 }
@@ -225,8 +236,9 @@ async function importData(file: File): Promise<{ message: TextKey | null; name: 
     if (result.ok) {
       showUser(result.data);
       await loadMixerSettings();
-      // Der bearbeitete Shake kann jetzt ein anderer sein.
-      if (draft.edit) draft = emptyDraft();
+      // Der Entwurf stammt aus dem Stand vor der Sicherung.
+      draft = emptyDraft();
+      keepDraft();
     }
     return result;
   });
@@ -264,6 +276,7 @@ async function saveChanges(original: SavedShake, foods: Food[]): Promise<void> {
 /** Beendet das Bearbeiten und zeigt den Shake. */
 function showShake(id: string): void {
   draft = emptyDraft();
+  keepDraft();
   history.replaceState(null, '', shakeHref(id));
   render();
 }
@@ -278,6 +291,8 @@ async function addShake(name: string, ingredients: Parameters<typeof userStore.a
   const { photo } = draft;
   lastSaved = result.shake;
   draft = emptyDraft();
+  // Vor dem Foto: Ein Neustart dazwischen darf den Shake nicht noch einmal anbieten.
+  keepDraft();
   // Erst der Shake, dann das Foto: Scheitert das Foto, bleibt der Shake.
   lastPhotoFailed = photo ? !(await userStore.savePhoto(result.shake.id, photo)).ok : false;
   history.replaceState(null, '', MIXER_SAVED_HREF);
@@ -300,6 +315,7 @@ async function replaceDraft(next: Draft, hash: string): Promise<void> {
   const editing = draft.edit?.original.name;
   if ((draft.mix.size > 0 || draft.edit) && !(await confirmReplaceMix(editing))) return;
   draft = next;
+  keepDraft();
   location.hash = hash;
 }
 
@@ -327,7 +343,10 @@ async function removeShake(shake: SavedShake): Promise<void> {
   }
   if (result.data) showUser(result.data);
   if (lastSaved?.id === shake.id) lastSaved = null;
-  if (draft.edit?.original.id === shake.id) draft = emptyDraft();
+  if (draft.edit?.original.id === shake.id) {
+    draft = emptyDraft();
+    keepDraft();
+  }
   history.replaceState(null, '', SHAKES_HREF);
   render();
   announce(result.photoLeft ? 'shakes.geloescht.fotorest' : 'shakes.geloescht');
@@ -423,7 +442,7 @@ function renderMixer(initial: boolean): void {
     setTitle(t('mixer.gespeichert'));
   } else if (location.hash === MIXER_DONE_HREF && (draft.mix.size > 0 || (draft.edit && draftIngredients(draft, foods).length > 0))) {
     releasePhotoUrls();
-    main.replaceChildren(...summaryView(draft, foods, saveShake, filter, { copy: saveCopy, cancel: cancelEdit }));
+    main.replaceChildren(...summaryView(draft, foods, saveShake, filter, { copy: saveCopy, cancel: cancelEdit }, keepDraft));
     setTitle(t(draft.edit ? 'bearbeiten.titel' : 'mixer.pruefen'));
   } else {
     if (location.hash !== MIXER_HREF) history.replaceState(null, '', MIXER_HREF);
@@ -432,6 +451,7 @@ function renderMixer(initial: boolean): void {
       recent: recentFoodIds,
       onFilter: changeFilter,
       onUsed: rememberFood,
+      onChange: keepDraft,
       onCancelEdit: cancelEdit,
     });
     root!.setAttribute('data-ansicht', 'mixer');
@@ -603,6 +623,8 @@ function showLoadError(): void {
 async function start(initial: boolean): Promise<void> {
   const result: LoadResult = await userStore.load();
   await loadMixerSettings();
+  // Nur beim Start: Später gilt, was im Mixer steht.
+  if (initial && data) draft = draftFrom(await userStore.loadDraft(mixerFoods(data.foods)));
   showUser(result.data);
   if (data && result.status === 'defekt') {
     showLoadError();
@@ -630,6 +652,12 @@ window.addEventListener('storage', (event) => {
       // Übersicht und Rezept sind schon nachgezogen; die übrigen Ansichten neu zeichnen.
       if (pageFromHash(location.hash) === 'mixer' || onShakes) render();
     });
+  }
+  // Es gibt genau einen Entwurf: Was ein anderer Tab ändert oder entfernt, gilt auch hier.
+  // Sonst schriebe dieser Tab einen gespeicherten oder gelöschten Stand zurück.
+  if (data && (event.key === null || event.key === DRAFT_KEY)) {
+    draft = draftFrom(parseDraft(event.newValue, mixerFoods(data.foods)));
+    if (pageFromHash(location.hash) === 'mixer') render();
   }
   if (event.key !== null && event.key !== DATA_KEY) return;
   void userStore.load().then((result) => showUser(result.data));

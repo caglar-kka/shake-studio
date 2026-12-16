@@ -1,6 +1,7 @@
 import { parseGroups } from './allergenfilter';
+import { parseDraft, serializeDraft, type DraftState } from './entwurf';
 import { noPhotos, type Photo, type PhotoEntry, type PhotoStore } from './foto';
-import type { EuGroup } from './lebensmittel';
+import type { EuGroup, Food } from './lebensmittel';
 import { cleanName } from './name';
 import { isObject } from './pruefen';
 import { parseShakes, SHAKES_MAX, type SavedShake, type ShakeIngredient } from './shakes';
@@ -19,6 +20,7 @@ export const SHAKES_KEY = `${NAMESPACE}shakes`;
 export const FILTER_KEY = `${NAMESPACE}allergenfilter`;
 export const RECENT_KEY = `${NAMESPACE}zuletzt`;
 export const RECENT_MAX = 8;
+export const DRAFT_KEY = `${NAMESPACE}entwurf`;
 export const SCHEMA_VERSION = 1;
 export const SHAKES_SCHEMA_VERSION = 1;
 export const FILTER_SCHEMA_VERSION = 1;
@@ -235,6 +237,26 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
     deletePhoto: (id: string): Promise<boolean> => enqueue(async () => !(await removeOwn(id)).photoLeft),
     loadFilter,
     loadRecent,
+    loadDraft: async (foods: readonly Food[]): Promise<DraftState | null> => {
+      try {
+        return parseDraft(await store.get(DRAFT_KEY), foods);
+      } catch {
+        return null;
+      }
+    },
+    /** Ohne Zutat im Mixer wird der Zwischenstand entfernt. */
+    saveDraft: (draft: DraftState): Promise<boolean> => {
+      // Sofort festhalten: Der Entwurf ändert sich weiter, während diese Änderung wartet.
+      const value = serializeDraft(draft);
+      return enqueue(async () => {
+        try {
+          await (value === null ? store.remove(DRAFT_KEY) : store.set(DRAFT_KEY, value));
+          return true;
+        } catch {
+          return false;
+        }
+      });
+    },
     /** Die neue Auswahl ersetzt auch einen nicht lesbaren Eintrag. */
     setFilter: (gruppen: readonly EuGroup[]): Promise<boolean> =>
       enqueue(async () => {
