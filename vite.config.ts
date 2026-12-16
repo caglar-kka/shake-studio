@@ -34,7 +34,8 @@ function rechtliches(): Plugin {
 export default defineConfig({
   preview: { allowedHosts: ['.ts.net'] },
   // Vitest ersetzt CSS sonst durch leeren Text; ein Test liest die Regeln des Mixers.
-  test: { css: { include: /mixer\.css/ } },
+  // e2e/ gehört Playwright („npm run test:browser“), nicht Vitest.
+  test: { include: ['tests/**/*.test.ts'], css: { include: /mixer\.css/ } },
   plugins: [
     rechtliches(),
     VitePWA({

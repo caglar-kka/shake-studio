@@ -17,6 +17,8 @@ In Visual Studio: `shake-studio.slnx` öffnen und Strg+F5 drücken.
 
 `npm run build` prüft die Typen, führt die Tests aus und baut die App nach `dist`.
 
+`npm run test:browser` baut die App und prüft die wichtigsten Abläufe in Chromium (einmalig vorher: `npx playwright install chromium`).
+
 ## Quellen
 
 - Nährwerte: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), Auszug. Ergänzungen aus USDA FoodData Central. Mehr unter `docs/naehrwerte.md`.

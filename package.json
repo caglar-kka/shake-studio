@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vitest run && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "typescript": "7.0.2",
     "vite": "8.4.4",
     "vite-plugin-pwa": "2.0.0",
