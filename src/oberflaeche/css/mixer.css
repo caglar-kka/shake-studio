@@ -15,6 +15,8 @@
 .mixer-kopf p { font-size: var(--font-size-caption); }
 .mixer-kopf a:not(.icon-btn) { display: inline-flex; align-items: center; min-height: var(--touch-min); color: var(--color-on-primary); font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); text-align: right; }
 .mixer-kopf :focus-visible { outline-color: var(--color-on-primary); }
+.mixer-kopf__abbrechen { min-height: var(--touch-min); padding: 0; border: 0; background: transparent; color: var(--color-on-primary); font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); text-decoration: underline; }
+.uebernahme ul { margin-top: var(--space-1); padding-left: var(--space-4); list-style: disc; }
 
 /* Flache Kopfzeile der Zusammenstellung */
 .mixer-kopf--flach { padding: calc(2px + env(safe-area-inset-top)) var(--space-4) 2px; }
@@ -161,7 +163,7 @@
   [data-ansicht="mixer"]:not([data-eng]) .mixer-seite { flex: 1; min-height: 0; }
   [data-ansicht="mixer"]:not([data-eng]) :is(.mixer-liste, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
   [data-ansicht="mixer"]:not([data-eng]) :is(.mixer-liste, .mixer-treffer) > * { flex: none; }
-  [data-ansicht="mixer"]:not([data-eng]) .mixer-warnung { max-height: 30vh; overflow-y: auto; }
+  [data-ansicht="mixer"]:not([data-eng]) :is(.mixer-warnung, .mixer-hinweis) { flex: none; max-height: 30vh; overflow-y: auto; }
 }
 
 /*
@@ -179,8 +181,8 @@
 
 /* ---------- Allergenfilter und Schalter ---------- */
 .filter-warnung { display: block; padding: var(--space-3); border: var(--border-width-control) solid var(--color-danger-text); border-radius: var(--radius-small); background: var(--color-danger-bg); color: var(--color-danger-text); font-size: var(--font-size-caption); }
-.mixer-warnung:empty { display: none; }
-.mixer-warnung { padding: 6px var(--space-3) 0; }
+.mixer-warnung:empty, .mixer-hinweis:empty { display: none; }
+.mixer-warnung, .mixer-hinweis { padding: 6px var(--space-3) 0; }
 .mix-frost { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); cursor: pointer; }
 .mix-frost input { width: 1.375rem; height: 1.375rem; accent-color: var(--color-primary); }
 

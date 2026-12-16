@@ -75,6 +75,11 @@ export type ShakeResult =
   /** voll: Höchstzahl gespeicherter Shakes erreicht. */
   | { ok: false; reason: 'defekt' | 'speicher' | 'voll' };
 
+export type UpdateResult =
+  | { ok: true; shake: SavedShake }
+  /** fehlt: gelöscht. geaendert: seit dem Laden anders gespeichert; nichts überschrieben. */
+  | { ok: false; reason: 'defekt' | 'speicher' | 'fehlt' | 'geaendert' };
+
 export function parseStoredShakes(raw: string | null): ShakesLoad {
   if (raw === null) return { status: 'ok', shakes: [] };
   const broken: ShakesLoad = { status: 'defekt', shakes: [] };
@@ -261,6 +266,30 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         if (!parseShakes([shake])) return { ok: false, reason: 'speicher' };
         try {
           await store.set(SHAKES_KEY, serializeShakes([...current.shakes, shake]));
+        } catch {
+          return { ok: false, reason: 'speicher' };
+        }
+        return { ok: true, shake };
+      }),
+    /**
+     * Ersetzt Name und Zutaten eines Shakes. ID und Zeitpunkt bleiben, damit auch Foto und
+     * Favorit. `expected`: der Stand beim Laden.
+     */
+    updateShake: (expected: SavedShake, name: string, ingredients: readonly ShakeIngredient[]): Promise<UpdateResult> =>
+      enqueue(async () => {
+        const current = await loadShakes();
+        if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
+        const stored = current.shakes.find((entry) => entry.id === expected.id);
+        if (!stored) return { ok: false, reason: 'fehlt' };
+        if (JSON.stringify(stored) !== JSON.stringify(expected)) return { ok: false, reason: 'geaendert' };
+        const shake: SavedShake = {
+          ...stored,
+          name: cleanName(name) || stored.name,
+          ingredients: ingredients.map(({ foodId, amount, frozen }) => ({ foodId, amount, ...(frozen ? { frozen } : {}) })),
+        };
+        if (!parseShakes([shake])) return { ok: false, reason: 'speicher' };
+        try {
+          await store.set(SHAKES_KEY, serializeShakes(current.shakes.map((entry) => (entry === stored ? shake : entry))));
         } catch {
           return { ok: false, reason: 'speicher' };
         }

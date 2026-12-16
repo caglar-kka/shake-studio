@@ -19,7 +19,8 @@ import {
   type SaveResult,
   type UserData,
 } from '../kern/nutzerdaten';
-import { mixIngredients, toStored } from '../kern/mixer';
+import { mixIngredients } from '../kern/mixer';
+import { copyName } from '../kern/uebernehmen';
 import { parseCollection, type Collection } from '../kern/rezepte';
 import type { SavedShake } from '../kern/shakes';
 import { backupFileName, createBackup } from '../kern/sicherung';
@@ -27,8 +28,8 @@ import { registerSW } from 'virtual:pwa-register';
 import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { watchSpace } from './platz';
-import { emptyDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem,shakesView, shakeView, summaryView } from './mixer';
-import { confirmDelete, confirmPhotoDelete, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import { draftIngredients, editDraft, emptyDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
+import { confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import type { Photo, PhotoEntry } from '../kern/foto';
 import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
 import { indexedDbPhotos } from './foto-speicher';
@@ -48,6 +49,7 @@ import {
   pageFromHash,
   recipeHref,
   recipeIdFromHash,
+  shakeHref,
   shakeIdFromHash,
   type ListPage,
 } from './routen';
@@ -213,6 +215,8 @@ async function importData(file: File): Promise<{ message: TextKey | null; name: 
     if (result.ok) {
       showUser(result.data);
       await loadMixerSettings();
+      // Der bearbeitete Shake kann jetzt ein anderer sein.
+      if (draft.edit) draft = emptyDraft();
     }
     return result;
   });
@@ -225,8 +229,37 @@ const isLegalHash = (hash: string) => hash === IMPRINT_HREF || hash === PRIVACY_
 
 async function saveShake(): Promise<void> {
   if (!data) return;
-  const ingredients = mixIngredients(toStored(draft.mix, draft.frozen), mixerFoods(data.foods));
-  const result = await userStore.addShake(draft.name || t('shakes.standardname'), ingredients);
+  const foods = mixerFoods(data.foods);
+  if (draft.edit) return saveChanges(draft.edit.original, foods);
+  const ingredients = mixIngredients(draftIngredients(draft, foods), foods);
+  await addShake(draft.name || t('shakes.standardname'), ingredients);
+}
+
+async function saveChanges(original: SavedShake, foods: Food[]): Promise<void> {
+  const result = await userStore.updateShake(original, draft.name, draftIngredients(draft, foods));
+  if (!result.ok) {
+    const messages = {
+      defekt: 'speicher.gesperrt',
+      speicher: 'speicher.fehler',
+      fehlt: 'bearbeiten.fehlt',
+      geaendert: 'bearbeiten.geaendert',
+    } as const;
+    announce(messages[result.reason]);
+    return;
+  }
+  showShake(original.id);
+  announce('bearbeiten.gespeichert');
+}
+
+/** Beendet das Bearbeiten und zeigt den Shake. */
+function showShake(id: string): void {
+  draft = emptyDraft();
+  history.replaceState(null, '', shakeHref(id));
+  render();
+}
+
+async function addShake(name: string, ingredients: Parameters<typeof userStore.addShake>[1]): Promise<void> {
+  const result = await userStore.addShake(name, ingredients);
   if (!result.ok) {
     const messages = { defekt: 'speicher.gesperrt', speicher: 'speicher.fehler', voll: 'shakes.voll' } as const;
     announce(messages[result.reason]);
@@ -241,6 +274,32 @@ async function saveShake(): Promise<void> {
   render();
 }
 
+/** Kopie des bearbeiteten Standes; das Original bleibt, wie es ist. */
+async function saveCopy(): Promise<void> {
+  if (!data || !draft.edit) return;
+  const ingredients = draftIngredients(draft, mixerFoods(data.foods));
+  await addShake(copyName(draft.name, draft.edit.original.name), ingredients);
+}
+
+const cancelEdit = () => {
+  if (draft.edit) showShake(draft.edit.original.id);
+};
+
+/** Ersetzt den Entwurf im Mixer; ist er nicht leer, erst nach Rückfrage. */
+async function replaceDraft(next: Draft, hash: string): Promise<void> {
+  const editing = draft.edit?.original.name;
+  if (draft.mix.size > 0 && !(await confirmReplaceMix(editing))) return;
+  draft = next;
+  location.hash = hash;
+}
+
+/** „Bearbeiten“: Läuft die Bearbeitung dieses Shakes schon, geht sie weiter. */
+function startEdit(shake: SavedShake): void {
+  if (!data) return;
+  if (draft.edit?.original.id === shake.id) location.hash = MIXER_DONE_HREF;
+  else void replaceDraft(editDraft(shake, mixerFoods(data.foods)), MIXER_DONE_HREF);
+}
+
 async function removeShake(shake: SavedShake): Promise<void> {
   if (!(await confirmShakeDelete(shake.name))) return;
   const result = await userStore.deleteShake(shake.id);
@@ -250,6 +309,7 @@ async function removeShake(shake: SavedShake): Promise<void> {
   }
   if (result.data) showUser(result.data);
   if (lastSaved?.id === shake.id) lastSaved = null;
+  if (draft.edit?.original.id === shake.id) draft = emptyDraft();
   history.replaceState(null, '', SHAKES_HREF);
   render();
   announce(result.photoLeft ? 'shakes.geloescht.fotorest' : 'shakes.geloescht');
@@ -295,7 +355,8 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
   } else if (shake) {
     const back = fromFavorites ? ({ href: FAVORITES_HREF, label: 'zurueck.favoriten' } as const) : undefined;
     const photo = photoSection(shake.name, photos.get(shake.id) ?? null, failed, photoActions(shake.id));
-    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo));
+    const edit = () => startEdit(shake);
+    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo, edit));
   }
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
   warnIfFilterBroken();
@@ -344,10 +405,10 @@ function renderMixer(initial: boolean): void {
     const problem = lastPhotoFailed ? 'shakes.gespeichert.ohnefoto' : undefined;
     main.replaceChildren(...savedView(lastSaved, foods, filter, problem));
     setTitle(t('mixer.gespeichert'));
-  } else if (location.hash === MIXER_DONE_HREF && draft.mix.size > 0) {
+  } else if (location.hash === MIXER_DONE_HREF && (draft.mix.size > 0 || (draft.edit && draftIngredients(draft, foods).length > 0))) {
     releasePhotoUrls();
-    main.replaceChildren(...summaryView(draft, foods, saveShake, filter));
-    setTitle(t('mixer.pruefen'));
+    main.replaceChildren(...summaryView(draft, foods, saveShake, filter, { copy: saveCopy, cancel: cancelEdit }));
+    setTitle(t(draft.edit ? 'bearbeiten.titel' : 'mixer.pruefen'));
   } else {
     if (location.hash !== MIXER_HREF) history.replaceState(null, '', MIXER_HREF);
     const { content, bar } = mixerView(draft, foods, {
@@ -355,11 +416,12 @@ function renderMixer(initial: boolean): void {
       recent: recentFoodIds,
       onFilter: changeFilter,
       onUsed: rememberFood,
+      onCancelEdit: cancelEdit,
     });
     root!.setAttribute('data-ansicht', 'mixer');
     main.replaceChildren(...content);
     bottom.insertBefore(bar, status);
-    setTitle(t('mixer.titel'));
+    setTitle(t(draft.edit ? 'bearbeiten.titel' : 'mixer.titel'));
   }
   warnIfFilterBroken();
   window.scrollTo(0, 0);

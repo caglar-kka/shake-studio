@@ -332,6 +332,12 @@ export function restoreQuestion(backup: Backup): string {
   ].join(' ');
 }
 
+/** Vor dem Ersetzen einer nicht leeren Mischung. `editing`: Name des Shakes in Bearbeitung. */
+export function confirmReplaceMix(editing?: string): Promise<boolean> {
+  const text = editing === undefined ? t('ersetzen.folge') : t('ersetzen.folge.bearbeiten', editing);
+  return confirmDialog(t('ersetzen.frage'), text, 'refresh-cw', t('sicherung.frage.ja'));
+}
+
 export function confirmPhotoDelete(): Promise<boolean> {
   return confirmDialog(t('foto.frage'), t('foto.frage.folge'), 'trash', t('shakes.frage.ja'));
 }

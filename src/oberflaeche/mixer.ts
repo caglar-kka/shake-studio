@@ -17,6 +17,7 @@ import {
   toStored,
   type Mix,
 } from '../kern/mixer';
+import { loadIntoMixer, mergeEdit, type Gap } from '../kern/uebernehmen';
 import { NAME_MAX } from '../kern/name';
 import type { ScaledIngredient } from '../kern/portion';
 import type { SavedShake, ShakeIngredient } from '../kern/shakes';
@@ -39,6 +40,41 @@ export interface Draft extends PhotoChoice {
   name: string;
   /** Aufgeklappte Kategorien, damit „Zutaten ändern“ dort weitermacht. */
   open: Set<MixerGroup>;
+  /** Gesetzt, solange ein gespeicherter Shake bearbeitet wird. */
+  edit?: { original: SavedShake; loaded: Mix };
+  /** Was beim Laden nicht oder nicht ganz in den Mixer kam. */
+  gaps?: Gap[];
+}
+
+/** Die Zutaten, die beim Speichern geschrieben würden. */
+export const draftIngredients = (draft: Draft, foods: readonly Food[]): ShakeIngredient[] =>
+  draft.edit
+    ? mergeEdit(draft.edit.original.ingredients, draft.edit.loaded, draft.mix, draft.frozen, foods)
+    : toStored(draft.mix, draft.frozen);
+
+/** Entwurf zum Bearbeiten eines gespeicherten Shakes. */
+export function editDraft(shake: SavedShake, foods: readonly Food[]): Draft {
+  const { mix, frozen, gaps } = loadIntoMixer(shake.ingredients, foods);
+  return { ...emptyDraft(), mix, frozen, name: shake.name, edit: { original: shake, loaded: new Map(mix) }, gaps };
+}
+
+/** Nennt jede Zutat, die nicht oder nicht ganz im Mixer ist. */
+function gapNotice(draft: Draft, foods: readonly Food[]): HTMLElement[] {
+  if (!draft.gaps?.length) return [];
+  const lines = draft.gaps.map(({ foodId, reason, from, to }) => {
+    const food = foods.find((entry) => entry.id === foodId);
+    if (reason === 'unbekannt' || !food) return t('uebernahme.unbekannt.bleibt', foodId);
+    const amount = (value: number) => `${formatNumber(value)} ${food.mixer?.unit ?? 'g'}`;
+    return `${food.name.de}: ${t('uebernahme.hoechstmenge.bleibt', amount(from))} ${t('uebernahme.imMixer', amount(to))}`;
+  });
+  return [
+    el(
+      'div',
+      { class: 'mix-limit uebernahme', role: 'status' },
+      el('strong', {}, t('uebernahme.titel.bearbeiten')),
+      el('ul', {}, ...lines.map((line) => el('li', {}, line))),
+    ),
+  ];
 }
 
 export const emptyDraft = (): Draft => ({ mix: new Map(), frozen: new Set(), name: '', open: new Set(['fluessig']) });
@@ -156,13 +192,15 @@ export interface MixerOptions {
   onFilter?: (groups: EuGroup[]) => void;
   /** Eine Zutat wurde in die Mischung genommen. */
   onUsed?: (foodId: string) => void;
+  /** „Abbrechen“ beim Bearbeiten. */
+  onCancelEdit?: () => void;
 }
 
 /** Die Zusammenstellung. `bar` steht unten am Bildschirm. */
 export function mixerView(
   draft: Draft,
   foods: readonly Food[],
-  { filter: initialFilter = [], recent = [], onFilter, onUsed }: MixerOptions = {},
+  { filter: initialFilter = [], recent = [], onFilter, onUsed, onCancelEdit }: MixerOptions = {},
 ): { content: Node[]; bar: HTMLElement } {
   let filter = [...initialFilter];
   const graphic = mixerGraphic();
@@ -502,7 +540,12 @@ export function mixerView(
   clear.addEventListener('click', () => {
     draft.mix = new Map();
     draft.frozen.clear();
-    draft.name = '';
+    // Beim Bearbeiten bleiben Name und Hinweise: Sie gehören zum gespeicherten Shake.
+    if (!draft.edit) {
+      draft.name = '';
+      delete draft.gaps;
+      notice.replaceChildren();
+    }
     discardPhoto(draft);
     update();
   });
@@ -513,17 +556,21 @@ export function mixerView(
   update();
   search();
 
+  const notice = el('div', { class: 'mixer-hinweis' }, ...gapNotice(draft, foods));
+  const cancel = el('button', { class: 'mixer-kopf__abbrechen', type: 'button' }, t('abbrechen'));
+  cancel.addEventListener('click', () => onCancelEdit?.());
   const page = el(
     'div',
     { class: 'mixer-seite' },
     el(
       'div',
       { class: 'mixer-kopf mixer-kopf--flach' },
-      el('h1', { tabindex: '-1' }, t('mixer.titel')),
-      el('a', { href: SHAKES_HREF }, t('shakes.titel')),
+      el('h1', { tabindex: '-1' }, t(draft.edit ? 'bearbeiten.titel' : 'mixer.titel')),
+      draft.edit ? cancel : el('a', { href: SHAKES_HREF }, t('shakes.titel')),
     ),
     el('div', { class: 'mixer-suchfeld' }, input, filterButton),
     filterNote,
+    notice,
     warning,
     list,
     results,
@@ -613,25 +660,33 @@ function shakeFacts(
   ];
 }
 
-/** Zweiter Schritt: benennen, prüfen, speichern. */
+export interface EditActions {
+  copy(): Promise<void>;
+  cancel(): void;
+}
+
+/** Zweiter Schritt: benennen, prüfen, speichern. Mit `draft.edit`: Änderungen speichern. */
 export function summaryView(
   draft: Draft,
   foods: readonly Food[],
   save: () => Promise<void>,
   filter: readonly EuGroup[] = [],
+  edit?: EditActions,
 ): Node[] {
+  const original = draft.edit?.original;
   const input = el('input', {
     class: 'field__input',
     id: 'shake-name',
     type: 'text',
     maxlength: String(NAME_MAX),
     autocomplete: 'off',
-    placeholder: t('shakes.standardname'),
+    // Ein leer gelassener Name ändert beim Bearbeiten nichts.
+    placeholder: original?.name ?? t('shakes.standardname'),
   });
   input.value = draft.name;
   input.addEventListener('input', () => (draft.name = input.value));
   const facts = el('div', { class: 'stack' });
-  const refresh = () => facts.replaceChildren(...shakeFacts(toStored(draft.mix, draft.frozen), foods, filter));
+  const refresh = () => facts.replaceChildren(...shakeFacts(draftIngredients(draft, foods), foods, filter));
   refresh();
   // Schalter auch hier: Wer das Mengen-Blatt nicht geöffnet hat, sieht ihn vor dem Speichern.
   const switches = mixIngredients(toStored(draft.mix), foods)
@@ -644,11 +699,18 @@ export function summaryView(
         frozenSwitch(draft, food, refresh).label,
       ),
     );
-  const submit = el('button', { class: 'btn btn--primary btn--block', type: 'submit' }, t('name.speichern'));
+  const submit = el(
+    'button',
+    { class: 'btn btn--primary btn--block', type: 'submit' },
+    t(original ? 'bearbeiten.speichern' : 'name.speichern'),
+  );
+  // Beim Bearbeiten bleibt das Foto beim Shake; geändert wird es in dessen Ansicht.
   // aria-disabled statt disabled: der Tastaturfokus bleibt auf der Taste.
-  const photo = photoChoice(draft, (value) => submit.setAttribute('aria-disabled', String(value)));
+  const photo = original ? null : photoChoice(draft, (value) => submit.setAttribute('aria-disabled', String(value)));
+  const copy = button('btn--secondary btn--block', 'bearbeiten.kopie');
   const cancel = button('btn--ghost btn--block', 'abbrechen');
   cancel.addEventListener('click', () => {
+    if (original) return edit?.cancel();
     discardPhoto(draft);
     draft.name = '';
     location.hash = MIXER_HREF;
@@ -656,23 +718,30 @@ export function summaryView(
   const form = el(
     'form',
     { class: 'stack' },
+    ...gapNotice(draft, foods),
     el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'shake-name' }, t('mixer.name')), input),
-    photo,
+    ...(photo ? [photo] : []),
     ...(switches.length > 0 ? [el('ul', { class: 'mix-list' }, ...switches)] : []),
     facts,
     submit,
+    ...(original ? [copy] : []),
     el('a', { class: 'btn btn--ghost btn--block', href: MIXER_HREF }, t('mixer.aendern')),
     cancel,
   );
   let busy = false;
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+  const once = (action: () => Promise<void>): void => {
     // Doppeltes Tippen speichert nicht doppelt; ein Foto in Arbeit ginge sonst verloren.
     if (busy || draft.pending) return;
     busy = true;
-    void save().finally(() => (busy = false));
+    void action().finally(() => (busy = false));
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    once(save);
   });
-  return [head(t('mixer.pruefen'), { href: MIXER_HREF, label: 'mixer.zurueck' }), body(form)];
+  copy.addEventListener('click', () => once(async () => edit?.copy()));
+  const title = t(original ? 'bearbeiten.titel' : 'mixer.pruefen');
+  return [head(title, { href: MIXER_HREF, label: 'mixer.zurueck' }), body(form)];
 }
 
 const shakeKcal = (shake: SavedShake, foods: readonly Food[]) =>
@@ -780,9 +849,12 @@ export function shakeView(
   filter: readonly EuGroup[] = [],
   back: { href: string; label: TextKey } = { href: SHAKES_HREF, label: 'shakes.zurueck' },
   photo?: Node,
+  edit?: () => void,
 ): Node[] {
   const trash = button('btn--danger-outline btn--block', 'shakes.loeschen', 'trash');
   trash.addEventListener('click', remove);
+  const change = button('btn--secondary btn--block', 'bearbeiten.knopf');
+  change.addEventListener('click', () => edit?.());
   // Nur die Anzeige ist begrenzt, der gespeicherte Shake bleibt, wie er ist.
   const shown = mixIngredients(shake.ingredients, foods);
   const limited = shake.ingredients.some(
@@ -794,6 +866,7 @@ export function shakeView(
     body(
       ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
       ...shakeFacts(shake.ingredients, foods, filter, photo ? [photo] : []),
+      change,
       trash,
     ),
   ];

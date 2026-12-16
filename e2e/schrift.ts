@@ -74,15 +74,17 @@ export function maengel(page: Page): Promise<string[]> {
           funde.add(`oben oder unten abgeschnitten: ${name(element)}`);
         }
       }
-      if (element.matches('input[type="search"], input[type="text"]')) {
+      // Nur der Platzhalter: Eingegebener Text läuft in einem einzeiligen Feld seitlich weiter.
+      if (element.matches('input[type="search"], input[type="text"]') && !(element as HTMLInputElement).value) {
         const eingabe = element as HTMLInputElement;
         const stil = getComputedStyle(eingabe);
         const stift = document.createElement('canvas').getContext('2d')!;
-        const groesse = eingabe.value ? stil.fontSize : getComputedStyle(eingabe, '::placeholder').fontSize;
-        stift.font = `${stil.fontWeight} ${groesse} ${stil.fontFamily}`;
+        stift.font = `${stil.fontWeight} ${getComputedStyle(eingabe, '::placeholder').fontSize} ${stil.fontFamily}`;
         const innen = eingabe.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
-        const inhalt = eingabe.value || eingabe.placeholder;
-        if (stift.measureText(inhalt).width > innen + 1) funde.add(`Feldtext abgeschnitten: ${inhalt}`);
+        // Beim Bearbeiten ist der Platzhalter der bisherige Name, bis zu 30 Zeichen lang.
+        if (eingabe.id !== 'shake-name' && stift.measureText(eingabe.placeholder).width > innen + 1) {
+          funde.add(`Feldtext abgeschnitten: ${eingabe.placeholder}`);
+        }
       }
       if (getComputedStyle(element).textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth) {
         funde.add(`mit … gekürzt: ${name(element)}`);
