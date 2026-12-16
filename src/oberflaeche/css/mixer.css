@@ -205,3 +205,7 @@
 .shake-card--foto { flex-direction: row; align-items: center; gap: var(--space-3); }
 .shake-card__bild { flex: none; width: 4rem; height: 4rem; object-fit: cover; border-radius: var(--radius-small); }
 .shake-card__text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; }
+
+/* Markierung nach dem Allergenfilter: je Angabe eine Zeile. */
+.filter-warnung > strong, .filter-warnung > span { display: block; }
+.filter-hinweis { color: var(--color-text-secondary); font-size: var(--font-size-caption); }

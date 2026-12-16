@@ -7,6 +7,7 @@ import type { Recipe } from '../kern/rezepte';
 import type { Backup } from '../kern/sicherung';
 import { el, icon, type IconName } from './dom';
 import { installGuide, isStandalone } from './installation';
+import { filterNote } from './markierung';
 import { OVERVIEW_HREF } from './routen';
 import { t, type TextKey } from './texte';
 import { card } from './uebersicht';
@@ -31,6 +32,7 @@ export function favoritesView(
     return [
       head,
       ...alert,
+      filterNote(),
       ...(recipes.length > 0
         ? [
             el('div', { class: 'recipe-grid' }, ...recipes.map(card)),

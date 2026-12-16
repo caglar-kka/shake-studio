@@ -2,7 +2,7 @@
  * Shake-Mixer: zusammenstellen, prüfen, speichern und gespeicherte Shakes ansehen.
  * Zutaten als Kacheln in aufklappbaren Kategorien, Mengen in einem Blatt von unten.
  */
-import { blockedBy, isBlocked } from '../kern/allergenfilter';
+import { ingredientFoods, isBlocked } from '../kern/allergenfilter';
 import type { Photo } from '../kern/foto';
 import { needsHeating, safetyHints } from '../kern/hinweise';
 import { EU_GROUPS, MIXER_GROUPS, type EuGroup, type Food, type MixerGroup } from '../kern/lebensmittel';
@@ -26,6 +26,7 @@ import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto';
 import { heart } from './herz';
+import { filterNote as listNote, filterWarning, groupNames, statusLines } from './markierung';
 import { mixerGraphic } from './mixer-grafik';
 import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
 import { formatNumber, t, type TextKey } from './texte';
@@ -80,12 +81,7 @@ function gapNotice(draft: Draft, foods: readonly Food[]): HTMLElement[] {
     if (!food) return t(editing ? 'uebernahme.unbekannt.bleibt' : 'uebernahme.unbekannt', foodId);
     const amount = (value: number) => `${formatNumber(value)} ${food.mixer?.unit ?? 'g'}`;
     if (reason === 'filter') {
-      const why = [
-        ...(blocked?.contains.length
-          ? [t('filter.warnung.enthaelt', blocked.contains.map((entry) => t(`allergen.${entry}`)).join(', '))]
-          : []),
-        ...(blocked?.unknown.length ? [t('filter.warnung.unbekannt', groupNames(blocked.unknown))] : []),
-      ];
+      const why = blocked ? statusLines(blocked) : [];
       return `${food.name.de}: ${t('uebernahme.filter', why.join('; '))}`;
     }
     if (editing) {
@@ -121,37 +117,6 @@ const CATEGORY_IMAGES: Record<MixerGroup, string> = {
 };
 
 const foodPicture = (food: Food) => picture(food.image, food.name.de, food.color);
-
-const groupNames = (groups: readonly EuGroup[]) => groups.map((group) => t(`gruppe.${group}`)).join(', ');
-
-/** Deutliche Warnung, wenn eine Mischung ein gefiltertes Allergen enthält; sonst nichts. */
-function filterWarning(
-  ingredients: readonly ScaledIngredient[],
-  filter: readonly EuGroup[],
-  unknownIds = 0,
-): HTMLElement[] {
-  if (filter.length === 0) return [];
-  const lines = ingredients.flatMap(({ food }) => {
-    const { contains, unknown } = blockedBy(food, filter);
-    const parts = [
-      ...(contains.length > 0
-        ? [t('filter.warnung.enthaelt', contains.map((entry) => t(`allergen.${entry}`)).join(', '))]
-        : []),
-      ...(unknown.length > 0 ? [t('filter.warnung.unbekannt', groupNames(unknown))] : []),
-    ];
-    return parts.length > 0 ? [`${food.name.de}: ${parts.join('; ')}`] : [];
-  });
-  if (unknownIds > 0) lines.push(t('filter.warnung.fremd'));
-  if (lines.length === 0) return [];
-  return [
-    el(
-      'div',
-      { class: 'filter-warnung', role: 'alert' },
-      el('strong', {}, t('filter.warnung.titel')),
-      el('ul', {}, ...lines.map((line) => el('li', {}, line))),
-    ),
-  ];
-}
 
 const amountText = (food: Food, amount: number): string => {
   const measure = measureText(food, amount);
@@ -402,8 +367,11 @@ export function mixerView(
     );
     return { food, element, commit };
   });
+  /** Beim Bearbeiten bleiben Zutaten erhalten, die diese Version nicht kennt. */
+  const unknownKept = draft.edit?.original.ingredients.some(({ foodId }) => !foods.some((food) => food.id === foodId)) ?? false;
+  const mixWarning = () => filterWarning(ingredientsNow().map(({ food }) => food), filter, unknownKept, true);
   const sheetWarning = el('div', {});
-  refreshers.push(() => sheetWarning.replaceChildren(...filterWarning(ingredientsNow(), filter)));
+  refreshers.push(() => sheetWarning.replaceChildren(...mixWarning()));
   const amountSheet = sheet(
     'blatt-mengen',
     'mixer.mengen',
@@ -553,7 +521,7 @@ export function mixerView(
     filterButton.textContent =
       filter.length > 0 ? t('mixer.allergene.anzahl', filter.length) : t('mixer.allergene');
     filterNote.textContent = filter.length > 0 ? t('filter.aktiv', groupNames(filter)) : '';
-    warning.replaceChildren(...filterWarning(ingredientsNow(), filter));
+    warning.replaceChildren(...mixWarning());
   });
   const applyFilter = (groups: EuGroup[]): void => {
     filter = groups;
@@ -640,6 +608,7 @@ function shakeFacts(
 ): Node[] {
   const { ingredients, unknown, sums } = shakeSums(stored, foods);
   const assumed = assumptions(ingredients);
+  const allergy = ingredientFoods(stored, foods);
   const hints = safetyHints(ingredients).map((hint) => hintBox(hint, 1));
 
   const row = ({ food, amount, frozen }: ScaledIngredient) =>
@@ -647,7 +616,8 @@ function shakeFacts(
   const card = (...content: Node[]) => el('section', { class: 'card stack' }, ...content);
 
   return [
-    ...filterWarning(ingredients, filter, unknown.length),
+    // Ungekürzt: Auch eine über der Höchstmenge liegende Zutat zählt bei den Allergenen.
+    ...filterWarning(allergy.foods, filter, allergy.incomplete, true),
     ...(unknown.length > 0 ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.unbekannt'))] : []),
     ...photo,
     el(
@@ -682,7 +652,7 @@ function shakeFacts(
         el('span', { class: 'draft-mark' }, t('daten.ungeprueft')),
       ),
       ...(hints.length > 0 ? [el('div', { class: 'stack' }, ...hints)] : []),
-      mixAllergens(ingredients.map(({ food }) => food), unknown.length > 0),
+      mixAllergens(allergy.foods, allergy.incomplete),
     ),
   ];
 }
@@ -776,10 +746,8 @@ const shakeKcal = (shake: SavedShake, foods: readonly Food[]) =>
 
 /** Kurze Warnung auf der Karte eines Shakes in Liste und Bestätigung. */
 function shakeWarning(shake: SavedShake, foods: readonly Food[], filter: readonly EuGroup[]): HTMLElement[] {
-  const { ingredients, unknown } = shakeSums(shake.ingredients, foods);
-  const blocked = ingredients.some(({ food }) => isBlocked(food, filter));
-  if (!blocked && !(filter.length > 0 && unknown.length > 0)) return [];
-  return [el('span', { class: 'filter-warnung' }, t(blocked ? 'filter.warnung.titel' : 'filter.warnung.fremd'))];
+  const allergy = ingredientFoods(shake.ingredients, foods);
+  return filterWarning(allergy.foods, filter, allergy.incomplete);
 }
 
 /** Dritter Schritt: Bestätigung nach dem Speichern. */
@@ -857,6 +825,7 @@ export function shakesView(
     head(t('shakes.titel'), { href: MIXER_HREF, label: 'mixer.zurueck' }),
     body(
       ...(problem ? [el('p', { class: 'mix-limit', role: 'alert' }, t(problem))] : []),
+      ...(shakes.length > 0 ? [listNote(filter)] : []),
       shakes.length > 0
         ? shakeList(shakes, foods, filter, photos)
         : el(

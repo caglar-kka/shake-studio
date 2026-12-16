@@ -6,6 +6,7 @@ import { NUTRIENTS, type Nutrient, type Recipe } from '../kern/rezepte';
 import { photo } from './bild';
 import { el, icon, type IconName } from './dom';
 import { heart } from './herz';
+import { recipeMark } from './markierung';
 import { ring, ringKey } from './ring';
 import { OVERVIEW_HREF } from './routen';
 import { tabs } from './tabs';
@@ -214,7 +215,7 @@ export function allergens(foods: readonly Food[], alternatives: readonly Food[])
  * als „nicht enthalten“.
  */
 export function mixAllergens(foods: readonly Food[], incomplete: boolean): HTMLElement {
-  const { contains, unknown, unknownNotes } = allergenSummary(foods);
+  const { contains, mayContain, unknown, unknownNotes } = allergenSummary(foods);
   const text = (content: string) => el('p', { class: 'allergen-group__text' }, content);
   const hasUnknown = incomplete || unknown.length > 0 || unknownNotes.length > 0;
 
@@ -228,7 +229,12 @@ export function mixAllergens(foods: readonly Food[], incomplete: boolean): HTMLE
         ? allergenTags(contains, 'tag--contains')
         : text(t(incomplete ? 'allergen.unbekannt' : 'allergen.mix.keine')),
     ),
-    allergenGroup('allergen.spuren', 'exclamation', text(t('allergen.mix.spuren'))),
+    allergenGroup(
+      'allergen.spuren',
+      'exclamation',
+      ...(mayContain.length > 0 ? [allergenTags(mayContain, 'tag--trace')] : []),
+      text(t('allergen.mix.spuren')),
+    ),
     ...(hasUnknown
       ? [
           allergenGroup(
@@ -389,6 +395,7 @@ export function detail(
     el(
       'div',
       { class: 'detail__content' },
+      recipeMark(recipe.id, true),
       tabs(t('detail.bereiche'), [
         {
           id: 'zutaten',

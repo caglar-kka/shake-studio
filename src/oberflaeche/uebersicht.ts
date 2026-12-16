@@ -4,6 +4,7 @@ import type { Collection, Recipe } from '../kern/rezepte';
 import { photo } from './bild';
 import { el, icon, type IconName } from './dom';
 import { heart } from './herz';
+import { filterNote, recipeMark } from './markierung';
 import { MIXER_HREF, recipeHref } from './routen';
 import { t } from './texte';
 import { kcalEstimate, nutritionOf } from './werte';
@@ -40,6 +41,7 @@ export function card(recipe: Recipe): HTMLElement {
       { class: 'recipe-card__body' },
       el('h3', { class: 'recipe-card__title' }, el('a', { href: recipeHref(recipe.id) }, recipe.title.de)),
       el('p', { class: 'recipe-card__text' }, recipe.description.de),
+      recipeMark(recipe.id),
       el(
         'p',
         { class: 'recipe-card__meta' },
@@ -136,6 +138,7 @@ export function overview(collection: Collection): Node[] {
         count,
       ),
       chips,
+      filterNote(),
       el('p', { class: 'draft-line', role: 'note' }, icon('info', 'icon--sm'), t('daten.hinweis')),
     ),
     empty,

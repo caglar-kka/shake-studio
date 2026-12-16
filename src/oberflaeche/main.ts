@@ -33,6 +33,7 @@ import { confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, c
 import type { Photo, PhotoEntry } from '../kern/foto';
 import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
 import { indexedDbPhotos } from './foto-speicher';
+import { registerRecipes, showMarks } from './markierung';
 import { detail } from './detail';
 import { el, icon, type IconName } from './dom';
 import { showFavorites } from './herz';
@@ -126,11 +127,19 @@ let allergenFilter: FilterLoad = { status: 'ok', gruppen: [] };
 let recentFoodIds: string[] = [];
 
 async function loadMixerSettings(): Promise<void> {
-  [allergenFilter, recentFoodIds] = await Promise.all([userStore.loadFilter(), userStore.loadRecent()]);
+  const [filter, recent] = await Promise.all([userStore.loadFilter(), userStore.loadRecent()]);
+  recentFoodIds = recent;
+  setFilterState(filter);
+}
+
+/** Jede Änderung des Filters läuft hier durch, auch in bereits gebaute Ansichten. */
+function setFilterState(next: FilterLoad): void {
+  allergenFilter = next;
+  showMarks(next.gruppen, overviewPage, main);
 }
 
 function changeFilter(gruppen: EuGroup[]): void {
-  allergenFilter = { status: 'ok', gruppen };
+  setFilterState({ status: 'ok', gruppen });
   status.textContent = '';
   void userStore.setFilter(gruppen).then((done) => done || announce('speicher.fehler'));
 }
@@ -145,6 +154,7 @@ function warnIfFilterBroken(): void {
 }
 
 const data = load();
+if (data) registerRecipes(data.collection.recipes, data.foods);
 // Die Übersicht wird nur einmal gebaut, damit Auswahl und Filter beim Zurückgehen erhalten bleiben.
 const overviewPage = el('div', { class: 'page' }, ...(data ? overview(data.collection) : []));
 const overviewView = [header(nameLink()), overviewPage];
@@ -620,7 +630,8 @@ window.addEventListener('storage', (event) => {
   if (event.key === null || event.key === FILTER_KEY) {
     // Ein in einem anderen Tab gesetzter Filter gilt sofort auch hier.
     void loadMixerSettings().then(() => {
-      if (pageFromHash(location.hash) === 'mixer') render();
+      // Übersicht und Rezept sind schon nachgezogen; die übrigen Ansichten neu zeichnen.
+      if (pageFromHash(location.hash) === 'mixer' || onShakes) render();
     });
   }
   if (event.key !== null && event.key !== DATA_KEY) return;
