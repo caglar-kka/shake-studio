@@ -1,7 +1,9 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "aenderungen": [
-    "Neu: Zutatensuche im Shake-Mixer.",
-    "Mehr Platz im Shake-Mixer: Auf kleinen Handys siehst du mehr Zutaten auf einmal."
+    "Neu: Jetzt 134 Zutaten im Shake-Mixer.",
+    "Neu: Allergenfilter.",
+    "Neue Suche: Sie versteht auch Tippfehler und andere Namen.",
+    "Neu: Eigene Shakes kannst du als Favorit merken."
   ]
 }

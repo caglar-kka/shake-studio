@@ -1,3 +1,10 @@
+# Version 0.8.0
+
+Stand: 16.12.2026. Fasst die folgenden Abschnitte „Noch ohne Versionsnummer“ und die Stufe A zusammen. Noch nicht bei Netlify hochgeladen.
+
+- 134 Zutaten, Allergenfilter, neue Suche, Favoriten für eigene Shakes.
+- Update-Hinweis in `public/version.json` neu geschrieben; Version 0.8.0 in `package.json` und `package-lock.json`.
+
 # Noch ohne Versionsnummer: Zutaten Stufe B und C
 
 Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht. Allergene und Mengen sind fachlich ungeprüft.
