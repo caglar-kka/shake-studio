@@ -27,10 +27,17 @@ describe('Rangfolge je Allergen', () => {
     }
   });
 
-  it('widersprüchliche Status: Spuren stehen vor „unbekannt“, in jeder Reihenfolge', () => {
+  it('Spuren und „unbekannt“ derselben Gruppe werden beide genannt, in jeder Reihenfolge', () => {
     for (const foods of reihenfolgen([nurSpuren('milch'), unbekannt('milch')])) {
-      expect(filterStatus(foods, ['milch'])).toEqual({ contains: [], traces: ['milch'], unknown: [] });
+      const status = filterStatus(foods, ['milch']);
+      expect(status).toEqual({ contains: [], traces: ['milch'], unknown: ['milch'] });
+      expect(statusLevel(status)).toBe('spuren');
     }
+  });
+
+  it('„enthält“ verdrängt „unbekannt“ nur in der eigenen Gruppe', () => {
+    const foods = [enthaelt('milch'), unbekannt('milch'), unbekannt('senf')];
+    expect(filterStatus(foods, ['milch', 'senf'])).toEqual({ contains: ['milch'], traces: [], unknown: ['senf'] });
   });
 
   it('mehrere Ausschlüsse: alle betroffenen Gruppen werden genannt', () => {

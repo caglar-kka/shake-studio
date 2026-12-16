@@ -49,7 +49,7 @@ export function filterWarning(
     return parts.length > 0 ? [`${food.name.de}: ${parts.join('; ')}`] : [];
   });
   if (incomplete) {
-    // Was bei den bekannten Zutaten weder enthalten noch Spur ist, bleibt wegen der fremden offen.
+    // Was bei den bekannten Zutaten nicht enthalten ist, bleibt wegen der fremden offen.
     const open = statusLines({ contains: [], traces: [], unknown: total.unknown });
     lines.push([t('filter.warnung.fremd'), ...open].join(' '));
   }

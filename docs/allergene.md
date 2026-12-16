@@ -6,7 +6,9 @@ Stand: 16.12.2026. Kein Ersatz für eine fachliche Prüfung.
 
 Eine Funktion für alle Ansichten: `allergenStatus` in `src/kern/allergenfilter.ts`.
 
-- Drei Angaben: **enthält**, **mögliche Spuren**, **unbekannt**. Rangfolge je Allergen in dieser Reihenfolge; eine schwächere Angabe einer anderen Zutat ändert nichts an einer stärkeren. Hinterlegt wird „unbekannt“ je Gruppe; steht für eine Gruppe schon „enthält“ oder „Spuren“ fest, erscheint sie nicht zusätzlich als unbekannt.
+- Drei Angaben: **enthält**, **mögliche Spuren**, **unbekannt**. Eine schwächere Angabe einer anderen Zutat ändert nichts an einer stärkeren; der Titel der Warnung richtet sich nach der stärksten in dieser Reihenfolge.
+- Nur „enthält“ verdrängt andere Angaben: „Spuren“ desselben Allergens und „unbekannt“ derselben Gruppe (hinterlegt wird „unbekannt“ je Gruppe).
+- „Mögliche Spuren“ und „unbekannt“ derselben Gruppe werden beide angezeigt. „Unbekannt“ anderer Gruppen bleibt immer sichtbar.
 - Spuren und unbekannt gelten nie als frei. Eine unbekannte Zutaten-ID macht jede übrige Gruppe unbekannt. Fehlt eine Allergenangabe in den Daten, lehnt die Prüfung die Daten ab.
 - Der Mixer blendet betroffene Zutaten aus. Rezeptübersicht, Rezept, Favoriten und eigene Shakes zeigen alles und markieren mit Text.
 - Geprüft werden alle gespeicherten Zutaten, auch solche über der Höchstmenge.

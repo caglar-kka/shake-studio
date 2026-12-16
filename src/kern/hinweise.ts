@@ -75,7 +75,7 @@ export interface AllergenSummary {
   unknownNotes: LocalizedText[];
 }
 
-/** Nach der gemeinsamen Regel: Eine Gruppe steht nur beim stärksten ihrer Status. */
+/** Nach der gemeinsamen Regel (docs/allergene.md): Nur „enthält“ verdrängt „unbekannt“. */
 export function allergenSummary(foods: readonly Food[]): AllergenSummary {
   const { contains, traces, unknown } = allergenStatus(foods);
   return {

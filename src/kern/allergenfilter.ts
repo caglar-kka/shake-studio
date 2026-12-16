@@ -1,7 +1,7 @@
 /**
  * Die eine Allergenregel für alle Ansichten, nach den 14 EU-Gruppen (docs/allergene.md).
- * Rangfolge je Allergen: „enthält“ vor „mögliche Spuren“ vor „unbekannt“. Spuren und
- * unbekannt gelten nie als frei.
+ * „Enthält“ verdrängt „mögliche Spuren“ desselben Allergens und „unbekannt“ derselben Gruppe.
+ * Spuren und unbekannt stehen nebeneinander und gelten nie als frei.
  */
 import { ALLERGEN_GROUP, ALLERGENS, EU_GROUPS, type Allergen, type EuGroup, type Food } from './lebensmittel';
 
@@ -10,7 +10,7 @@ export interface AllergenStatus {
   contains: Allergen[];
   /** Arten mit möglichen Spuren, die nicht schon enthalten sind. */
   traces: Allergen[];
-  /** Gruppen, bei denen etwas unbekannt ist und weder Enthalten noch Spuren feststehen. */
+  /** Gruppen, bei denen etwas unbekannt ist und kein Enthalten feststeht. */
   unknown: EuGroup[];
 }
 
@@ -22,9 +22,9 @@ export function allergenStatus(foods: readonly Food[], incomplete = false): Alle
   const traced = new Set(foods.flatMap((food) => food.allergens.mayContain));
   const contains = ALLERGENS.filter((allergen) => contained.has(allergen));
   const traces = ALLERGENS.filter((allergen) => traced.has(allergen) && !contained.has(allergen));
-  const known = new Set([...contains, ...traces].map((allergen) => ALLERGEN_GROUP[allergen]));
+  const present = new Set(contains.map((allergen) => ALLERGEN_GROUP[allergen]));
   const open = new Set(incomplete ? EU_GROUPS : foods.flatMap((food) => food.allergens.unknown));
-  return { contains, traces, unknown: EU_GROUPS.filter((group) => open.has(group) && !known.has(group)) };
+  return { contains, traces, unknown: EU_GROUPS.filter((group) => open.has(group) && !present.has(group)) };
 }
 
 /** Nur das, was die gefilterten Gruppen betrifft. */

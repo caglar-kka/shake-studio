@@ -120,6 +120,14 @@ describe('Titel nach der stärksten Angabe', () => {
     expect(text(wrap(filterWarning([unbekannt('milch')], ['milch'])))).not.toContain('Enthält ein gefiltertes');
   });
 
+  it('nennt Spuren und unbekannt derselben Gruppe beide', () => {
+    for (const einzeln of [false, true]) {
+      const ergebnis = text(wrap(filterWarning([nurSpuren('milch'), unbekannt('milch')], ['milch'], false, einzeln)));
+      expect(ergebnis).toContain('mögliche Spuren: Milch');
+      expect(ergebnis).toContain('unbekannt, ob enthalten: Milch');
+    }
+  });
+
   it('„enthält“ bleibt stehen, auch wenn eine andere Zutat unbekannt ist', () => {
     const ergebnis = text(wrap(filterWarning([unbekannt('milch'), enthaelt('milch')], ['milch'], false, true)));
     expect(ergebnis).toContain('Achtung: Enthält ein gefiltertes Allergen');
