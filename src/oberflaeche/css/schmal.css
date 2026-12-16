@@ -44,6 +44,7 @@ h1, h2, h3 { hyphenate-limit-chars: 9 3 3; }
   .hero > :first-child { width: 100%; }
   .hero__photo { position: relative; width: auto; min-height: 8rem; margin-top: var(--space-3); padding-right: 0; }
   .hero__photo .photo__img { -webkit-mask-image: none; mask-image: none; }
+  .hero__photo .photo__label--ai { margin-right: var(--space-2); }
   .hero:not(:has(+ .shortcuts)) .hero__photo { border-radius: var(--radius-card); overflow: hidden; }
   .shortcuts { grid-template-columns: minmax(0, 1fr); }
   .mixer-einstieg { flex-direction: column; align-items: flex-start; }

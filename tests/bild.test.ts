@@ -11,6 +11,11 @@ const render = (id: string, marked: boolean) =>
   photo(id, 'photo--card', 'Symbolbild: Test', images, marked) as unknown as Element;
 
 describe('Rezeptbilder', () => {
+  it('kennzeichnet die Bilder ohne weitere Angabe als KI-generiert', () => {
+    const box = photo('dattel-zimt-shake', 'photo--card', 'Symbolbild: Test', images) as unknown as Element;
+    expect(box.textContent).toBe('KI-generiert');
+  });
+
   it('ordnet Dateinamen der Rezept-ID zu', () => {
     expect(images).toEqual({ 'dattel-zimt-shake': '/assets/dattel.jpg' });
   });
