@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gespeicherteShakes, mixe, speichereShake, starte } from './helfer';
+import { gespeicherteShakes, mixe, speichereShake, starte, TESTFOTO } from './helfer';
 
 const chips = (page: Page) => page.locator('.mixer-chip:visible');
 const zwischenstand = (page: Page) => page.evaluate(() => localStorage.getItem('shake-studio:entwurf'));
@@ -107,7 +107,7 @@ test('Wiederherstellen: erst ein gelungener Import löscht den Entwurf', async (
   expect(await zwischenstand(page)).toBe(entwurf);
 
   // Unlesbare Datei.
-  await waehleDatei(page, { name: 'kaputt.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await waehleDatei(page, TESTFOTO);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   expect(await zwischenstand(page)).toBe(entwurf);
 
