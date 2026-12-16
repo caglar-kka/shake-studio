@@ -1,3 +1,14 @@
+# Noch ohne neue Versionsnummer: Fotos zu eigenen Shakes
+
+Stand: 16.12.2026. Gehört zum noch nicht hochgeladenen Stand 0.8.0.
+
+- Je eigenem Shake ein Foto (Kamera oder Galerie): ansehen, ersetzen, löschen. Vorschau in „Meine Shakes“ und bei den Favoriten.
+- Vor dem Speichern auf höchstens 1024 px verkleinert und neu als JPEG gespeichert, ohne Exif und andere Metadaten; höchstens 800 000 Byte.
+- Speicher: IndexedDB `shake-studio:fotos`, je Shake `{ typ, daten: ArrayBuffer }`.
+- Sicherungsdatei Format 4 (`fotos`, Base64). Format 1 bis 3 bleiben lesbar; dabei bleiben Fotos nur bei Shakes, die es danach noch gibt. Sind die Fotos beim Sichern nicht lesbar, entsteht eine Datei im Format 3.
+- Ältere App-Versionen melden Format 4 als „neuer“.
+- Angesehen nur in Edge ohne Fenster bei 360×740.
+
 # Version 0.8.0
 
 Stand: 16.12.2026. Fasst die folgenden Abschnitte „Noch ohne Versionsnummer“ und die Stufe A zusammen. Noch nicht bei Netlify hochgeladen.

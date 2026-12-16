@@ -60,5 +60,6 @@ export async function restore(
   if (!(await confirm(parsed.backup))) return null;
   const result = await apply(parsed.backup);
   if (result.ok) return 'sicherung.wiederhergestellt';
+  if (result.reason === 'foto') return 'sicherung.fotofehler';
   return result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler';
 }

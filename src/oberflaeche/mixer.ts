@@ -3,6 +3,7 @@
  * Zutaten als Kacheln in aufklappbaren Kategorien, Mengen in einem Blatt von unten.
  */
 import { blockedBy, isBlocked } from '../kern/allergenfilter';
+import type { Photo } from '../kern/foto';
 import { needsHeating, safetyHints } from '../kern/hinweise';
 import { EU_GROUPS, MIXER_GROUPS, type EuGroup, type Food, type MixerGroup } from '../kern/lebensmittel';
 import {
@@ -22,6 +23,7 @@ import type { SavedShake, ShakeIngredient } from '../kern/shakes';
 import { searchFoods } from '../kern/zutatensuche';
 import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
+import { photoImage } from './foto';
 import { heart } from './herz';
 import { mixerGraphic } from './mixer-grafik';
 import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
@@ -554,7 +556,13 @@ function shakeSums(stored: readonly ShakeIngredient[], foods: readonly Food[]) {
 }
 
 /** Zutaten, Nährwerte mit Annahmen, Allergene und Hinweise. */
-function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[], filter: readonly EuGroup[]): Node[] {
+function shakeFacts(
+  stored: readonly ShakeIngredient[],
+  foods: readonly Food[],
+  filter: readonly EuGroup[],
+  /** Steht nach den Warnungen, vor den Zutaten. */
+  photo: readonly Node[] = [],
+): Node[] {
   const { ingredients, unknown, sums } = shakeSums(stored, foods);
   const assumed = assumptions(ingredients);
   const hints = safetyHints(ingredients).map((hint) => hintBox(hint, 1));
@@ -566,6 +574,7 @@ function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[], 
   return [
     ...filterWarning(ingredients, filter, unknown.length),
     ...(unknown.length > 0 ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.unbekannt'))] : []),
+    ...photo,
     el(
       'section',
       { class: 'card' },
@@ -690,20 +699,31 @@ export function shakeList(
   shakes: readonly SavedShake[],
   foods: readonly Food[],
   filter: readonly EuGroup[] = [],
+  photos: ReadonlyMap<string, Photo> = new Map(),
 ): HTMLElement {
   const item = (shake: SavedShake) => {
     const favorite = shakeHeart(shake);
     favorite.classList?.add('shake-item__herz');
+    const photo = photos.get(shake.id);
+    const text = [
+      el('span', { class: 'shake-card__name' }, shake.name),
+      el('span', { class: 'muted' }, `${shakeKcal(shake, foods)} · ${new Date(shake.created).toLocaleDateString('de-DE')}`),
+      ...shakeWarning(shake, foods, filter),
+    ];
     // Das Herz liegt neben dem Link, nicht darin.
     return el(
       'li',
       { class: 'shake-item' },
       el(
         'a',
-        { class: 'card shake-card', href: shakeHref(shake.id) },
-        el('span', { class: 'shake-card__name' }, shake.name),
-        el('span', { class: 'muted' }, `${shakeKcal(shake, foods)} · ${new Date(shake.created).toLocaleDateString('de-DE')}`),
-        ...shakeWarning(shake, foods, filter),
+        { class: photo ? 'card shake-card shake-card--foto' : 'card shake-card', href: shakeHref(shake.id) },
+        ...(photo
+          ? [
+              // Der Name steht daneben; das Bild braucht keinen eigenen Text.
+              photoImage(photo, 'shake-card__bild', ''),
+              el('span', { class: 'shake-card__text' }, ...text),
+            ]
+          : text),
       ),
       favorite,
     );
@@ -715,12 +735,15 @@ export function shakesView(
   shakes: readonly SavedShake[],
   foods: readonly Food[],
   filter: readonly EuGroup[] = [],
+  photos: ReadonlyMap<string, Photo> = new Map(),
+  problem?: TextKey,
 ): Node[] {
   return [
     head(t('shakes.titel'), { href: MIXER_HREF, label: 'mixer.zurueck' }),
     body(
+      ...(problem ? [el('p', { class: 'mix-limit', role: 'alert' }, t(problem))] : []),
       shakes.length > 0
-        ? shakeList(shakes, foods, filter)
+        ? shakeList(shakes, foods, filter, photos)
         : el(
             'div',
             { class: 'empty-state' },
@@ -737,6 +760,7 @@ export function shakeView(
   remove: () => void,
   filter: readonly EuGroup[] = [],
   back: { href: string; label: TextKey } = { href: SHAKES_HREF, label: 'shakes.zurueck' },
+  photo?: Node,
 ): Node[] {
   const trash = button('btn--danger-outline btn--block', 'shakes.loeschen', 'trash');
   trash.addEventListener('click', remove);
@@ -750,7 +774,7 @@ export function shakeView(
     head(shake.name, back, shakeHeart(shake)),
     body(
       ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
-      ...shakeFacts(shake.ingredients, foods, filter),
+      ...shakeFacts(shake.ingredients, foods, filter, photo ? [photo] : []),
       trash,
     ),
   ];

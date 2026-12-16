@@ -194,3 +194,12 @@
 .shake-item .shake-card { padding-right: calc(var(--touch-min) + var(--space-4)); }
 .shake-item__herz { position: absolute; top: var(--space-2); right: var(--space-2); }
 .mixer-inhalt .btn--primary { border-radius: var(--radius-small); }
+
+/* ---------- Eigene Fotos ---------- */
+.eigenfoto__bild { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; border-radius: var(--radius-small); }
+.eigenfoto__hinweis { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+.eigenfoto__meldung { font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); }
+.eigenfoto__meldung:empty { display: none; }
+.shake-card--foto { flex-direction: row; align-items: center; gap: var(--space-3); }
+.shake-card__bild { flex: none; width: 4rem; height: 4rem; object-fit: cover; border-radius: var(--radius-small); }
+.shake-card__text { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 0; }

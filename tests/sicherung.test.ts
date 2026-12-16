@@ -31,19 +31,27 @@ describe('Sicherungsdatei', () => {
   it('ist versioniert und enthält nur Name, Favoriten, Shakes und Allergenfilter', () => {
     expect(valid()).toEqual({
       format: 'shake-studio-sicherung',
-      version: 3,
+      version: 4,
       erstellt: NOW.toISOString(),
       name: 'Kim',
       favorites: DATA.favorites,
       shakes: [],
       allergenfilter: [],
+      fotos: [],
     });
   });
 
   it('wird unverändert wieder gelesen, auch mit Byte-Reihenfolge-Marke', () => {
     const expected = {
       ok: true,
-      backup: { erstellt: NOW.toISOString(), name: 'Kim', favorites: DATA.favorites, shakes: [], allergenfilter: [] },
+      backup: {
+        erstellt: NOW.toISOString(),
+        name: 'Kim',
+        favorites: DATA.favorites,
+        shakes: [],
+        allergenfilter: [],
+        fotos: [],
+      },
     };
     expect(parseBackup(backupText())).toEqual(expected);
     expect(parseBackup(`﻿${backupText()}`)).toEqual(expected);
@@ -81,7 +89,7 @@ describe('Sicherungsdatei', () => {
   );
 
   it('erkennt eine neuere Dateiversion, auch mit unbekannten Feldern', () => {
-    expect(parseBackup(withFields({ version: 4, extra: [] }))).toEqual({ ok: false, reason: 'neuer' });
+    expect(parseBackup(withFields({ version: 5, extra: [] }))).toEqual({ ok: false, reason: 'neuer' });
   });
 });
 
@@ -109,7 +117,7 @@ describe('Wiederherstellen', () => {
   it.each([
     ['{kaputt', 'sicherung.kaputt'],
     ['{"rezepte":[]}', 'sicherung.fremd'],
-    [withFields({ version: 4 }), 'sicherung.neuer'],
+    [withFields({ version: 5 }), 'sicherung.neuer'],
   ])('behält bei %s die Daten und fragt nicht', async (text, expected) => {
     const { message, confirm, stored } = await run(text);
     expect(message).toBe(expected);

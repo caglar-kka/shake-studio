@@ -306,6 +306,7 @@ export function confirmRestore(backup: Backup): Promise<boolean> {
 export function restoreQuestion(backup: Backup): string {
   const count = backup.favorites.length;
   const shakes = backup.shakes?.length;
+  const photos = backup.fotos?.length;
   return [
     t('sicherung.frage.stand', new Date(backup.erstellt).toLocaleDateString('de-DE')),
     count === 1 ? t('sicherung.frage.favorit') : t('sicherung.frage.favoriten', count),
@@ -315,6 +316,11 @@ export function restoreQuestion(backup: Backup): string {
       : [
           shakes === 1 ? t('sicherung.frage.shake') : t('sicherung.frage.shakes', shakes),
           t('sicherung.frage.folgeshakes'),
+          photos === undefined
+            ? t('sicherung.frage.fotosbleiben')
+            : photos === 1
+              ? t('sicherung.frage.foto')
+              : t('sicherung.frage.fotos', photos),
         ]),
     ...(backup.allergenfilter === undefined
       ? []
@@ -324,6 +330,10 @@ export function restoreQuestion(backup: Backup): string {
             : t('sicherung.frage.ohnefilter'),
         ]),
   ].join(' ');
+}
+
+export function confirmPhotoDelete(): Promise<boolean> {
+  return confirmDialog(t('foto.frage'), t('foto.frage.folge'), 'trash', t('shakes.frage.ja'));
 }
 
 export function confirmShakeDelete(name: string): Promise<boolean> {

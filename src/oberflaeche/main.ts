@@ -26,7 +26,10 @@ import { registerSW } from 'virtual:pwa-register';
 import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { emptyDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem,shakesView, shakeView, summaryView } from './mixer';
-import { confirmDelete, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import { confirmDelete, confirmPhotoDelete, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import type { Photo, PhotoEntry } from '../kern/foto';
+import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
+import { indexedDbPhotos } from './foto-speicher';
 import { detail } from './detail';
 import { el, icon, type IconName } from './dom';
 import { showFavorites } from './herz';
@@ -111,7 +114,8 @@ function announce(key: TextKey): void {
   statusTimer = window.setTimeout(() => (status.textContent = ''), 6000);
 }
 
-const userStore = createUserStore(localStorageStore(() => window.localStorage));
+const photoStore = indexedDbPhotos();
+const userStore = createUserStore(localStorageStore(() => window.localStorage), photoStore);
 let user: UserData = defaultData();
 let allergenFilter: FilterLoad = { status: 'ok', gruppen: [] };
 let recentFoodIds: string[] = [];
@@ -172,7 +176,7 @@ async function deleteData(): Promise<boolean> {
     draft = emptyDraft();
     lastSaved = null;
   }
-  announce(done ? 'loeschen.erledigt' : 'speicher.fehler');
+  announce(done ? 'loeschen.erledigt' : 'loeschen.fehler');
   return done;
 }
 
@@ -184,12 +188,14 @@ async function exportData(): Promise<TextKey | null> {
   const filter = await userStore.loadFilter();
   if (current.status === 'defekt' || own.status === 'defekt' || filter.status === 'defekt') return 'sicherung.gesperrt';
   const now = new Date();
-  const file = new File([createBackup(current.data, own.shakes, now, filter.gruppen)], backupFileName(now), {
-    type: 'application/json',
-  });
+  // Nicht lesbare Fotos halten die übrige Sicherung nicht auf; die Meldung sagt es.
+  const photos = await photoStore.entries().catch(() => null);
   try {
+    const text = createBackup(current.data, own.shakes, now, filter.gruppen, photos);
+    const file = new File([text], backupFileName(now), { type: 'application/json' });
     const delivery = await deliver(file, navigator);
     if (delivery === 'abgebrochen') return null;
+    if (!photos) return 'sicherung.ohnefotos';
     return delivery === 'geteilt' ? 'sicherung.geteilt' : 'sicherung.geladen';
   } catch {
     return 'sicherung.fehler';
@@ -238,7 +244,27 @@ async function removeShake(shake: SavedShake): Promise<void> {
   if (lastSaved?.id === shake.id) lastSaved = null;
   history.replaceState(null, '', SHAKES_HREF);
   render();
-  announce('shakes.geloescht');
+  announce(result.photoLeft ? 'shakes.geloescht.fotorest' : 'shakes.geloescht');
+}
+
+const photoActions = (id: string): PhotoActions => ({
+  async save(file) {
+    const prepared = await preparePhoto(file);
+    if (!prepared.ok) return { ok: false, message: `foto.fehler.${prepared.reason}` };
+    const result = await userStore.savePhoto(id, prepared.photo);
+    if (result.ok) return { ok: true, photo: prepared.photo };
+    const messages = { defekt: 'speicher.gesperrt', speicher: 'foto.fehler.speicher', fehlt: 'shakes.fehlt' } as const;
+    return { ok: false, message: messages[result.reason] };
+  },
+  async remove() {
+    return (await confirmPhotoDelete()) ? userStore.deletePhoto(id) : null;
+  },
+});
+
+/** Fotos für die Listen; `failed`, wenn der Fotospeicher nicht lesbar ist. */
+async function loadPhotos(): Promise<{ photos: Map<string, Photo>; failed: boolean }> {
+  const entries: PhotoEntry[] | null = await photoStore.entries().catch(() => null);
+  return { photos: new Map(entries ?? []), failed: entries === null };
 }
 
 /** „Meine Shakes“: Liste oder ein einzelner Shake, frisch aus dem Speicher. */
@@ -249,14 +275,19 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
   main.replaceChildren();
   const own = await userStore.loadShakes();
   await loadMixerSettings();
+  const { photos, failed } = await loadPhotos();
   if (current !== renderCount) return;
+  releasePhotoUrls();
   const filter = allergenFilter.gruppen;
   const shake = own.shakes.find((entry) => entry.id === id);
   if (own.status === 'defekt') main.replaceChildren(...shakesProblem('shakes.defekt'));
-  else if (id === null) main.replaceChildren(...shakesView(own.shakes, foods, filter));
-  else if (shake) {
+  else if (id === null) {
+    const problem = failed ? 'foto.fehler.laden' : undefined;
+    main.replaceChildren(...shakesView(own.shakes, foods, filter, photos, problem));
+  } else if (shake) {
     const back = fromFavorites ? ({ href: FAVORITES_HREF, label: 'zurueck.favoriten' } as const) : undefined;
-    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back));
+    const photo = photoSection(shake.name, photos.get(shake.id) ?? null, failed, photoActions(shake.id));
+    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo));
   }
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
   warnIfFilterBroken();
@@ -271,9 +302,11 @@ async function renderFavorites(): Promise<boolean> {
   const current = renderCount;
   const own = await userStore.loadShakes();
   await loadMixerSettings();
+  const { photos } = await loadPhotos();
   if (current !== renderCount) return false;
+  releasePhotoUrls();
   const shakes = own.shakes.filter((shake) => user.favorites.includes(shake.id));
-  const list = shakeList(shakes, mixerFoods(data.foods), allergenFilter.gruppen);
+  const list = shakeList(shakes, mixerFoods(data.foods), allergenFilter.gruppen, photos);
   const problem = own.status === 'defekt' ? 'shakes.defekt' : undefined;
   main.replaceChildren(page(...favoritesView(favoriteRecipes(), { list, count: shakes.length }, problem)));
   warnIfFilterBroken();
@@ -513,6 +546,8 @@ window.addEventListener('storage', (event) => {
   void userStore.load().then((result) => showUser(result.data));
 });
 void start(true);
+// Reste gelöschter Shakes entfernen, falls das beim Löschen nicht gelang.
+void userStore.cleanupPhotos();
 // Ohne await: Die Antwort ändert nichts am Ablauf.
 void requestPersistence(navigator.storage);
 watchForUpdates();

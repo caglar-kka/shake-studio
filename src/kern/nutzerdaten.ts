@@ -1,4 +1,5 @@
 import { parseGroups } from './allergenfilter';
+import { noPhotos, type Photo, type PhotoEntry, type PhotoStore } from './foto';
 import type { EuGroup } from './lebensmittel';
 import { cleanName } from './name';
 import { isObject } from './pruefen';
@@ -42,7 +43,15 @@ export type LoadResult =
   /** Nicht lesbar: Standardwerte anzeigen, nichts überschreiben. */
   | { status: 'defekt'; data: UserData };
 
-export type SaveResult = { ok: true; data: UserData } | { ok: false; reason: 'defekt' | 'speicher' };
+/** foto: Die Fotos ließen sich nicht speichern; es wurde nichts geändert. */
+export type SaveResult = { ok: true; data: UserData } | { ok: false; reason: 'defekt' | 'speicher' | 'foto' };
+
+export type PhotoResult = { ok: true } | { ok: false; reason: 'defekt' | 'speicher' | 'fehlt' };
+
+/** `photoLeft`: Der Shake ist gelöscht, sein Foto ließ sich noch nicht entfernen. */
+export type DeleteShakeResult =
+  | { ok: true; data?: UserData; photoLeft?: true }
+  | { ok: false; reason: 'defekt' | 'speicher' };
 
 export const defaultData = (): UserData => ({ favorites: [], name: '', welcomed: false });
 
@@ -119,7 +128,7 @@ export function parseUserData(raw: string | null): LoadResult {
   return { status: 'ok', data: { favorites: [...new Set(favorites)], name: cleanName(name), welcomed } };
 }
 
-export function createUserStore(store: KeyValueStore) {
+export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPhotos) {
   // Änderungen laufen nacheinander, damit keine die andere überholt.
   let queue: Promise<unknown> = Promise.resolve();
   const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
@@ -177,9 +186,48 @@ export function createUserStore(store: KeyValueStore) {
     }
   };
 
+  /** Entfernt Fotos ohne Shake. Bei nicht lesbaren Shakes bleibt alles stehen. */
+  const prunePhotos = async (): Promise<void> => {
+    try {
+      // Erst die Fotos auflisten: Jedes davon gehört zu einem schon gespeicherten Shake.
+      const keys = await photos.keys();
+      const current = await loadShakes();
+      if (current.status === 'defekt') return;
+      for (const key of keys) {
+        if (!current.shakes.some((shake) => shake.id === key)) await photos.remove(key);
+      }
+    } catch {
+      // Beim nächsten Start noch einmal.
+    }
+  };
+
+  const removeOwn = async (id: string): Promise<{ photoLeft?: true }> => {
+    try {
+      await photos.remove(id);
+      return {};
+    } catch {
+      return { photoLeft: true };
+    }
+  };
+
   return {
     load,
     loadShakes,
+    cleanupPhotos: (): Promise<void> => enqueue(prunePhotos),
+    /** Nur zu einem vorhandenen Shake; er selbst wird dabei nicht angefasst. */
+    savePhoto: (id: string, photo: Photo): Promise<PhotoResult> =>
+      enqueue(async () => {
+        const current = await loadShakes();
+        if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
+        if (!current.shakes.some((shake) => shake.id === id)) return { ok: false, reason: 'fehlt' };
+        try {
+          await photos.set(id, photo);
+        } catch {
+          return { ok: false, reason: 'speicher' };
+        }
+        return { ok: true };
+      }),
+    deletePhoto: (id: string): Promise<boolean> => enqueue(async () => !(await removeOwn(id)).photoLeft),
     loadFilter,
     loadRecent,
     /** Die neue Auswahl ersetzt auch einen nicht lesbaren Eintrag. */
@@ -218,8 +266,8 @@ export function createUserStore(store: KeyValueStore) {
         }
         return { ok: true, shake };
       }),
-    /** Entfernt den Shake auch aus den Favoriten; `data` ist dann der neue Stand. */
-    deleteShake: (id: string): Promise<{ ok: true; data?: UserData } | { ok: false; reason: 'defekt' | 'speicher' }> =>
+    /** Entfernt den Shake samt Foto, auch aus den Favoriten; `data` ist dann der neue Stand. */
+    deleteShake: (id: string): Promise<DeleteShakeResult> =>
       enqueue(async () => {
         const current = await loadShakes();
         if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
@@ -228,16 +276,17 @@ export function createUserStore(store: KeyValueStore) {
         } catch {
           return { ok: false, reason: 'speicher' };
         }
+        const left = await removeOwn(id);
         const user = await load();
-        if (user.status === 'defekt' || !user.data.favorites.includes(id)) return { ok: true };
+        if (user.status === 'defekt' || !user.data.favorites.includes(id)) return { ok: true, ...left };
         const data = { ...user.data, favorites: user.data.favorites.filter((entry) => entry !== id) };
         try {
           await store.set(DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data }));
         } catch {
           // Der Shake ist gelöscht; ein übrig gebliebener Favorit wird nirgends angezeigt.
-          return { ok: true };
+          return { ok: true, ...left };
         }
-        return { ok: true, data };
+        return { ok: true, data, ...left };
       }),
     toggleFavorite: (id: string) =>
       change((data) => ({
@@ -250,10 +299,15 @@ export function createUserStore(store: KeyValueStore) {
     finishWelcome: (name: string) => change((data) => ({ ...data, name: cleanName(name), welcomed: true })),
     /**
      * Ersetzt Favoriten und Name durch den Stand einer Sicherung, ebenso Shakes und
-     * Allergenfilter, wenn sie welche enthält. Was eine ältere Sicherung nicht kennt, bleibt.
+     * Allergenfilter, wenn sie welche enthält. Was eine ältere Sicherung nicht kennt, bleibt;
+     * Fotos aber nur bei Shakes, die es danach noch gibt.
      */
     restore: (
-      backup: Pick<UserData, 'favorites' | 'name'> & { shakes?: SavedShake[]; allergenfilter?: EuGroup[] },
+      backup: Pick<UserData, 'favorites' | 'name'> & {
+        shakes?: SavedShake[];
+        allergenfilter?: EuGroup[];
+        fotos?: PhotoEntry[];
+      },
     ): Promise<SaveResult> =>
       enqueue(async () => {
         if ((await load()).status === 'defekt') return { ok: false, reason: 'defekt' };
@@ -264,6 +318,18 @@ export function createUserStore(store: KeyValueStore) {
           ...(backup.allergenfilter ? [[FILTER_KEY, serializeFilter(backup.allergenfilter)] as [string, string]] : []),
           [DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data })],
         ];
+        // Die Fotos zuerst: Sie brauchen den meisten Platz und werden in einem Schritt ersetzt.
+        let previousPhotos: PhotoEntry[] | null = null;
+        if (backup.fotos) {
+          try {
+            const before = await photos.entries();
+            await photos.replaceAll(backup.fotos);
+            previousPhotos = before;
+          } catch {
+            // Ohne Fotos in der Sicherung darf ein defekter Fotospeicher nicht alles aufhalten.
+            if (backup.fotos.length > 0) return { ok: false, reason: 'foto' };
+          }
+        }
         const written: [string, string | null][] = [];
         try {
           for (const [key, value] of writes) {
@@ -276,21 +342,30 @@ export function createUserStore(store: KeyValueStore) {
           for (const [key, previous] of written) {
             await (previous === null ? store.remove(key) : store.set(key, previous)).catch(() => undefined);
           }
+          if (previousPhotos) await photos.replaceAll(previousPhotos).catch(() => undefined);
           return { ok: false, reason: 'speicher' };
         }
+        if (backup.shakes && !backup.fotos) await prunePhotos();
         return { ok: true, data };
       }),
-    /** true, wenn alle Einträge dieser App entfernt sind. Fremde Einträge bleiben. */
+    /** true, wenn alle Einträge und Fotos dieser App entfernt sind. Fremde Einträge bleiben. */
     deleteAll: (): Promise<boolean> =>
       enqueue(async () => {
+        // Beides versuchen: Ein Fehler hier darf das andere nicht stehen lassen.
+        let done = true;
+        try {
+          await photos.clear();
+        } catch {
+          done = false;
+        }
         try {
           for (const key of await store.keys()) {
             if (key.startsWith(NAMESPACE)) await store.remove(key);
           }
-          return true;
         } catch {
-          return false;
+          done = false;
         }
+        return done;
       }),
   };
 }
