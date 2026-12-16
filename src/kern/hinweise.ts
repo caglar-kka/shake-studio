@@ -27,7 +27,7 @@ export type SafetyHint =
   | { kind: 'leinsamen'; grams: number; level: LinseedLevel }
   | { kind: 'tk_beere' }
   | { kind: 'zimt'; grams: number }
-  | { kind: 'waschen' | 'blattgemuese' | 'chia' | 'koffein' };
+  | { kind: 'waschen' | 'blattgemuese' | 'chia' | 'koffein' | 'melone' | 'bitter' | 'nitrat' };
 
 /** Tiefkühlbeeren: als solche geführt oder per Schalter „tiefgekühlt“. */
 export const needsHeating = ({ food, frozen }: ScaledIngredient): boolean =>
@@ -48,6 +48,7 @@ export function safetyHints(ingredients: readonly ScaledIngredient[]): SafetyHin
   if (ingredients.some(needsHeating)) hints.push({ kind: 'tk_beere' });
   if (tagged('waschen').length > 0) hints.push({ kind: 'waschen' });
   if (tagged('blattgemuese').length > 0) hints.push({ kind: 'blattgemuese' });
+  for (const kind of ['melone', 'bitter', 'nitrat'] as const) if (tagged(kind).length > 0) hints.push({ kind });
   const cinnamon = tagged('zimt');
   if (cinnamon.length > 0) hints.push({ kind: 'zimt', grams: total(cinnamon) });
   if (tagged('koffein').length > 0) hints.push({ kind: 'koffein' });

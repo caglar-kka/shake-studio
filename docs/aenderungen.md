@@ -1,3 +1,13 @@
+# Noch ohne Versionsnummer: Zutaten Stufe B und C
+
+Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht. Allergene und Mengen sind fachlich ungeprüft.
+
+- 77 weitere Zutaten (zusammen 134). Werte unverändert aus der Vorlage, per Skript gegen BLS 4.0 abgeglichen (Code, Name, sechs Werte): keine Abweichung.
+- Neue Allergene: Sellerie, Sesam, Pistazien, Pekannüsse, Macadamianüsse.
+- Neue Hinweise zu Melone, Zucchini/Kürbis und Nitrat (Quelle zu Nitrat: [BfR, Fragen und Antworten zu Nitrat und Nitrit in Lebensmitteln](https://www.bfr.bund.de/de/fragen_und_antworten_zu_nitrat_und_nitrit_in_lebensmitteln-187056.html); Inhalt der Seite nicht abgeglichen).
+- Schalter „tiefgekühlt“ auch für Brombeeren, Rote Johannisbeeren und Cranberries.
+- Synonyme, zehn weitere Bilder aus Fluent Emoji, weniger Umbrüche mitten im Wort.
+
 # Noch ohne Versionsnummer: Sulfite bei Datteln
 
 Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht. Kein Ersatz für eine fachliche Prüfung.

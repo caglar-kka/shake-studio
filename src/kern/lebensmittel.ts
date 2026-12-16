@@ -2,7 +2,18 @@ import { createChecks, isObject, type LocalizedText, type ParseResult } from './
 import { UNITS, type Unit } from './rezepte';
 
 /** Regelmarker. Sicherheitshinweise folgen ausschließlich aus diesen Tags (und dem Schalter „tiefgekühlt“). */
-export const FOOD_TAGS = ['leinsamen_roh', 'tk_beere', 'zimt', 'waschen', 'blattgemuese', 'chia', 'koffein'] as const;
+export const FOOD_TAGS = [
+  'leinsamen_roh',
+  'tk_beere',
+  'zimt',
+  'waschen',
+  'blattgemuese',
+  'chia',
+  'koffein',
+  'melone',
+  'bitter',
+  'nitrat',
+] as const;
 /** Vorkommende Allergene in ihrer genauen Art, in der Reihenfolge der Anzeige. */
 export const ALLERGENS = [
   'milch',
@@ -13,8 +24,13 @@ export const ALLERGENS = [
   'mandeln',
   'walnuesse',
   'cashew',
+  'pistazie',
+  'pekannuss',
+  'macadamia',
   'erdnuesse',
   'ei',
+  'sellerie',
+  'sesam',
 ] as const;
 /** Die 14 Gruppen aus Anhang II der Verordnung (EU) Nr. 1169/2011, in dessen Reihenfolge. */
 export const EU_GROUPS = [
@@ -56,8 +72,13 @@ export const ALLERGEN_GROUP: Record<Allergen, EuGroup> = {
   mandeln: 'schalenfruechte',
   walnuesse: 'schalenfruechte',
   cashew: 'schalenfruechte',
+  pistazie: 'schalenfruechte',
+  pekannuss: 'schalenfruechte',
+  macadamia: 'schalenfruechte',
   erdnuesse: 'erdnuesse',
   ei: 'eier',
+  sellerie: 'sellerie',
+  sesam: 'sesam',
 };
 
 export interface MixerSettings {

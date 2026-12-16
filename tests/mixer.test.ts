@@ -28,8 +28,8 @@ function press(id: string, times: number, direction: 1 | -1 = 1, start: Mix = ne
 }
 
 describe('Zutaten im Mixer', () => {
-  it('sind alle 57 Zutaten, verteilt auf acht Kategorien', () => {
-    expect(foods).toHaveLength(57);
+  it('sind alle 134 Zutaten, verteilt auf acht Kategorien', () => {
+    expect(foods).toHaveLength(134);
     expect(new Set(foods.map((entry) => entry.mixer!.group))).toEqual(new Set(MIXER_GROUPS));
     expect(linseed.mixer!.group).toBe('nuesse');
   });

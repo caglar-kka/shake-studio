@@ -16,11 +16,11 @@ describe('Allergenbelege', () => {
     }
   });
 
-  it('nennen als Annahme nur die Milch in den beiden Eissorten', () => {
+  it('nennen als Annahme nur die Milch in den drei Eissorten', () => {
     const annahmen = Object.entries(belege.lebensmittel).filter(([, e]) =>
       Object.values(e.contains).includes('annahme'),
     );
-    expect(annahmen.map(([id]) => id)).toEqual(['vanilleeis', 'schokoladeneis']);
+    expect(annahmen.map(([id]) => id)).toEqual(['vanilleeis', 'schokoladeneis', 'erdbeereis']);
   });
 
   it('führt dieselben unbekannten Gruppen wie die App, nie zugleich als enthalten', () => {

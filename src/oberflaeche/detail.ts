@@ -28,10 +28,15 @@ const ALLERGEN_ICONS: Record<Allergen, IconName> = {
   mandeln: 'nut',
   walnuesse: 'nut',
   cashew: 'nut',
+  pistazie: 'nut',
+  pekannuss: 'nut',
+  macadamia: 'nut',
   erdnuesse: 'nut',
   ei: 'exclamation',
+  sellerie: 'leaf',
+  sesam: 'exclamation',
 };
-const TREE_NUTS: readonly Allergen[] = ['haselnuesse', 'mandeln', 'walnuesse', 'cashew'];
+const TREE_NUTS: readonly Allergen[] = ['haselnuesse', 'mandeln', 'walnuesse', 'cashew', 'pistazie', 'pekannuss', 'macadamia'];
 /** Zutaten mit diesen Markern sind in der Rezeptliste hervorgehoben. */
 const ROW_FLAGS: Partial<Record<FoodTag, TextKey>> = {
   leinsamen_roh: 'zutat.leinsamen',

@@ -93,15 +93,23 @@ describe('Allergenfilter', () => {
   it('fasst die genauen Arten in Gruppen zusammen', () => {
     expect(hidden('gluten')).toEqual([
       'vanilleeis', 'haferflocken', 'haferdrink', 'dinkelflocken', 'haferkleie', 'schokoladeneis',
+      'kakaogetraenk', 'weizenkeime', 'cornflakes', 'knuspermuesli', 'zartbitterschokolade', 'nuss-nougat-creme',
+      'erdbeereis', 'zitronensorbet',
     ]);
     expect(hidden('schalenfruechte')).toEqual([
       'vanilleeis', 'walnuesse', 'haselnuesse', 'mandeln-gemahlen', 'mandeldrink', 'cashewkerne', 'mandelmus',
-      'schokoladeneis',
+      'schokoladeneis', 'kakaogetraenk', 'pistazien', 'pekannuesse', 'macadamianuesse', 'haselnussmus', 'cashewmus',
+      'cornflakes', 'knuspermuesli', 'walnussoel', 'zartbitterschokolade', 'nuss-nougat-creme', 'erdbeereis',
+      'zitronensorbet',
     ].sort((a, b) => foods.findIndex((f) => f.id === a) - foods.findIndex((f) => f.id === b)));
   });
 
   it('blendet auch aus, was unbekannt ist', () => {
-    expect(hidden('sulfite')).toEqual(['vanilleeis', 'datteln', 'zitronensaft', 'schokoladeneis']);
+    expect(hidden('sulfite')).toEqual([
+      'vanilleeis', 'datteln', 'zitronensaft', 'schokoladeneis', 'traubensaft', 'kakaogetraenk', 'getrocknete-aprikosen',
+      'getrocknete-feigen', 'rosinen', 'trockenpflaumen', 'getrocknete-cranberries', 'cornflakes', 'knuspermuesli',
+      'kokosraspeln', 'zartbitterschokolade', 'limettensaft', 'nuss-nougat-creme', 'erdbeereis', 'zitronensorbet',
+    ]);
     expect(blockedBy(food('datteln'), ['sulfite'])).toEqual({ contains: [], unknown: ['sulfite'] });
     expect(blockedBy(food('zitronensaft'), ['sulfite'])).toEqual({ contains: [], unknown: ['sulfite'] });
     expect(blockedBy(food('mandelmus'), ['schalenfruechte'])).toEqual({ contains: ['mandeln'], unknown: [] });
@@ -172,9 +180,9 @@ describe('neue Hinweise', () => {
 });
 
 describe('Schalter „tiefgekühlt“', () => {
-  it('gibt es genau bei Erdbeeren, Himbeeren und Heidelbeeren', () => {
+  it('gibt es genau bei sechs Beeren', () => {
     expect(foods.filter((entry) => entry.frozenSwitch).map((entry) => entry.id)).toEqual([
-      'erdbeeren', 'himbeeren', 'heidelbeeren',
+      'erdbeeren', 'himbeeren', 'heidelbeeren', 'brombeeren', 'rote-johannisbeeren', 'cranberries',
     ]);
   });
 

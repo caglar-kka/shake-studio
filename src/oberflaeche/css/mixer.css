@@ -85,7 +85,7 @@
 
 .kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .kacheln li, .zuletzt__reihe li { display: flex; }
-.kachel { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; min-height: 5.75rem; padding: var(--space-2) var(--space-1); border: 2px solid var(--color-border); border-radius: var(--radius-small); background: var(--color-surface); color: var(--color-text); }
+.kachel { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; min-height: 5.75rem; padding: var(--space-2) 1px; border: 2px solid var(--color-border); border-radius: var(--radius-small); background: var(--color-surface); color: var(--color-text); }
 .kachel[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-surface-selected); }
 .kachel__name { max-width: 100%; font-size: var(--font-size-nav); line-height: 1.2; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 .kachel__haken { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); }
@@ -118,7 +118,9 @@
 .mix-row[data-row] { flex-wrap: wrap; padding-inline: var(--space-2); }
 .mix-row[data-row] .zutatenbild { width: 2rem; height: 2rem; }
 .mix-menge__feld:focus-visible { outline-offset: 0; }
-.mix-row[data-row] .mix-row__text { flex-basis: 5rem; }
+/* Ein langes Wort schiebt die Mengentasten in die nächste Zeile, statt mitten im Wort umzubrechen. */
+.mix-row[data-row] .mix-row__text { flex-basis: 5rem; min-width: auto; }
+.mix-row[data-row] .mix-row__name { overflow-wrap: break-word; }
 .mix-menge { display: flex; flex: none; align-items: center; gap: var(--space-1); margin-left: auto; }
 .mix-menge__wert { display: flex; align-items: center; gap: 2px; font-size: var(--font-size-nav); }
 /* Mindestens 16 px Schrift, sonst zoomt iOS beim Antippen. */
