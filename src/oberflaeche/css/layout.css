@@ -1,0 +1,53 @@
+/* Mobil zuerst. Ab Tablet/PC bleibt die App eine zentrierte Spalte. Aus der Designvorlage. */
+
+:root { --app-width: 30rem; }
+body:has(.app-shell) { background: var(--color-backdrop); }
+
+.app-shell {
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+  width: 100%; max-width: var(--app-width); margin-inline: auto;
+  background: var(--color-bg); box-shadow: var(--shadow-card);
+}
+html { scroll-padding-bottom: 9rem; }
+.app-main { flex: 1; min-width: 0; padding-bottom: var(--space-4); }
+.page {
+  width: 100%;
+  padding: 0 max(var(--screen-padding), env(safe-area-inset-left)) var(--space-6) max(var(--screen-padding), env(safe-area-inset-right));
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.page--top { padding-top: calc(var(--space-4) + env(safe-area-inset-top)); }
+
+.app-bottom { position: sticky; bottom: 0; z-index: 10; }
+@media (max-height: 30rem) { .app-bottom { position: static; } }
+
+.recipe-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.filters { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.chip-row--scroll {
+  flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  margin-inline: calc(var(--screen-padding) * -1); padding: var(--space-1) var(--screen-padding);
+  scrollbar-width: none; scroll-padding-inline: var(--screen-padding);
+}
+.chip-row--scroll::-webkit-scrollbar { display: none; }
+.chip-row--scroll .chip { flex: none; scroll-snap-align: start; white-space: nowrap; }
+
+@media (max-width: 26.9rem) { .safety-bar .icon { display: none; } }
+
+@media (min-width: 40rem) {
+  .app-shell { box-shadow: var(--shadow-raised); }
+}
+
+/* Detailseite */
+.detail { display: flex; flex-direction: column; }
+.detail__title-block { position: relative; margin-top: calc(var(--space-5) * -1); padding: 0 max(var(--screen-padding), env(safe-area-inset-left)); display: flex; flex-direction: column; gap: var(--space-2); }
+.detail__title { font-size: var(--font-size-title); }
+.detail__lead { color: var(--color-text-secondary); font-size: var(--font-size-label); }
+.detail__content { padding: var(--space-3) max(var(--screen-padding), env(safe-area-inset-left)) var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
+.detail__section { display: flex; flex-direction: column; gap: var(--space-2); }
+.detail__section > h2 { font-size: var(--font-size-card-title); }
+
+@media (max-width: 21.25rem) {
+  .nutrition { grid-template-columns: 1fr; }
+  .tab { font-size: var(--font-size-nav); }
+}

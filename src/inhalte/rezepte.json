@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    {
+      "id": "klassisch",
+      "label": { "de": "Klassisch" },
+      "icon": "nut"
+    },
+    {
+      "id": "cremig-fruchtig",
+      "label": { "de": "Cremig & fruchtig" },
+      "icon": "cherry"
+    }
+  ],
+  "filters": [
+    {
+      "id": "frucht",
+      "label": { "de": "Frucht" }
+    },
+    {
+      "id": "schoko",
+      "label": { "de": "Schoko" }
+    },
+    {
+      "id": "nuss",
+      "label": { "de": "Nuss" }
+    }
+  ],
+  "recipes": [
+    {
+      "id": "nuss-honig-shake",
+      "title": { "de": "Nuss-Honig-Shake" },
+      "description": { "de": "Der Klassiker: nussig, süß und cremig." },
+      "categoryId": "klassisch",
+      "filterIds": ["nuss"],
+      "tone": "nut",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "banane", "amount": 100, "unit": "g", "measure": { "de": "1 kleine Banane" } },
+        { "foodId": "walnuesse", "amount": 25, "unit": "g" },
+        { "foodId": "haselnuesse", "amount": 20, "unit": "g" },
+        { "foodId": "honig", "amount": 20, "unit": "g", "measure": { "de": "1 EL" } },
+        { "foodId": "haferflocken", "amount": 25, "unit": "g" }
+      ],
+      "yieldMl": 430,
+      "steps": [
+        { "de": "Nüsse und Haferflocken mit der Milch 45 Sekunden fein mixen." },
+        { "de": "Banane und Honig dazugeben und 30 Sekunden weitermixen." },
+        { "de": "In dein 500-ml-Glas füllen und gleich trinken.", "dePlural": "In deine 500-ml-Gläser füllen und gleich trinken." }
+      ],
+      "tip": { "de": "Kurz angeröstete, abgekühlte Nüsse schmecken noch nussiger. Statt Haselnüsse passen auch Mandeln." },
+      "alternativeFoodIds": ["mandeln-gemahlen"]
+    },
+    {
+      "id": "schoko-erdnuss-shake",
+      "title": { "de": "Schoko-Erdnuss-Shake" },
+      "description": { "de": "Wie ein cremiger Schoko-Erdnuss-Riegel." },
+      "categoryId": "klassisch",
+      "filterIds": ["schoko", "nuss"],
+      "tone": "choco",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "banane", "amount": 100, "unit": "g", "measure": { "de": "1 kleine Banane" } },
+        { "foodId": "erdnussmus", "amount": 35, "unit": "g", "measure": { "de": "1¾ EL" } },
+        { "foodId": "backkakao", "amount": 10, "unit": "g", "measure": { "de": "1 geh. EL" } },
+        { "foodId": "honig", "amount": 20, "unit": "g", "measure": { "de": "1 EL" } },
+        { "foodId": "haferflocken", "amount": 30, "unit": "g" },
+        { "foodId": "leinsamen-geschrotet", "amount": 8, "unit": "g", "measure": { "de": "1 geh. EL" } }
+      ],
+      "yieldMl": 440,
+      "steps": [
+        { "de": "Alle Zutaten außer der Banane mit der Milch 30 Sekunden mixen.", "dePlural": "Alle Zutaten außer den Bananen mit der Milch 30 Sekunden mixen." },
+        { "de": "Banane dazugeben und nochmals 30 Sekunden mixen.", "dePlural": "Bananen dazugeben und nochmals 30 Sekunden mixen." },
+        { "de": "Ins Glas füllen und gleich trinken.", "dePlural": "In die Gläser füllen und gleich trinken." }
+      ],
+      "tip": { "de": "Eine Prise Salz hebt den Schokogeschmack." }
+    },
+    {
+      "id": "mango-mandel-shake",
+      "title": { "de": "Mango-Mandel-Shake" },
+      "description": { "de": "Fruchtig, sonnig und mild." },
+      "categoryId": "klassisch",
+      "filterIds": ["frucht", "nuss"],
+      "tone": "mango",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "naturjoghurt-3-5", "amount": 40, "unit": "g" },
+        { "foodId": "mango", "amount": 90, "unit": "g" },
+        { "foodId": "mandeln-gemahlen", "amount": 40, "unit": "g" },
+        { "foodId": "honig", "amount": 20, "unit": "g", "measure": { "de": "1 EL" } },
+        { "foodId": "haferflocken", "amount": 30, "unit": "g" },
+        { "foodId": "leinsamen-geschrotet", "amount": 8, "unit": "g", "measure": { "de": "1 geh. EL" } }
+      ],
+      "yieldMl": 470,
+      "steps": [
+        { "de": "Mandeln, Haferflocken und Leinsamen mit Milch und Joghurt 45 Sekunden mixen." },
+        { "de": "Mango und Honig dazugeben und weitere 30 Sekunden mixen." },
+        { "de": "Ins Glas gießen und gleich trinken.", "dePlural": "In die Gläser gießen und gleich trinken." }
+      ],
+      "tip": { "de": "TK-Mango kurz antauen lassen, dann lässt sie sich leichter mixen. Mit Banane statt Mango wird der Shake süßer." },
+      "alternativeFoodIds": ["banane"]
+    },
+    {
+      "id": "beeren-quark-shake",
+      "title": { "de": "Beeren-Quark-Shake" },
+      "description": { "de": "Fruchtig-säuerlich." },
+      "categoryId": "klassisch",
+      "filterIds": ["frucht", "nuss"],
+      "tone": "berry",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "speisequark-20", "amount": 60, "unit": "g" },
+        { "foodId": "beeren", "amount": 70, "unit": "g" },
+        { "foodId": "mandeln-gemahlen", "amount": 25, "unit": "g" },
+        { "foodId": "walnuesse", "amount": 15, "unit": "g" },
+        { "foodId": "honig", "amount": 20, "unit": "g", "measure": { "de": "1 EL" } },
+        { "foodId": "haferflocken", "amount": 35, "unit": "g" }
+      ],
+      "yieldMl": 470,
+      "steps": [
+        { "de": "Haferflocken, Mandeln und Walnüsse mit der Milch 45 Sekunden mixen." },
+        { "de": "Quark, Beeren und Honig dazugeben und 30 Sekunden mixen." },
+        { "de": "Ins Glas gießen und gleich trinken.", "dePlural": "In die Gläser gießen und gleich trinken." }
+      ],
+      "tip": { "de": "Frische Beeren vorher gründlich waschen." }
+    },
+    {
+      "id": "xxl-nuss-shake",
+      "title": { "de": "XXL-Nuss-Shake" },
+      "description": { "de": "Drei Nusssorten, voller Geschmack." },
+      "categoryId": "klassisch",
+      "filterIds": ["nuss"],
+      "tone": "nut",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "banane", "amount": 100, "unit": "g", "measure": { "de": "1 kleine Banane" } },
+        { "foodId": "walnuesse", "amount": 20, "unit": "g" },
+        { "foodId": "haselnuesse", "amount": 15, "unit": "g" },
+        { "foodId": "mandeln-gemahlen", "amount": 15, "unit": "g" },
+        { "foodId": "honig", "amount": 15, "unit": "g", "measure": { "de": "¾ EL" } },
+        { "foodId": "haferflocken", "amount": 25, "unit": "g" }
+      ],
+      "yieldMl": 440,
+      "steps": [
+        { "de": "Nüsse und Haferflocken mit der Milch 60 Sekunden auf höchster Stufe mixen." },
+        { "de": "Banane und Honig dazugeben und 30 Sekunden mixen, bis keine Nussstücke mehr zu spüren sind." },
+        { "de": "Ins Glas füllen und genießen.", "dePlural": "In die Gläser füllen und genießen." }
+      ],
+      "tip": { "de": "Eine sehr reife Banane bringt extra Süße. Ist der Shake zu dick, gieß einen Schluck Milch nach." }
+    },
+    {
+      "id": "orientalischer-dattel-erdnuss-shake",
+      "title": { "de": "Orientalischer Dattel-Erdnuss-Shake" },
+      "description": { "de": "Karamellig, würzig und nussig, mit Erdnussmus statt Tahin." },
+      "categoryId": "klassisch",
+      "filterIds": ["nuss"],
+      "tone": "date",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "naturjoghurt-3-5", "amount": 50, "unit": "g" },
+        { "foodId": "datteln", "amount": 50, "unit": "g", "measure": { "de": "ca. 2–3 große" } },
+        { "foodId": "erdnussmus", "amount": 25, "unit": "g", "measure": { "de": "1¼ EL" } },
+        { "foodId": "haferflocken", "amount": 25, "unit": "g" },
+        { "foodId": "walnuesse", "amount": 15, "unit": "g" },
+        { "foodId": "leinsamen-geschrotet", "amount": 5, "unit": "g", "measure": { "de": "1 TL" } }
+      ],
+      "yieldMl": 410,
+      "steps": [
+        { "de": "Datteln 5 Minuten in warmem Wasser einweichen, dann abgießen." },
+        { "de": "Alle Zutaten mit Milch und Joghurt 60 Sekunden fein mixen." },
+        { "de": "Ins Glas gießen und genießen.", "dePlural": "In die Gläser gießen und genießen." }
+      ],
+      "tip": { "de": "Eine Prise Kardamom passt zu Datteln und Erdnuss." }
+    },
+    {
+      "id": "schoko-avocado-shake",
+      "title": { "de": "Schoko-Avocado-Shake" },
+      "description": { "de": "Cremig wie Schokopudding." },
+      "categoryId": "cremig-fruchtig",
+      "filterIds": ["schoko"],
+      "tone": "avocado",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "avocado", "amount": 80, "unit": "g", "measure": { "de": "½ Avocado" } },
+        { "foodId": "banane", "amount": 60, "unit": "g", "measure": { "de": "½ Banane" } },
+        { "foodId": "backkakao", "amount": 10, "unit": "g", "measure": { "de": "1 geh. EL" } },
+        { "foodId": "honig", "amount": 25, "unit": "g", "measure": { "de": "1¼ EL" } },
+        { "foodId": "haferflocken", "amount": 25, "unit": "g" },
+        { "foodId": "leinsamen-geschrotet", "amount": 8, "unit": "g", "measure": { "de": "1 geh. EL" } },
+        { "foodId": "schlagsahne-30", "amount": 40, "unit": "g", "measure": { "de": "ca. 2½ EL" } }
+      ],
+      "yieldMl": 490,
+      "steps": [
+        { "de": "Avocado, Kakao, Haferflocken, Leinsamen, Sahne, Honig und Milch 45 Sekunden fein mixen." },
+        { "de": "Banane dazugeben und 30 Sekunden mixen, bis alles glatt ist." },
+        { "de": "Ins Glas füllen und gleich trinken.", "dePlural": "In die Gläser füllen und gleich trinken." }
+      ],
+      "tip": { "de": "Die Avocado muss richtig reif sein, dann wird der Shake besonders cremig. Unter dem Kakao schmeckt man sie kaum." }
+    },
+    {
+      "id": "bananenbrot-shake",
+      "title": { "de": "Bananenbrot-Shake" },
+      "description": { "de": "Schmeckt wie warmes Bananenbrot mit Zimt." },
+      "categoryId": "cremig-fruchtig",
+      "filterIds": ["frucht"],
+      "tone": "banana",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "banane", "amount": 100, "unit": "g", "measure": { "de": "1 kleine Banane" } },
+        { "foodId": "datteln", "amount": 45, "unit": "g", "measure": { "de": "ca. 2 große" } },
+        { "foodId": "haferflocken", "amount": 25, "unit": "g" },
+        { "foodId": "schlagsahne-30", "amount": 50, "unit": "g", "measure": { "de": "ca. 3 EL" } },
+        { "foodId": "honig", "amount": 15, "unit": "g", "measure": { "de": "¾ EL" } },
+        { "foodId": "leinsamen-geschrotet", "amount": 8, "unit": "g", "measure": { "de": "1 geh. EL" } },
+        { "foodId": "zimt-gemahlen", "amount": 1, "unit": "g", "measure": { "de": "½ TL" } }
+      ],
+      "yieldMl": 480,
+      "steps": [
+        { "de": "Datteln 5 Minuten in warmem Wasser einweichen, abgießen." },
+        { "de": "Datteln, Haferflocken, Leinsamen, Sahne, Honig und Milch 45 Sekunden mixen. Dann Banane und Zimt dazugeben und 30 Sekunden mixen." },
+        { "de": "Ins Glas gießen und gleich trinken.", "dePlural": "In die Gläser gießen und gleich trinken." }
+      ]
+    },
+    {
+      "id": "mango-joghurt-shake",
+      "title": { "de": "Mango-Joghurt-Shake" },
+      "description": { "de": "Fruchtig, frisch und cremig." },
+      "categoryId": "cremig-fruchtig",
+      "filterIds": ["frucht"],
+      "tone": "mango",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "joghurt-10", "amount": 80, "unit": "g" },
+        { "foodId": "mango", "amount": 70, "unit": "g" },
+        { "foodId": "schlagsahne-30", "amount": 30, "unit": "g", "measure": { "de": "2 EL" } },
+        { "foodId": "honig", "amount": 25, "unit": "g", "measure": { "de": "1¼ EL" } },
+        { "foodId": "rapsoel", "amount": 18, "unit": "g", "measure": { "de": "knapp 20 ml" } },
+        { "foodId": "datteln", "amount": 20, "unit": "g", "measure": { "de": "1 große" } }
+      ],
+      "yieldMl": 490,
+      "steps": [
+        { "de": "Die Dattel 5 Minuten in warmem Wasser einweichen, abgießen.", "dePlural": "Die Datteln 5 Minuten in warmem Wasser einweichen, abgießen." },
+        { "de": "Dattel, Joghurt, Sahne, Honig, Rapsöl und Milch 45 Sekunden mixen. Dann die Mango dazugeben und 30 Sekunden mixen.", "dePlural": "Datteln, Joghurt, Sahne, Honig, Rapsöl und Milch 45 Sekunden mixen. Dann die Mango dazugeben und 30 Sekunden mixen." },
+        { "de": "Ins Glas gießen und gleich trinken.", "dePlural": "In die Gläser gießen und gleich trinken." }
+      ],
+      "tip": { "de": "Eine reife, süße Mango macht den Shake besonders fruchtig. Das Rapsöl schmeckt man nicht." }
+    },
+    {
+      "id": "beeren-quark-shake-mit-sahne",
+      "title": { "de": "Beeren-Quark-Shake mit Sahne" },
+      "description": { "de": "Fruchtig und leicht säuerlich." },
+      "categoryId": "cremig-fruchtig",
+      "filterIds": ["frucht"],
+      "tone": "berry",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "speisequark-20", "amount": 80, "unit": "g" },
+        { "foodId": "beeren", "amount": 50, "unit": "g" },
+        { "foodId": "schlagsahne-30", "amount": 40, "unit": "g", "measure": { "de": "ca. 2½ EL" } },
+        { "foodId": "honig", "amount": 30, "unit": "g", "measure": { "de": "1½ EL" } },
+        { "foodId": "rapsoel", "amount": 18, "unit": "g", "measure": { "de": "knapp 20 ml" } },
+        { "foodId": "datteln", "amount": 20, "unit": "g", "measure": { "de": "1 große" } }
+      ],
+      "yieldMl": 490,
+      "steps": [
+        { "de": "Die Dattel 5 Minuten in warmem Wasser einweichen, abgießen.", "dePlural": "Die Datteln 5 Minuten in warmem Wasser einweichen, abgießen." },
+        { "de": "Dattel, Quark, Sahne, Honig, Rapsöl und Milch 45 Sekunden mixen. Dann die Beeren dazugeben und 30 Sekunden mixen.", "dePlural": "Datteln, Quark, Sahne, Honig, Rapsöl und Milch 45 Sekunden mixen. Dann die Beeren dazugeben und 30 Sekunden mixen." },
+        { "de": "Ins Glas gießen und gleich trinken.", "dePlural": "In die Gläser gießen und gleich trinken." }
+      ],
+      "tip": { "de": "Frische Beeren vorher gründlich waschen. Das Rapsöl schmeckt man nicht." }
+    },
+    {
+      "id": "vanille-bananen-shake",
+      "title": { "de": "Vanille-Bananen-Shake" },
+      "description": { "de": "Wie ein klassischer Milchshake aus dem Eiscafé." },
+      "categoryId": "cremig-fruchtig",
+      "filterIds": ["frucht"],
+      "tone": "vanilla",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "vanilleeis", "amount": 100, "unit": "g", "measure": { "de": "2 Kugeln" } },
+        { "foodId": "banane", "amount": 60, "unit": "g", "measure": { "de": "½ Banane" } },
+        { "foodId": "schlagsahne-30", "amount": 40, "unit": "g", "measure": { "de": "ca. 2½ EL" } },
+        { "foodId": "honig", "amount": 30, "unit": "g", "measure": { "de": "1½ EL" } },
+        { "foodId": "leinsamen-geschrotet", "amount": 8, "unit": "g", "measure": { "de": "1 geh. EL" } }
+      ],
+      "yieldMl": 490,
+      "steps": [
+        { "de": "Milch, Banane, Sahne, Honig und Leinsamen glatt mixen." },
+        { "de": "Vanilleeis dazugeben und kurz cremig mixen." },
+        { "de": "Sofort trinken, solange der Shake schön kalt ist." }
+      ],
+      "tip": { "de": "Frisch gemixt schmeckt das Eis am besten. Eine Prise Vanille macht den Eiscafé-Geschmack noch runder." }
+    },
+    {
+      "id": "dattel-zimt-shake",
+      "title": { "de": "Dattel-Zimt-Shake" },
+      "description": { "de": "Cremig und leicht karamellig." },
+      "categoryId": "cremig-fruchtig",
+      "filterIds": [],
+      "tone": "date",
+      "ingredients": [
+        { "foodId": "vollmilch-3-5", "amount": 250, "unit": "ml" },
+        { "foodId": "datteln", "amount": 80, "unit": "g", "measure": { "de": "4 große" } },
+        { "foodId": "joghurt-10", "amount": 100, "unit": "g" },
+        { "foodId": "schlagsahne-30", "amount": 50, "unit": "g", "measure": { "de": "ca. 3 EL" } },
+        { "foodId": "leinsamen-geschrotet", "amount": 8, "unit": "g", "measure": { "de": "1 geh. EL" } },
+        { "foodId": "zimt-gemahlen", "amount": 1, "unit": "g", "measure": { "de": "½ TL" } }
+      ],
+      "yieldMl": 480,
+      "steps": [
+        { "de": "Datteln 5 Minuten in warmem Wasser einweichen, abgießen." },
+        { "de": "Alle Zutaten 60 bis 90 Sekunden fein mixen, bis keine Dattelstücke mehr zu spüren sind." },
+        { "de": "Ins Glas gießen und gleich trinken.", "dePlural": "In die Gläser gießen und gleich trinken." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+/*
+ * Shake-Mixer nach docs/shake-mixer-entwurf.html. Farben aus tokens.css; nur die Farbe der
+ * Füllung (--mix) kommt aus den Lebensmitteldaten.
+ */
+
+.mixer-einstieg { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--gradient-primary); color: var(--color-on-primary); box-shadow: var(--shadow-raised); text-decoration: none; }
+.mixer-einstieg .icon { width: var(--icon-size-xl); height: var(--icon-size-xl); }
+.mixer-einstieg strong { display: block; font-family: var(--font-heading); font-size: var(--font-size-section); }
+.mixer-einstieg span span { font-size: var(--font-size-caption); }
+
+/* ---------- Violettes Kopfband ---------- */
+.mixer-kopf { display: flex; align-items: center; gap: var(--space-3); padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-5) var(--space-4); background: var(--color-primary); color: var(--color-on-primary); }
+.mixer-kopf__text { flex: 1; min-width: 0; }
+.mixer-kopf h1 { font-size: 1.375rem; overflow-wrap: anywhere; }
+.mixer-kopf p { font-size: var(--font-size-caption); }
+.mixer-kopf a:not(.icon-btn) { display: inline-flex; align-items: center; min-height: var(--touch-min); color: var(--color-on-primary); font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); text-align: right; }
+.mixer-kopf :focus-visible { outline-color: var(--color-on-primary); }
+
+/* Flache Kopfzeile der Zusammenstellung */
+.mixer-kopf--flach { padding: calc(2px + env(safe-area-inset-top)) var(--space-4) 2px; }
+.mixer-kopf--flach h1 { flex: 1; min-width: 0; font-size: var(--font-size-section); }
+
+/* ---------- Mixer ---------- */
+.mixer {
+  --fuell: 0%; --mix: transparent;
+  --glas: color-mix(in srgb, var(--color-primary) 40%, var(--color-surface));
+  --glas-hell: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  --metall: linear-gradient(90deg, var(--color-primary), var(--color-accent), var(--color-primary));
+  display: flex; flex-direction: column; align-items: center;
+  filter: drop-shadow(0 8px 14px var(--palette-shadow-strong));
+}
+.mixer__deckel { width: 118px; height: 13px; border-radius: 7px 7px 3px 3px; background: var(--metall); }
+.mixer__krug { position: relative; width: 160px; height: 164px; background: linear-gradient(90deg, var(--glas), var(--glas-hell), var(--glas)); clip-path: polygon(0 0, 100% 0, 87% 100%, 13% 100%); }
+.mixer__innen { position: absolute; inset: 4px; overflow: hidden; background: var(--color-surface); clip-path: polygon(0 0, 100% 0, 87% 100%, 13% 100%); }
+.mixer__glanz { position: absolute; left: 14px; top: 6px; bottom: 10px; width: 9px; border-radius: 5px; background: color-mix(in srgb, var(--color-surface) 45%, transparent); }
+.mixer__sockel { display: flex; align-items: center; justify-content: center; width: 140px; height: 32px; margin-top: 3px; background: var(--metall); clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%); }
+.mixer__knopf { width: 14px; height: 14px; border-radius: 50%; background: var(--color-surface); }
+
+.mixer__liq { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fuell); background-color: var(--mix); transition: height 0.7s cubic-bezier(0.3, 1.4, 0.5, 1), background-color 0.9s ease; }
+.mixer__welle { position: absolute; left: -50%; top: -9px; width: 200%; height: 26px; border-radius: 44%; background-color: var(--mix); transition: background-color 0.9s ease; animation: mixer-welle 3.5s ease-in-out infinite alternate; }
+.mixer__schaum { position: absolute; left: 0; right: 0; top: -4px; height: 12px; border-radius: 8px; background: color-mix(in srgb, var(--color-surface) 78%, transparent); }
+.mixer__wirbel { position: absolute; inset: 6px 0 0; overflow: hidden; }
+.mixer__schliere { position: absolute; width: 52px; height: 52px; border-radius: 50%; filter: blur(12px); transition: background-color 0.9s ease; animation: mixer-wirbel 5s ease-in-out infinite alternate; }
+.mixer__schliere:nth-child(1) { left: -8px; top: 6%; background-color: color-mix(in srgb, var(--mix) 45%, var(--color-surface)); }
+.mixer__schliere:nth-child(2) { left: 50px; top: 30%; background-color: color-mix(in srgb, var(--mix) 12%, var(--color-surface)); animation-delay: -1.4s; }
+.mixer__schliere:nth-child(3) { left: 12px; top: 58%; background-color: color-mix(in srgb, var(--mix) 80%, black); animation-delay: -2.8s; }
+.mixer__blase { position: absolute; left: 28px; bottom: 6px; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--color-surface) 55%, transparent); animation: mixer-blase 2.8s ease-in infinite; }
+.mixer__blase + .mixer__blase { left: 64px; bottom: 10px; width: 5px; height: 5px; animation-delay: 0.9s; }
+.mixer__blase + .mixer__blase + .mixer__blase { left: 84px; bottom: 4px; width: 8px; height: 8px; animation-delay: 1.7s; }
+@keyframes mixer-wirbel { from { transform: translate(-18px, 8px) scale(0.9); } to { transform: translate(26px, -12px) scale(1.25); } }
+@keyframes mixer-welle { from { transform: translateX(-12px) rotate(-2deg); } to { transform: translateX(12px) rotate(2deg); } }
+@keyframes mixer-blase { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-60px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mixer__liq, .mixer__welle, .mixer__schliere { transition: none; }
+  .mixer__welle, .mixer__schliere, .mixer__blase { animation: none; }
+  .mixer__blase { display: none; }
+}
+
+/* ---------- Suche, Gruppen und Zutaten ---------- */
+.mixer-seite { display: flex; flex-direction: column; }
+.mixer-suchfeld { flex: none; padding: 6px var(--space-3) 0; }
+.mixer-suche { display: block; min-height: var(--touch-min); padding-block: var(--space-1); }
+.mixer-treffer { display: flex; flex-direction: column; gap: var(--space-1); padding: 6px var(--space-3); }
+.mixer-treffer[hidden] { display: none; }
+.mixer-treffer__leer { color: var(--color-text-secondary); text-align: center; }
+.mixer-treffer__leer:not(:empty) { padding: var(--space-4) 0; }
+.mixer-liste { gap: 0; }
+.mixer-liste .tabs { gap: 6px; margin: 0; padding: 6px var(--space-3) 0; border-radius: 0; background: transparent; }
+.mixer-liste .tab { border: var(--border-width) solid var(--color-primary); background: var(--color-surface); color: var(--color-primary-text); padding-inline: var(--space-1); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); }
+.mixer-liste .tab[aria-selected="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.mixer-liste .tabpanel { gap: var(--space-1); padding: 6px var(--space-3); }
+.mix-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.mix-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-radius: var(--radius-small); background: var(--color-surface); }
+.mix-row[hidden] { display: none; }
+.mix-row__text { flex: 1; min-width: 0; line-height: 1.2; }
+.mix-row__name { display: block; font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.mix-row__amount { display: block; color: var(--color-text-secondary); font-size: var(--font-size-nav); }
+.mix-row__count { min-width: 1.5rem; text-align: center; font-weight: var(--font-weight-semibold); }
+.mix-btn { display: grid; flex: none; place-items: center; width: var(--touch-min); height: var(--touch-min); border: var(--border-width) solid var(--color-primary); border-radius: 50%; background: var(--color-surface); color: var(--color-primary-text); }
+.mix-btn--mehr { background: var(--color-primary); color: var(--color-on-primary); }
+.mix-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.mix-limit { padding: var(--space-3); border-radius: var(--radius-small); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: var(--font-size-caption); }
+.mix-limit:empty { display: none; }
+
+/* ---------- Leiste unten: kleiner Mixer und Tasten ---------- */
+.mixer-bar { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-3); border-top: var(--border-width) solid var(--color-border); background: var(--color-surface); }
+.mixer-mini { flex: none; }
+.mixer-mini .mixer { zoom: 0.21; filter: none; }
+.mixer-bar .btn { min-height: var(--touch-min); padding: var(--space-2) var(--space-4); border-radius: var(--radius-small); }
+.mixer-bar .btn--primary { flex: 1; }
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* Sicherheitssatz hier kleiner und möglichst einzeilig. */
+[data-ansicht="mixer"] .safety-bar { padding: 2px var(--space-1); font-size: clamp(0.625rem, 2.8vw, 0.6875rem); font-weight: var(--font-weight-medium); }
+[data-ansicht="mixer"] .safety-bar .icon { display: none; }
+
+/*
+ * Kopf, Suche und Gruppen stehen fest, nur die Zutaten scrollen. Auf sehr niedrigen
+ * Bildschirmen bliebe dafür kein Platz; dort scrollt die ganze Seite.
+ */
+@media (min-height: 30rem) {
+  .app-shell[data-ansicht="mixer"] { height: 100vh; height: 100dvh; min-height: 0; }
+  [data-ansicht="mixer"] .app-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+  [data-ansicht="mixer"] .mixer-seite, [data-ansicht="mixer"] .mixer-liste { flex: 1; min-height: 0; }
+  [data-ansicht="mixer"] .mixer-liste .tabpanel, [data-ansicht="mixer"] .mixer-treffer { flex: 1; min-height: 0; overflow-y: auto; }
+  [data-ansicht="mixer"] .mixer-liste .tabpanel > *, [data-ansicht="mixer"] .mixer-treffer > * { flex: none; }
+}
+
+/*
+ * Offene Tastatur (niedrige Höhe und Fokus im Suchfeld): Kopf und Menü weichen, damit die
+ * Liste nutzbar bleibt. Der Sicherheitssatz bleibt stehen.
+ */
+@media (max-height: 32rem) {
+  .app-shell[data-ansicht="mixer"]:has(.mixer-suche:focus) { height: 100vh; height: 100dvh; min-height: 0; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) .app-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-seite, .mixer-liste) { flex: 1; min-height: 0; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-liste .tabpanel, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-liste .tabpanel, .mixer-treffer) > * { flex: none; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-kopf, .bottom-nav) { display: none; }
+}
+
+/* ---------- Prüfen, Gespeichert, Meine Shakes ---------- */
+.mix-zutaten { display: flex; flex-direction: column; gap: 6px; }
+.mix-zutaten li { overflow-wrap: anywhere; }
+.mix-summe { margin-top: var(--space-2); font-weight: var(--font-weight-semibold); }
+.shake-card { display: flex; flex-direction: column; gap: var(--space-1); color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
+.shake-card__name { font-weight: var(--font-weight-semibold); }
+.mixer-inhalt .btn--primary { border-radius: var(--radius-small); }

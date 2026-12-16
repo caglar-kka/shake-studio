@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Shake-Mixer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap">
+<style>
+body{margin:0}button{font-family:inherit;cursor:pointer}a{color:#5b2bb5}a:hover{color:#3d1a80}
+.liq{position:absolute;left:0;right:0;bottom:0;transition:height .7s cubic-bezier(.3,1.4,.5,1),background-color .9s ease}
+.swirl{position:absolute;border-radius:50%;filter:blur(12px);animation:swirl 5s ease-in-out infinite alternate;transition:background-color .9s ease}
+.wave{position:absolute;left:-50%;width:200%;height:26px;top:-9px;border-radius:44%;transition:background-color .9s ease;animation:wave 3.5s ease-in-out infinite alternate}
+.bubble{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);animation:rise 2.8s ease-in infinite}
+@keyframes swirl{from{transform:translate(-18px,8px) scale(.9)}to{transform:translate(26px,-12px) scale(1.25)}}
+.piece{position:absolute;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 3px 6px rgba(40,10,40,.3);animation:float 3s ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(-4px,3px) rotate(-25deg)}to{transform:translate(5px,-5px) rotate(30deg)}}
+@keyframes wave{from{transform:translateX(-12px) rotate(-2deg)}to{transform:translateX(12px) rotate(2deg)}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}25%{opacity:.9}100%{transform:translateY(-60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.piece,.wave,.bubble{animation:none}.liq{transition:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;display:flex;flex-direction:column;background:#f7f4fd;color:#1f1535;font-family:Inter,sans-serif;font-size:16px;overflow:hidden">
+<div style="padding:16px 20px;background:#5b2bb5;color:#ffffff;display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-family:Poppins,sans-serif;font-size:22px">{{title}}</h1>
+<div style="font-size:14px">Entwurf mit Beispielwerten</div>
+</div>
+
+<sc-if value="{{isPick}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;display:flex;flex-direction:column;min-height:0">
+<div style="flex:none;display:flex;flex-direction:column;align-items:center;padding-top:10px">
+<div role="img" aria-label="Mixer mit deinen Zutaten" style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 8px 14px rgba(61,26,128,.22))">
+<div style="width:118px;height:13px;border-radius:7px 7px 3px 3px;background:linear-gradient(90deg,#3d1a80,#6d3fd0,#3d1a80)"></div>
+<div style="width:160px;height:164px;background:linear-gradient(90deg,#bfa9ee,#ece4fc,#bfa9ee);clip-path:polygon(0 0,100% 0,87% 100%,13% 100%);position:relative">
+<div style="position:absolute;inset:4px;background:#ffffff;clip-path:polygon(0 0,100% 0,87% 100%,13% 100%);overflow:hidden">
+<sc-if value="{{hasMix}}" hint-placeholder-val="{{false}}">
+<div class="liq" style="height:{{fill}};background-color:{{mix}}">
+<div class="wave" style="background-color:{{mix}}"></div>
+<div style="position:absolute;left:0;right:0;top:-4px;height:12px;background:rgba(255,250,240,.78);border-radius:8px"></div>
+<div style="position:absolute;inset:6px 0 0 0;overflow:hidden">
+<sc-for list="{{swirls}}" as="w" hint-placeholder-count="3"><div class="swirl" style="left:{{w.left}};top:{{w.top}};width:{{w.size}};height:{{w.size}};background-color:{{w.color}};animation-delay:{{w.delay}}"></div></sc-for>
+</div>
+<div class="bubble" style="left:28px;bottom:6px;width:7px;height:7px"></div>
+<div class="bubble" style="left:64px;bottom:10px;width:5px;height:5px;animation-delay:.9s"></div>
+<div class="bubble" style="left:84px;bottom:4px;width:8px;height:8px;animation-delay:1.7s"></div>
+</div>
+</sc-if>
+<div style="position:absolute;left:14px;top:6px;bottom:10px;width:9px;border-radius:5px;background:rgba(255,255,255,.45)"></div>
+</div>
+</div>
+<div style="width:140px;height:32px;margin-top:3px;background:linear-gradient(90deg,#3d1a80,#6d3fd0,#3d1a80);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;border-radius:7px;background:#ffffff"></div></div>
+</div>
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{true}}"><div style="font-size:14px;color:#55496e">Dein Mixer ist leer. Tippe auf +.</div></sc-if>
+</div>
+<div style="display:flex;gap:6px;padding:8px 12px 0">
+<sc-for list="{{tabs}}" as="g" hint-placeholder-count="4">
+<button onClick="{{g.pick}}" style="flex:1;min-height:44px;border-radius:22px;border:1px solid #5b2bb5;font-size:13px;font-weight:600;padding:0 4px;background:{{g.bg}};color:{{g.fg}}">{{g.name}}</button>
+</sc-for>
+</div>
+<div style="flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#ffffff;border-radius:14px;flex:none">
+<div style="flex:1"><div style="font-weight:600">{{r.name}}</div><div style="font-size:14px;color:#55496e">{{r.amount}}</div></div>
+<button onClick="{{r.minus}}" aria-label="Weniger" style="width:48px;height:48px;border-radius:24px;border:1px solid #5b2bb5;background:#ffffff;color:#5b2bb5;font-size:26px">−</button>
+<div style="width:24px;text-align:center;font-weight:600">{{r.count}}</div>
+<button onClick="{{r.plus}}" aria-label="Mehr" style="width:48px;height:48px;border-radius:24px;border:0;background:#5b2bb5;color:#ffffff;font-size:26px">+</button>
+</div>
+</sc-for>
+<sc-if value="{{limit}}" hint-placeholder-val="{{false}}">
+<div style="padding:12px;border-radius:12px;background:#fff1cc;color:#4a3200;font-size:14px;flex:none">Mehr Leinsamen geht nicht: höchstens 20 g je Shake.</div>
+</sc-if>
+</div>
+<div style="padding:12px 16px 16px;background:#ffffff;border-top:1px solid #d5c8f0;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-family:Poppins,sans-serif;font-size:22px;font-weight:700">ca. {{kcal}} kcal</div><div style="font-weight:600">Eiweiß ca. {{protein}} g</div></div>
+<div style="display:flex;gap:8px">
+<button onClick="{{back}}" style="min-height:52px;padding:0 20px;border-radius:14px;border:1px solid #5b2bb5;background:#ffffff;color:#5b2bb5;font-weight:600;font-size:16px">Leeren</button>
+<button onClick="{{next}}" style="flex:1;min-height:52px;border-radius:14px;border:0;background:{{nextBg}};color:#ffffff;font-weight:600;font-size:16px">{{nextLabel}}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCheck}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<label for="n" style="font-weight:600">Name deines Shakes</label>
+<input id="n" value="{{name}}" onChange="{{setName}}" style="min-height:48px;border:1px solid #8a76b8;border-radius:12px;padding:0 12px;font-size:16px;font-family:inherit">
+<div style="background:#ffffff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{chosen}}" as="c" hint-placeholder-count="3"><div>{{c.text}}</div></sc-for>
+<div style="margin-top:8px;font-weight:600">ca. {{kcal}} kcal · Eiweiß ca. {{protein}} g</div>
+</div>
+<div style="background:#ffffff;border-radius:14px;padding:14px"><div style="font-weight:600">Allergene</div><div>{{allergens}}</div></div>
+<sc-if value="{{hasLinseed}}" hint-placeholder-val="{{false}}">
+<div style="padding:14px;border-radius:14px;background:#fff1cc;color:#4a3200">Leinsamen: höchstens 20 g am Tag und mit viel Flüssigkeit.</div>
+</sc-if>
+<div style="font-size:14px;color:#55496e">Shakes ergänzen die normalen Mahlzeiten. Sie ersetzen sie nicht.</div>
+<button onClick="{{save}}" style="min-height:56px;border:0;border-radius:14px;background:#5b2bb5;color:#ffffff;font-size:17px;font-weight:600">Speichern</button>
+<button onClick="{{edit}}" style="min-height:48px;border:0;background:transparent;color:#5b2bb5;font-size:16px">Zutaten ändern</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isSaved}}" hint-placeholder-val="{{false}}">
+<div style="flex:1;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="font-family:Poppins,sans-serif;font-size:20px;font-weight:600">Gespeichert</div>
+<div style="background:#ffffff;border-radius:14px;padding:16px"><div style="font-weight:600">{{name}}</div><div style="color:#55496e">ca. {{kcal}} kcal · nur auf diesem Gerät</div></div>
+<button onClick="{{restart}}" style="min-height:56px;border:0;border-radius:14px;background:#5b2bb5;color:#ffffff;font-size:17px;font-weight:600">Neuen Shake bauen</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+var GROUPS=['Flüssiges','Obst','Nüsse','Extras'];
+var ITEMS=[
+['milch',0,'Milch',200,'ml',130,7,'Milch'],['quark',0,'Quark',100,'g',110,12,'Milch'],['joghurt',0,'Joghurt',150,'g',100,6,'Milch'],['sahne',0,'Sahne',30,'ml',90,1,'Milch'],
+['banane',1,'Banane',120,'g',110,1,''],['mango',1,'Mango',150,'g',90,1,''],['beeren',1,'Beeren',150,'g',70,2,''],['datteln',1,'Datteln',30,'g',85,1,''],['avocado',1,'Avocado',70,'g',110,1,''],
+['erdnuss',2,'Erdnussmus',15,'g',95,4,'Erdnüsse'],['mandel',2,'Mandeln',15,'g',90,3,'Schalenfrüchte'],['cashew',2,'Cashews',15,'g',85,3,'Schalenfrüchte'],['lein',2,'Leinsamen geschrotet',10,'g',50,2,''],
+['kakao',3,'Backkakao',5,'g',18,1,''],['honig',3,'Honig',20,'g',60,0,''],['zimt',3,'Zimt',1,'g',3,0,'']];
+var COLORS={milch:'#eee6d2',quark:'#e4dcc4',joghurt:'#f1e8cf',sahne:'#f8ecc0',banane:'#f4d35e',mango:'#f2a03d',beeren:'#a63a6b',datteln:'#8a5a32',avocado:'#8fb350',erdnuss:'#c28a45',mandel:'#d9b48a',cashew:'#e8cf9c',lein:'#9a6b2f',kakao:'#5c3a28',honig:'#e0a526',zimt:'#a9541f'};
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={screen:'pick',group:0,q:{},name:'Mein Shake',limit:false};}
+  renderVals(){
+    var s=this.state,set=(o)=>this.setState(o);
+    var kcal=0,protein=0,al=[],chosen=[];
+    ITEMS.forEach(i=>{var n=s.q[i[0]]||0;if(!n)return;kcal+=n*i[5];protein+=n*i[6];if(i[7]&&al.indexOf(i[7])<0)al.push(i[7]);chosen.push({text:(n*i[3])+' '+i[4]+' '+i[2]});});
+    var total=0;ITEMS.forEach(i=>{total+=s.q[i[0]]||0;});
+    var used=[];ITEMS.forEach(i=>{if(s.q[i[0]])used.push(i[0]);});
+    var has=k=>used.indexOf(k)>=0;
+    var SHAKE=[['kakao','#9a5530','#d9a47c'],['beeren','#f0367a','#ff9cc2'],['mango','#ff9800','#ffd04d'],['avocado','#93cc2e','#d3f274'],['banane','#ffcf1f','#ffec85'],['kakao','#a9714f','#d3a585'],['beeren','#d9578c','#f6a6c4'],['mango','#ffab2e','#ffd37a'],['avocado','#a6cf5f','#d5ec9e'],['banane','#ffd95c','#ffeda6'],['erdnuss','#d9a261','#f0cd9c'],['datteln','#c48b5c','#e5bd95'],['honig','#f2bd4a','#fbdc91'],['mandel','#e8c9a0','#f8e6cb'],['cashew','#edd8a8','#faedcd']];
+    var tone=SHAKE.filter(t=>has(t[0]))[0]||['','#f3e6c8','#fdf6e4'];
+    var mix=used.length?tone[1]:'#ffffff';
+    var spots=[['-8px','6%',tone[2]],['50px','30%','#fff7e8'],['12px','58%',tone[1]]];
+    var swirls=spots.map((p,k)=>({color:p[2],left:p[0],top:p[1],size:'52px',delay:(-1.4*k)+'s'}));
+    var total2=0;used.forEach(k=>{total2+=s.q[k];});
+    var fill=Math.min(88,26+total2*8)+'%';
+    var change=(id,d)=>{var q=Object.assign({},s.q),n=Math.max(0,(q[id]||0)+d);var max=id==='lein'?2:5;if(n>max){set({limit:id==='lein'});return;}q[id]=n;set({q:q,limit:false});};
+    var titles={pick:'Shake-Mixer',check:'Prüfen und speichern',saved:'Mein Shake'};
+    return {
+      title:titles[s.screen],isPick:s.screen==='pick',isCheck:s.screen==='check',isSaved:s.screen==='saved',
+      tabs:GROUPS.map((g,k)=>({name:g,bg:k===s.group?'#5b2bb5':'#ffffff',fg:k===s.group?'#ffffff':'#5b2bb5',pick:()=>set({group:k,limit:false})})),
+      rows:ITEMS.filter(i=>i[1]===s.group).map(i=>{var n=s.q[i[0]]||0;return {name:i[2],count:n,amount:n?(n*i[3])+' '+i[4]:'je '+i[3]+' '+i[4],plus:()=>change(i[0],1),minus:()=>change(i[0],-1)};}),
+      limit:s.limit,kcal:Math.round(kcal/5)*5,protein:protein,
+      nextBg:chosen.length?'#5b2bb5':'#6f6782',nextLabel:chosen.length?'Weiter':'Erst Zutat wählen',
+      next:()=>{if(chosen.length)set({screen:'check'});},back:()=>set({q:{},limit:false}),hasMix:!!used.length,mix:mix,swirls:swirls,fill:fill,isEmpty:!chosen.length,edit:()=>set({screen:'pick'}),
+      chosen:chosen,allergens:al.length?al.join(', '):'Keine der erfassten Allergene',hasLinseed:!!s.q.lein,
+      name:s.name,setName:(e)=>set({name:e.target.value}),save:()=>set({screen:'saved'}),restart:()=>set({screen:'pick',q:{},group:0,name:'Mein Shake',limit:false})
+    };
+  }
+}
+</script>
+</body>
+</html>

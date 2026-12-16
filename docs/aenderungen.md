@@ -1,0 +1,112 @@
+# Änderungen in Version 0.7.0: Shake-Mixer für kleine Handys
+
+Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht.
+
+- Zutatenbildschirm flacher: Kopf in einer Zeile, niedrigere Zutatenzeilen, unten eine Leiste mit kleinem Mixer, „Leeren“ und „Weiter“. kcal und Eiweiß stehen nur noch beim Prüfen und bei gespeicherten Shakes.
+- Suchfeld „Zutat suchen“ über alle Gruppen (`src/kern/suche.ts`).
+- `color-scheme: only light`, damit Browser die App nicht selbst abdunkeln.
+- `interactive-widget=resizes-content` in `index.html`: Die Tastatur verkleinert die Seite, in der ganzen App.
+- Update-Hinweis in `public/version.json` neu geschrieben; Version 0.7.0 in `package.json` und `package-lock.json`.
+- Auf Samsung Internet und mit iPhone-Tastatur nicht geprüft.
+
+# Änderungen in Version 0.6.0: Shake-Mixer (V1.1)
+
+Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht.
+
+- Neuer Bereich „Mixer“ (Navigation und Karte auf der Startseite) nach `docs/shake-mixer-entwurf.html`: zusammenstellen, prüfen, speichern. „Meine Shakes“ zum Ansehen und Löschen.
+- Mixer-Angaben je Lebensmittel in `lebensmittel.json`: Gruppe, Einheit, Schrittweite, Höchstmenge, Haushaltsmaß, Farbe.
+- Leinsamen höchstens 20 g je Shake, fest in `src/kern/mixer.ts`.
+- Shakes liegen in `shake-studio:shakes`, getrennt von den übrigen Daten. Version 0.5.0 lässt den Eintrag bei einem Rückfall unangetastet.
+- Sicherungsdatei jetzt Format 2 (mit `shakes`, höchstens 100). Format 1 wird weiter gelesen und lässt vorhandene Shakes stehen. Version 0.5.0 meldet Format 2 als „neuer“.
+- Update-Hinweis in `public/version.json` neu geschrieben; Version 0.6.0 in `package.json` und `package-lock.json`.
+- Auf keinem echten Gerät geprüft; angesehen nur in Edge ohne Fenster bei 390×844, 375×667 und 320×568.
+
+# Änderungen in Version 0.5.0
+
+Stand: 16.12.2026. Nur lokal committet.
+
+Aus V1.1 ist nur Export und Import umgesetzt, kein Baukasten.
+
+- Info → „Daten sichern“: JSON-Datei `shake-studio-sicherung-JJJJ-MM-TT.json` mit Anzeigename und Favoriten. Teilen-Menü nur, wenn `navigator.canShare` die Datei annimmt, sonst Download.
+- Info → „Daten wiederherstellen“: strenge Prüfung, Rückfrage, dann Ersetzen (nicht Zusammenführen). Beschädigte, fremde und neuere Dateien ändern nichts.
+- Dateiformat: `format`, `version` (1), `erstellt`, `name`, `favorites`. Bei Änderungen am Format `version` erhöhen.
+- Texte zu Datenschutz und Löschen sowie der Datenschutz-Entwurf erwähnen die Datei.
+- Beim Start bittet die App mit `navigator.storage.persist()` um dauerhaften Speicher, falls unterstützt. Keine Garantie; die Sicherungsdatei bleibt sinnvoll. Firefox kann dabei nachfragen.
+- `index.html` hat eine neue Zeile (`app-huelle`), damit Geräte die Datei beim nächsten Upload neu laden und das von Netlify eingefügte, inzwischen abgeschaltete Abzeichen aus dem Offline-Speicher verschwindet.
+- Auf keinem echten Gerät geprüft: Teilen und Download auf iPhone (auch als installierte App) und Android.
+
+# Änderungen in Version 0.4.0
+
+Stand: 16.12.2026. Nur lokal committet.
+
+- Die App zeigt berechnete Nährwerte (BLS 4.0, Zimt aus USDA) als „ca.“ oder bei unvollständiger Summe als „mind.“.
+- Neu sichtbar: Ballaststoffe (bei Rezepten mit Honig als unvollständig), Annahmen je Rezept, Namensnennung BLS unter Info.
+- Die Werte sind nicht mehr in `rezepte.json` gepflegt, sondern werden aus den Zutaten berechnet (Spezifikation, Abschnitt 4).
+
+# Änderungen in Version 0.3.1
+
+Stand: 16.12.2026. Nur lokal committet.
+
+- Info: kurzer Datenschutzhinweis (kein Konto, kein Tracking, Daten auf dem Gerät, Netlify verarbeitet technische Daten).
+- Seiten „Impressum“ und „Datenschutzerklärung“ vorbereitet. Sie erscheinen erst, wenn `anbieter.txt` alle Pflichtangaben enthält.
+- Offenes steht in `docs/vor-verkaufsstart.md`.
+
+# Änderungen in Version 0.3.0
+
+Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht. Keine Designänderung. Kein Ersatz für eine fachliche oder rechtliche Prüfung.
+
+## In der App
+
+### Leinsamen
+- Neue Regel im Wortlaut der Vorgabe (zählt Portionen statt Shakes, höchstens 20 g am Tag). Sie ist eine Regel der Sammlung, keine BfR-Regel.
+- „Diese Regel ist keine Sicherheitsgarantie.“ bleibt als eigener Punkt.
+- Prüfung: **Keine Portion hat mehr als 10 g Leinsamen** (höchstens 8 g). Ein Test sichert das.
+- Beleg für 20 g: [BfR-Mitteilung 034/2026](https://www.bfr.bund.de/mitteilung/blausaeure-und-cadmium-in-leinsamen/) („für Erwachsene täglich nicht mehr als 20 g Leinsamen“). Das Zählen anderer Lebensmittel steht dort nicht; es ist Teil der eigenen Regel.
+
+### Tiefkühlbeeren
+- Hinweistext neu; bei beiden Beerenrezepten zusätzlich erster Zubereitungsschritt. Er entsteht aus dem Tag `tk_beere`.
+- Dem BfR zugeschrieben wird nur: gleichmäßig und vollständig durcherhitzen ([Noroviren-FAQ, 05.09.2024](https://bfr.bund.de/cm/343/noroviren-infektionsquellen-erkennen-und-vermeiden.pdf)), über 90 °C „scheint geeignet“ ([Presseinformation 05/2013](https://www.bfr.bund.de/presseinformation/tiefkuehlbeeren-vor-dem-verzehr-besser-gut-durchkochen/)), kurzes Erhitzen „kann unzureichend sein“.
+- Das Abkühlen ist nicht mehr dem BfR zugeschrieben.
+
+### Zimt
+- Warnung bleibt. Neu: „Welche Zimtsorte du verwendest, ist hier nicht bekannt.“ Wortlaut näher am BfR („häufig große Mengen“, „cumarinarmen“).
+- Der interne Tag heißt jetzt `zimt` statt `zimt_cassia`, weil der alte Name eine Sorte unterstellte. **Abweichung von der Spezifikation**, die `zimt_cassia` als Beispiel nennt.
+
+### Allergene und Zutaten
+- „Speisequark 20 % Fett i. Tr.“
+- Datteln: Hinweis auf mögliche Schwefelung (Sulfite).
+- Vanilleeis: Hinweis, dass Vanillecremeeis immer Ei enthält.
+- Nuss-Honig-Shake: Die Alternative „Mandeln“ aus dem Tipp wird als zusätzliches Allergen angezeigt. Vorher fehlte das.
+
+## In Daten und Dokumentation
+- Allergene: „unbekannt“ ist maschinenlesbar getrennt (`unbekannt`, `spuren`, `mayContainStatus`), siehe `docs/allergene.md`.
+- Nährwerte: Anzeige unverändert. Zimt aus USDA ergänzt, Untergrenzen werden abgerundet (`roundSum`), Tabelle neu berechnet, Annahmen benannt, siehe `docs/naehrwerte.md`.
+- Datenschutz-Entwurf ergänzt, nicht in die App eingebaut. Name und Kontakt sind Platzhalter.
+- Kakao und Beerenmischung: „Sorte nicht angegeben“, genutzte BLS-Ersatzwerte dokumentiert.
+- Info → Quellen nennt jetzt die Nährwert-Herkunft.
+
+## Tests und Version
+- Neu: `tests/sicherheit.test.ts`; ergänzt: Allergene, Nährwerte, Hinweise.
+- Version 0.3.0 in `package.json`, `package-lock.json`, `public/version.json`.
+
+## Offene Punkte
+
+### Inhalt
+1. Der Leinsamen-Satz zum BfR („bis zu 15–20 g pro Tag“) nennt „rohe, geschrotete“ und „Größere Mengen sollten aber nicht verzehrt werden“ nicht. Nicht Teil dieses Auftrags.
+2. Die Warnstufen bei 15–20 g und über 20 g zählen nur das angezeigte Rezept, nicht den ganzen Tag.
+3. Kakaosorte: nicht angegeben. Ersatzwert der Rechnung ist „stark entölt“.
+4. Beerenmischung: nicht angegeben. Der BLS-Ersatzwert enthält Sauerkirschen.
+5. Datteln als getrocknet: Annahme.
+6. Allergene: Spuren und zusammengesetzte Produkte bleiben unbekannt; Salz, Kardamom und Vanille aus den Tipps haben keine Angaben.
+7. Die BfR-FAQ zum Vorkochen und die FAQ zu Cumarin wurden nicht bzw. nur teilweise neu im Wortlaut gelesen.
+
+### Recht und Veröffentlichung
+10. Impressum: hängt davon ab, ob die App ausschließlich persönlichen oder familiären Zwecken dient.
+11. Aufsichtsbehörde, Name, Anschrift, E-Mail: Platzhalter.
+12. DPF-Listung von Netlify nicht selbst bestätigt (nur Eigenangaben von Netlify).
+13. Art. 13 DSGVO nur an einer Zweitquelle gelesen.
+14. Die Namensnennung für BLS (CC BY 4.0) fehlt in der App; nötig erst bei Umstellung der Anzeige.
+15. Ernährungsfachliche und rechtliche Prüfung aller Texte steht aus.
+
+### Technik
+16. Auf keinem echten Gerät und in keinem Browser angesehen. Längere Texte im Leinsamen- und Beerenhinweis sollten auf schmalen Bildschirmen geprüft werden.

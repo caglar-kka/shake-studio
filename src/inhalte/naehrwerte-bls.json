@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "quelle": {
+    "titel": "Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank",
+    "zitat": "Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0",
+    "herausgeber": "Max Rubner-Institut",
+    "url": "https://blsdb.de/download",
+    "doiUrl": "https://doi.org/10.25826/Data20251217-134202-0",
+    "lizenz": "CC BY 4.0",
+    "lizenzUrl": "https://creativecommons.org/licenses/by/4.0/deed.de",
+    "abgerufen": "2026-12-16",
+    "aenderungen": "Auszug: ausgewählte Lebensmittel und Nährstoffe je 100 g, Zahlen ungerundet übernommen (höchstens 6 Nachkommastellen)."
+  },
+  "dichten": {
+    "vollmilch-3-5": {
+      "gJeMl": 1.031,
+      "quelle": "USDA FoodData Central, FDC 171265 (Milk, whole, 3.25% milkfat): 1 cup (236,6 ml) = 244 g",
+      "url": "https://fdc.nal.usda.gov/food-details/171265/measures",
+      "abgerufen": "2026-12-16"
+    }
+  },
+  "lebensmittel": {
+    "vollmilch-3-5": { "code": "M111300", "name": "Vollmilch frisch, 3,5 % Fett, pasteurisiert", "je100g": { "kcal": 62, "protein": 3.55, "fat": 3.49, "carbs": 4.03, "fiber": 0, "omega3": 0.023052 } },
+    "naturjoghurt-3-5": { "code": "M141300", "name": "Joghurt mild, mind. 3,5 % Fett", "je100g": { "kcal": 67, "protein": 3.98, "fat": 3.46, "carbs": 4.13, "fiber": 0, "omega3": 0.0161 } },
+    "joghurt-10": { "code": "M141500", "name": "Sahnejoghurt mind. 10 % Fett", "je100g": { "kcal": 124, "protein": 3.3, "fat": 10, "carbs": 4.5, "fiber": 0, "omega3": 0.047 } },
+    "speisequark-20": { "code": "M713300", "name": "Speisequark Halbfettstufe, 20 % Fett i. Tr.", "je100g": { "kcal": 110, "protein": 12.245, "fat": 5.1, "carbs": 3.04, "fiber": 0, "omega3": 0.029 }, "annahme": "Quark mit 20 % Fett i. Tr. (Halbfettstufe)." },
+    "schlagsahne-30": { "code": "M173800", "name": "Schlagsahne mind. 30 % Fett", "je100g": { "kcal": 308, "protein": 2.312, "fat": 31.7, "carbs": 3.27, "fiber": 0, "omega3": 0.18 } },
+    "vanilleeis": { "code": "S241000", "name": "Vanilleeis", "je100g": { "kcal": 194, "protein": 2.38, "fat": 10.16, "carbs": 22.64, "fiber": 0.34, "omega3": 0.0292 } },
+    "banane": { "code": "F503100", "name": "Banane roh", "je100g": { "kcal": 79, "protein": 1.319, "fat": 0.4, "carbs": 15.89, "fiber": 2, "omega3": 0.04921 } },
+    "mango": { "code": "F516100", "name": "Mango roh", "je100g": { "kcal": 60, "protein": 0.7, "fat": 0.45, "carbs": 12, "fiber": 1.7, "omega3": 0.067 } },
+    "beeren": { "code": "F092100", "name": "Beerenmischung mit Sauerkirschen, ungesüßt, roh", "je100g": { "kcal": 50, "protein": 1.1, "fat": 0.3, "carbs": 7.9, "fiber": 3.5, "omega3": 0.071 }, "sorte": "nicht angegeben", "annahme": "Sorte nicht angegeben. Ersatzwert für die Rechnung; eine Mischung ohne Sauerkirschen hat der BLS nicht.", "anzeige": "Beeren: Sorte nicht angegeben, gerechnet mit einer Beerenmischung mit Sauerkirschen." },
+    "avocado": { "code": "F502100", "name": "Avocado roh", "je100g": { "kcal": 132, "protein": 1.37, "fat": 12.5, "carbs": 1.37, "fiber": 4.1, "omega3": 0.104 } },
+    "datteln": { "code": "F504400", "name": "Dattel getrocknet", "je100g": { "kcal": 356, "protein": 2.64, "fat": 0.36, "carbs": 79.3, "fiber": 11.16, "omega3": 0 }, "annahme": "Getrocknete Datteln, nicht frische (F504100: 140 kcal).", "anzeige": "Datteln: getrocknet gerechnet (Annahme)." },
+    "walnuesse": { "code": "H120100", "name": "Walnuss", "je100g": { "kcal": 721, "protein": 16.07, "fat": 70.6, "carbs": 3, "fiber": 4.6, "omega3": 10.06 } },
+    "haselnuesse": { "code": "H130100", "name": "Haselnuss", "je100g": { "kcal": 667, "protein": 16.25, "fat": 63.3, "carbs": 4.2, "fiber": 7.6, "omega3": 0.057 } },
+    "mandeln-gemahlen": { "code": "H210400", "name": "Mandel süß, gemahlen", "je100g": { "kcal": 538, "protein": 22.333, "fat": 46.6, "carbs": 3.87, "fiber": 7, "omega3": 0.04 } },
+    "erdnussmus": { "code": "H110800", "name": "Erdnussmus", "je100g": { "kcal": 620, "protein": 29, "fat": 49.7, "carbs": 9.9, "fiber": 8.4, "omega3": 0 } },
+    "haferflocken": { "code": "C133000", "name": "Hafer Flocken", "je100g": { "kcal": 348, "protein": 13.22, "fat": 6.65, "carbs": 53.3, "fiber": 10.983, "omega3": 0.112 } },
+    "leinsamen-geschrotet": { "code": "H410400", "name": "Leinsamen geschrotet", "je100g": { "kcal": 468, "protein": 22.27, "fat": 36.5, "carbs": 1.7, "fiber": 21.565, "omega3": 19.97 } },
+    "backkakao": { "code": "S713000", "name": "Kakaopulver stark entölt", "je100g": { "kcal": 311, "protein": 25.503, "fat": 11.2, "carbs": 12.3, "fiber": 29.688, "omega3": 0 }, "sorte": "nicht angegeben", "annahme": "Sorte nicht angegeben. Ersatzwert für die Rechnung: stark entölt.", "anzeige": "Backkakao: stark entölt gerechnet (Annahme)." },
+    "honig": { "code": "S120000", "name": "Honig", "je100g": { "kcal": 305, "protein": 0.4, "fat": 0, "carbs": 74.091, "fiber": null, "omega3": 0 }, "annahme": "Ballaststoffe im BLS unter der Nachweisgrenze, hier unbekannt.", "anzeige": "Honig: Ballaststoffgehalt unbekannt, deshalb ist diese Summe unvollständig." },
+    "rapsoel": { "code": "Q180000", "name": "Rapsöl/Rüböl", "je100g": { "kcal": 900, "protein": 0, "fat": 100, "carbs": 0, "fiber": 0, "omega3": 8.47 } },
+    "zimt-gemahlen": { "code": "FDC 171320", "name": "Spices, cinnamon, ground", "je100g": { "kcal": 247, "protein": 3.99, "fat": 1.24, "carbs": 27.49, "fiber": 53.1, "omega3": 0.011 }, "quelle": "Ergänzung, nicht BLS: USDA FoodData Central, SR Legacy, FDC 171320", "url": "https://api.nal.usda.gov/fdc/v1/food/171320?api_key=DEMO_KEY", "abgerufen": "2026-12-16", "annahme": "Kein Eintrag für Zimt im BLS 4.0 gefunden. Kohlenhydrate wie im BLS ohne Ballaststoffe: 80,59 g (by difference) − 53,1 g.", "anzeige": "Zimt: Werte aus USDA FoodData Central, nicht aus dem BLS; Sorte nicht angegeben." }
+  }
+}

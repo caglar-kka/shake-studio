@@ -1,0 +1,289 @@
+/* ==========================================================================
+   Shake-Studio | Phase 3 | Design-Tokens (einzige Quelle für Designwerte)
+   Entwurf, keine produktive Implementierung. Kein !important, keine Frameworks.
+
+   Aufbau
+   1. Palette          einzige Stelle mit Farbwerten (Hex/rgb)
+   2. Semantische Rollen   Komponenten verwenden nur diese (--color-*, --gradient-*)
+   3. Schrift          Familien, Größen, Gewichte, Zeilenhöhen
+   4. Raum, Radien, Schatten, Komponentengrößen, Icon-Größen, Fokus
+
+   MARKENFARBE WECHSELN
+   Nur die Zeilen "--palette-brand-*" und "--palette-hero-*" in Abschnitt 1 ändern
+   (Beispiel-Presets: css/themes/theme-tuerkis.css und theme-gelb.css).
+   Danach Kontraste neu prüfen (siehe docs/11-kontraste.md): Weiß auf Gelb besteht nicht.
+   Dann auch --color-on-primary anpassen (im Gelb-Preset geschehen).
+   ========================================================================== */
+
+/* Schriften lokal (SIL OFL 1.1, Lizenztexte in assets/fonts). Keine CDN-Verbindung. */
+@font-face { font-family: "Poppins"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/fonts/Poppins-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-style: normal; font-display: swap; src: url("../assets/fonts/Poppins-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal; font-display: swap; src: url("../assets/fonts/Inter-Variable.ttf") format("truetype"); }
+
+:root {
+  /* ---------------------------------------------------------------------
+     1. PALETTE – einzige Quelle für Farbwerte
+     Werte aus Designsystem.css (Näherungswerte aus dem Mockup), ergänzt um
+     Werte für Zustände, Platzhalterbilder und Overlays.
+     --------------------------------------------------------------------- */
+
+  /* Marke */
+  --palette-brand-700: #5A2689;
+  --palette-brand-600: #70299F;
+  --palette-brand-500: #802AAE;
+  --palette-brand-100: #F0E8F5;
+  --palette-brand-050: #F9F3FC;
+  --palette-hero-start: #A681CB;
+  --palette-hero-middle: #6F4F9D;
+  --palette-hero-end: #984F84;
+
+  /* Neutral */
+  --palette-ink: #171320;
+  --palette-muted: #51495C;
+  --palette-white: #FFFFFF;
+  --palette-surface: #FBF6FD;
+  --palette-card: #F5F2F8;
+  --palette-nav: #FDFAFE;
+  --palette-border: #DFD4E7;
+  --palette-border-strong: #7A6F86;
+  --palette-focus: #542183;
+
+  /* Akzent und Funktion (getrennt von der Markenfarbe) */
+  --palette-berry: #D92C65;
+  --palette-warning-bg: #FFF2E0;
+  --palette-warning-ink: #754100;
+  --palette-warning-edge: #B86A00;
+  --palette-danger-bg: #FCE8EC;
+  --palette-danger-ink: #9B153B;
+  --palette-danger-solid: #B3153F;
+  --palette-info-bg: #EEF3FB;
+  --palette-info-ink: #1F3F6E;
+  --palette-success-bg: #E7F4EE;
+  --palette-success-ink: #1D5C42;
+
+  /* Nährwert-Diagramm (Werte sind zusätzlich immer als Text vorhanden) */
+  --palette-protein: #802AAE;
+  --palette-fat: #D92C65;
+  --palette-carbs: #B86A00;
+  --palette-fiber: #287D58;
+  --palette-chart-teal: #35B9A5;
+
+  /* Kalorienring: helle Töne; Erkennbarkeit über dunkle Trennlinien, Rand und Kennbuchstaben */
+  --palette-ring-protein: #35B9A5;
+  --palette-ring-fat: #F0507F;
+  --palette-ring-carbs: #F5B83D;
+  --palette-chart-separator: #2B2535;
+
+  /* Kalorienring: helle Töne wie im Mockup; Erkennbarkeit über dunkle Trennlinien und Rand (Kontrastkonflikt siehe docs/08) */
+  --palette-ring-protein: #35B9A5;
+  --palette-ring-fat: #F0507F;
+  --palette-ring-carbs: #F5B83D;
+  --palette-chart-separator: #2B2535;
+
+  /* Hintergrund außerhalb der App-Spalte (Tablet/PC) */
+  --palette-backdrop: #E9E2EF;
+
+  /* Overlays und Schatten */
+  --palette-shadow: rgb(45 18 67 / 9%);
+  --palette-shadow-strong: rgb(45 18 67 / 22%);
+  --palette-hero-scrim: rgb(27 11 45 / 54%);
+  --palette-clear: rgb(251 246 253 / 0%);
+  --palette-overlay-button: rgb(255 255 255 / 92%);
+  --palette-dialog-scrim: rgb(23 19 32 / 58%);
+
+  /* Platzhalterbilder ("Foto folgt"): nur Verläufe, keine Motive.
+     Fallen weg, sobald echte Fotos in assets/images liegen. */
+  --palette-food-berry-a: #6A3F98;
+  --palette-food-berry-b: #CDB6E6;
+  --palette-food-mango-a: #E9A62A;
+  --palette-food-mango-b: #FBE6A8;
+  --palette-food-choco-a: #7D5240;
+  --palette-food-choco-b: #E0C8B8;
+  --palette-food-banana-a: #E6C94A;
+  --palette-food-banana-b: #FFF1B8;
+  --palette-food-date-a: #8E6035;
+  --palette-food-date-b: #E8CFA6;
+  --palette-food-avocado-a: #6F9A4B;
+  --palette-food-avocado-b: #DCE8B9;
+  --palette-food-vanilla-a: #EAD7AE;
+  --palette-food-vanilla-b: #FFF8E8;
+  --palette-food-nut-a: #A9784A;
+  --palette-food-nut-b: #EFDCC3;
+  --palette-food-neutral-a: #CDB8DC;
+  --palette-food-neutral-b: #F1E9F7;
+  --palette-food-cream: #F5EBCB;
+  --color-food-cream: var(--palette-food-cream);
+  --color-food-berry: var(--palette-food-berry-a);
+  --color-food-mango: var(--palette-food-mango-a);
+  --color-food-choco: var(--palette-food-choco-a);
+  --color-food-banana: var(--palette-food-banana-a);
+  --color-food-date: var(--palette-food-date-a);
+  --color-food-avocado: var(--palette-food-avocado-a);
+  --color-food-vanilla: var(--palette-food-vanilla-a);
+  --color-food-nut: var(--palette-food-nut-a);
+
+  /* ---------------------------------------------------------------------
+     2. SEMANTISCHE ROLLEN – Komponenten nutzen nur diese Namen
+     --------------------------------------------------------------------- */
+
+  /* Flächen */
+  --color-bg: var(--palette-surface);
+  --color-surface: var(--palette-white);
+  --color-surface-soft: var(--palette-card);
+  --color-surface-selected: var(--palette-brand-100);
+  --color-surface-tint: var(--palette-brand-050);
+  --color-nav: var(--palette-nav);
+  --color-border: var(--palette-border);
+  --color-border-control: var(--palette-border-strong);
+
+  /* Text */
+  --color-text: var(--palette-ink);
+  --color-text-secondary: var(--palette-muted);
+  --color-on-primary: var(--palette-white);
+  --color-on-hero: var(--palette-white);
+
+  /* Marke, Aktionen */
+  --color-primary: var(--palette-brand-700);
+  --color-primary-end: var(--palette-brand-600);
+  --color-primary-hover: color-mix(in srgb, var(--color-primary) 88%, black);
+  --color-primary-pressed: color-mix(in srgb, var(--color-primary) 76%, black);
+  --color-primary-disabled-bg: color-mix(in srgb, var(--color-primary) 22%, var(--color-bg));
+  --color-primary-disabled-text: color-mix(in srgb, var(--color-primary) 55%, var(--color-bg));
+  --color-active: var(--palette-brand-700);
+  --color-primary-text: var(--palette-brand-700); /* Markenfarbe als Text/Linie auf hellem Grund */
+  --color-accent: var(--palette-brand-500);
+  --color-icon: var(--palette-brand-500);
+  --color-favorite: var(--palette-berry);
+  --color-focus: var(--palette-focus);
+
+  /* Sekundär-Button, Chips */
+  --color-secondary-bg: var(--color-surface);
+  --color-secondary-text: var(--color-primary-text);
+  --color-secondary-border: var(--color-primary-text);
+  --color-chip-bg: var(--color-surface);
+  --color-chip-border: var(--color-border-control);
+  --color-chip-active-bg: var(--color-primary);
+  --color-chip-active-text: var(--color-on-primary);
+
+  /* Hinweise */
+  --color-warning-bg: var(--palette-warning-bg);
+  --color-warning-text: var(--palette-warning-ink);
+  --color-warning-edge: var(--palette-warning-edge);
+  --color-danger-bg: var(--palette-danger-bg);
+  --color-danger-text: var(--palette-danger-ink);
+  --color-danger-solid: var(--palette-danger-solid);
+  --color-on-danger: var(--palette-white);
+  --color-info-bg: var(--palette-info-bg);
+  --color-info-text: var(--palette-info-ink);
+  --color-success-bg: var(--palette-success-bg);
+  --color-success-text: var(--palette-success-ink);
+
+  /* Diagramm */
+  --color-nutrient-protein: var(--palette-protein);
+  --color-nutrient-fat: var(--palette-fat);
+  --color-nutrient-carbs: var(--palette-carbs);
+  --color-nutrient-fiber: var(--palette-fiber);
+  --color-ring-protein: var(--palette-ring-protein);
+  --color-ring-fat: var(--palette-ring-fat);
+  --color-ring-carbs: var(--palette-ring-carbs);
+  --color-chart-separator: var(--palette-chart-separator);
+  --color-chart-teal: var(--palette-chart-teal);
+  --color-ring-protein: var(--palette-ring-protein);
+  --color-ring-fat: var(--palette-ring-fat);
+  --color-ring-carbs: var(--palette-ring-carbs);
+  --color-chart-separator: var(--palette-chart-separator);
+  --color-backdrop: var(--palette-backdrop);
+
+  /* Overlays */
+  --color-overlay-button: var(--palette-overlay-button);
+  --color-dialog-scrim: var(--palette-dialog-scrim);
+
+  /* Verläufe */
+  --gradient-primary: linear-gradient(100deg, var(--color-primary), var(--color-primary-end));
+  --gradient-hero: linear-gradient(125deg, var(--palette-hero-middle), var(--palette-hero-end));
+  --gradient-photo-fade: linear-gradient(180deg, var(--palette-clear), var(--color-bg));
+  --gradient-photo-scrim: linear-gradient(90deg, var(--palette-hero-scrim), transparent);
+  --gradient-photo-berry: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-berry-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-berry-a), var(--palette-food-berry-b));
+  --gradient-photo-mango: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-mango-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-mango-a), var(--palette-food-mango-b));
+  --gradient-photo-choco: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-choco-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-choco-a), var(--palette-food-choco-b));
+  --gradient-photo-banana: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-banana-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-banana-a), var(--palette-food-banana-b));
+  --gradient-photo-date: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-date-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-date-a), var(--palette-food-date-b));
+  --gradient-photo-avocado: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-avocado-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-avocado-a), var(--palette-food-avocado-b));
+  --gradient-photo-vanilla: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-vanilla-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-vanilla-a), var(--palette-food-vanilla-b));
+  --gradient-photo-nut: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-nut-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-nut-a), var(--palette-food-nut-b));
+  --gradient-photo-neutral: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--palette-white) 45%, var(--palette-food-neutral-b)), transparent 58%), linear-gradient(150deg, var(--palette-food-neutral-a), var(--palette-food-neutral-b));
+
+  /* Schatten */
+  --shadow-card: 0 6px 20px var(--palette-shadow);
+  --shadow-raised: 0 10px 28px var(--palette-shadow-strong);
+  --shadow-nav: 0 -4px 18px var(--palette-shadow);
+
+  /* ---------------------------------------------------------------------
+     3. SCHRIFT – Referenzbreite 390 CSS-px, alles in rem
+     Zum Vergleich anderer Schriften siehe entwuerfe/schrift-vergleich.html.
+     --------------------------------------------------------------------- */
+  --font-ui: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; /* Fließtext (Entscheidung Auftraggeber) */
+  --font-heading: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* Überschriften und Zahlen */
+  --font-size-caption: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-label: 0.9375rem;
+  --font-size-card-title: 1.0625rem;
+  --font-size-section: 1.25rem;
+  --font-size-title: 1.75rem;
+  --font-size-hero: 1.875rem;
+  --font-size-number: 2rem;
+  --font-size-nav: 0.8125rem;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-body: 1.45;
+  --line-height-heading: 1.15;
+
+  /* ---------------------------------------------------------------------
+     4. RAUM, RADIEN, KOMPONENTENGRÖSSEN
+     --------------------------------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --radius-small: 0.75rem;
+  --radius-card: 1.125rem;
+  --radius-hero: 1.5rem;
+  --radius-pill: 999px;
+  --touch-min: 2.75rem;
+  --button-height: 3.25rem;
+  --screen-padding: 1rem;
+  --content-max: 72rem;
+  --content-narrow: 40rem;
+  --hero-height: 16.25rem;
+  --nav-min-height: 4rem;
+  --card-image-ratio: 4 / 3;
+  --hero-image-ratio: 13 / 8;
+  --ingredient-image-size: 3rem;
+  --ring-size: 7.75rem;
+  --ring-thickness: 0.8rem;
+  --ring-key-size: 1.15rem;
+  --font-size-key: 0.6875rem;
+  --border-width: 1px;
+  --border-width-control: 1.5px;
+
+  /* Icons (Lucide, Strichbreite zentral) */
+  --icon-size-sm: 1rem;
+  --icon-size-md: 1.25rem;
+  --icon-size-lg: 1.5rem;
+  --icon-size-xl: 2rem;
+  --icon-stroke: 2;
+
+  /* Fokus (sichtbar auf hellen und dunklen Flächen) */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+
+  /* Bewegung (wird bei prefers-reduced-motion auf 0 gesetzt, siehe components.css) */
+  --motion-fast: 120ms;
+}
+

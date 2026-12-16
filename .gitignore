@@ -1,0 +1,7 @@
+node_modules/
+bilder-original/
+dist/
+*.log
+.env*
+# Persönliche Angaben für Impressum und Datenschutz
+/anbieter.txt

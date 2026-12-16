@@ -1,0 +1,444 @@
+import './css/tokens.css';
+import './css/components.css';
+import './css/layout.css';
+import './css/mixer.css';
+import legal from 'virtual:rechtliches';
+import lebensmittel from '../inhalte/lebensmittel.json';
+import rezepte from '../inhalte/rezepte.json';
+import { parseFoods, type Food } from '../kern/lebensmittel';
+import {
+  createUserStore,
+  DATA_KEY,
+  defaultData,
+  localStorageStore,
+  SHAKES_KEY,
+  type LoadResult,
+  type SaveResult,
+  type UserData,
+} from '../kern/nutzerdaten';
+import { mixIngredients, toStored } from '../kern/mixer';
+import { parseCollection, type Collection } from '../kern/rezepte';
+import type { SavedShake } from '../kern/shakes';
+import { backupFileName, createBackup } from '../kern/sicherung';
+import { registerSW } from 'virtual:pwa-register';
+import { loadVersionInfo, updateSheet } from './aktualisierung';
+import { installView, isStandalone } from './installation';
+import { emptyDraft, mixerFoods, mixerView, savedView, shakesProblem, shakesView, shakeView, summaryView } from './mixer';
+import { confirmDelete, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import { detail } from './detail';
+import { el, icon, type IconName } from './dom';
+import { showFavorites } from './herz';
+import {
+  FAVORITES_HREF,
+  IMPRINT_HREF,
+  INFO_HREF,
+  MIXER_DONE_HREF,
+  MIXER_HREF,
+  MIXER_SAVED_HREF,
+  OVERVIEW_HREF,
+  PRIVACY_HREF,
+  SHAKES_HREF,
+  pageFromHash,
+  recipeHref,
+  recipeIdFromHash,
+  shakeIdFromHash,
+  type ListPage,
+} from './routen';
+import { imprintView, privacyView } from './rechtliches';
+import { deliver, restore } from './sicherung';
+import { requestPersistence } from './speicherschutz';
+import { t, type TextKey } from './texte';
+import { dataError, notFound, overview } from './uebersicht';
+
+const root = document.querySelector('#app');
+if (!root) throw new Error('#app fehlt in index.html');
+
+function load(): { foods: Food[]; collection: Collection } | null {
+  const foods = parseFoods(lebensmittel);
+  if (!foods.ok) {
+    console.error('Lebensmitteldaten ungültig:', foods.errors);
+    return null;
+  }
+  const collection = parseCollection(rezepte, foods.data);
+  if (!collection.ok) {
+    console.error('Rezeptdaten ungültig:', collection.errors);
+    return null;
+  }
+  return { foods: foods.data, collection: collection.data };
+}
+
+const PAGES: { page: ListPage; href: string; icon: IconName; label: TextKey }[] = [
+  { page: 'rezepte', href: OVERVIEW_HREF, icon: 'utensils', label: 'nav.rezepte' },
+  { page: 'mixer', href: MIXER_HREF, icon: 'blender', label: 'nav.mixer' },
+  { page: 'favoriten', href: FAVORITES_HREF, icon: 'heart', label: 'nav.favoriten' },
+  { page: 'info', href: INFO_HREF, icon: 'info', label: 'nav.info' },
+];
+
+const main = el('main', { class: 'app-main' });
+const status = el('div', { class: 'status-line', role: 'status' });
+const navLinks = PAGES.map(({ page, href, icon: name, label }) => ({
+  page,
+  link: el('a', { class: 'bottom-nav__item', href }, el('span', { class: 'nav-pill' }, icon(name)), el('span', {}, t(label))),
+}));
+const nav = el(
+  'nav',
+  { class: 'bottom-nav', 'aria-label': t('nav.label') },
+  el('ul', { class: 'bottom-nav__list' }, ...navLinks.map(({ link }) => el('li', {}, link))),
+);
+const bottom = el(
+  'div',
+  { class: 'app-bottom' },
+  status,
+  el('div', { class: 'safety-bar', role: 'note' }, icon('info'), el('span', {}, t('sicherheit.satz'))),
+  nav,
+);
+root.replaceChildren(main, bottom);
+
+const header = (...actions: Node[]) =>
+  el('header', { class: 'app-header' }, el('span', { class: 'brand' }, icon('cup-soda'), el('span', {}, t('app.name'))), ...actions);
+const nameLink = () =>
+  el('a', { class: 'icon-btn icon-btn--plain', href: INFO_HREF, 'aria-label': t('name.aendern') }, icon('user'));
+const page = (...content: Node[]) => el('div', { class: 'page page--top' }, ...content);
+const setTitle = (title: string) => (document.title = `${title} – ${t('app.name')}`);
+const focusHeading = () => main.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+
+let statusTimer = 0;
+function announce(key: TextKey): void {
+  status.textContent = t(key);
+  window.clearTimeout(statusTimer);
+  statusTimer = window.setTimeout(() => (status.textContent = ''), 6000);
+}
+
+const userStore = createUserStore(localStorageStore(() => window.localStorage));
+let user: UserData = defaultData();
+
+const data = load();
+// Die Übersicht wird nur einmal gebaut, damit Auswahl und Filter beim Zurückgehen erhalten bleiben.
+const overviewPage = el('div', { class: 'page' }, ...(data ? overview(data.collection) : []));
+const overviewView = [header(nameLink()), overviewPage];
+
+const scroll: Record<ListPage, number> = { rezepte: 0, mixer: 0, favoriten: 0, info: 0 };
+let list: ListPage = 'rezepte';
+let openedRecipe: string | null = null;
+let draft = emptyDraft();
+let lastSaved: SavedShake | null = null;
+/** Verwirft verspätete Antworten aus dem Speicher, wenn inzwischen neu gezeichnet wurde. */
+let renderCount = 0;
+
+function showUser(next: UserData): void {
+  user = next;
+  showFavorites(user.favorites, overviewPage, main);
+  const greeting = overviewPage.querySelector('#hallo');
+  if (greeting) greeting.textContent = user.name ? t('start.gruss.name', user.name) : t('start.gruss');
+}
+
+/** Übernimmt ein Speicherergebnis oder sagt, warum nichts gespeichert wurde. */
+function saved(result: SaveResult): boolean {
+  if (result.ok) showUser(result.data);
+  else announce(result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
+  return result.ok;
+}
+
+async function deleteData(): Promise<boolean> {
+  if (!(await confirmDelete())) return false;
+  const done = await userStore.deleteAll();
+  if (done) {
+    showUser(defaultData());
+    draft = emptyDraft();
+    lastSaved = null;
+  }
+  announce(done ? 'loeschen.erledigt' : 'speicher.fehler');
+  return done;
+}
+
+/** Liest frisch aus dem Speicher; aus nicht lesbaren Daten entsteht keine leere Sicherung. */
+async function exportData(): Promise<TextKey | null> {
+  const current = await userStore.load();
+  const own = await userStore.loadShakes();
+  // Sonst fehlten die Shakes unbemerkt in der Sicherung.
+  if (current.status === 'defekt' || own.status === 'defekt') return 'sicherung.gesperrt';
+  const now = new Date();
+  const file = new File([createBackup(current.data, own.shakes, now)], backupFileName(now), {
+    type: 'application/json',
+  });
+  try {
+    const delivery = await deliver(file, navigator);
+    if (delivery === 'abgebrochen') return null;
+    return delivery === 'geteilt' ? 'sicherung.geteilt' : 'sicherung.geladen';
+  } catch {
+    return 'sicherung.fehler';
+  }
+}
+
+async function importData(file: File): Promise<{ message: TextKey | null; name: string }> {
+  const message = await restore(file, confirmRestore, async (backup) => {
+    const result = await userStore.restore(backup);
+    if (result.ok) showUser(result.data);
+    return result;
+  });
+  return { message, name: user.name };
+}
+
+const favoriteRecipes =() => data?.collection.recipes.filter((recipe) => user.favorites.includes(recipe.id)) ?? [];
+
+const isLegalHash = (hash: string) => hash === IMPRINT_HREF || hash === PRIVACY_HREF;
+
+async function saveShake(): Promise<void> {
+  if (!data) return;
+  const ingredients = mixIngredients(toStored(draft.mix), mixerFoods(data.foods, data.collection));
+  const result = await userStore.addShake(draft.name || t('shakes.standardname'), ingredients);
+  if (!result.ok) {
+    const messages = { defekt: 'speicher.gesperrt', speicher: 'speicher.fehler', voll: 'shakes.voll' } as const;
+    announce(messages[result.reason]);
+    return;
+  }
+  lastSaved = result.shake;
+  draft = emptyDraft();
+  history.replaceState(null, '', MIXER_SAVED_HREF);
+  render();
+}
+
+async function removeShake(shake: SavedShake): Promise<void> {
+  if (!(await confirmShakeDelete(shake.name))) return;
+  const result = await userStore.deleteShake(shake.id);
+  if (!result.ok) {
+    announce(result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
+    return;
+  }
+  if (lastSaved?.id === shake.id) lastSaved = null;
+  history.replaceState(null, '', SHAKES_HREF);
+  render();
+  announce('shakes.geloescht');
+}
+
+/** „Meine Shakes“: Liste oder ein einzelner Shake, frisch aus dem Speicher. */
+async function renderShakes(id: string | null, initial: boolean): Promise<void> {
+  if (!data) return;
+  const current = renderCount;
+  const foods = mixerFoods(data.foods, data.collection);
+  main.replaceChildren();
+  const own = await userStore.loadShakes();
+  if (current !== renderCount) return;
+  const shake = own.shakes.find((entry) => entry.id === id);
+  if (own.status === 'defekt') main.replaceChildren(...shakesProblem('shakes.defekt'));
+  else if (id === null) main.replaceChildren(...shakesView(own.shakes, foods));
+  else if (shake) main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake)));
+  else main.replaceChildren(...shakesProblem('shakes.fehlt'));
+  setTitle(shake?.name ?? t('shakes.titel'));
+  window.scrollTo(0, 0);
+  if (!initial) focusHeading();
+}
+
+function renderMixer(initial: boolean): void {
+  if (!data) return;
+  const foods = mixerFoods(data.foods, data.collection);
+  const id = shakeIdFromHash(location.hash);
+  if (id !== null || location.hash === SHAKES_HREF) {
+    void renderShakes(id, initial);
+    return;
+  }
+  if (location.hash === MIXER_SAVED_HREF && lastSaved) {
+    main.replaceChildren(...savedView(lastSaved, foods));
+    setTitle(t('mixer.gespeichert'));
+  } else if (location.hash === MIXER_DONE_HREF && draft.mix.size > 0) {
+    main.replaceChildren(...summaryView(draft, foods, saveShake));
+    setTitle(t('mixer.pruefen'));
+  } else {
+    if (location.hash !== MIXER_HREF) history.replaceState(null, '', MIXER_HREF);
+    const { content, bar } = mixerView(draft, foods);
+    root!.setAttribute('data-ansicht', 'mixer');
+    main.replaceChildren(...content);
+    bottom.insertBefore(bar, status);
+    setTitle(t('mixer.titel'));
+  }
+  window.scrollTo(0, 0);
+  if (!initial) focusHeading();
+}
+
+function render(initial = false): void {
+  renderCount += 1;
+  status.textContent = '';
+  document.querySelector('dialog')?.close();
+  bottom.querySelector('.mixer-bar')?.remove();
+  root!.removeAttribute('data-ansicht');
+  nav.hidden = false;
+  if (!data) {
+    main.replaceChildren(header(), page(...dataError()));
+    return;
+  }
+
+  const id = recipeIdFromHash(location.hash);
+  if (id === null) list = pageFromHash(location.hash);
+  for (const { page: target, link } of navLinks) {
+    if (target === list) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+
+  if (id !== null) {
+    const recipe = data.collection.recipes.find((entry) => entry.id === id);
+    if (recipe) {
+      openedRecipe = recipe.id;
+      const back = list === 'favoriten' ? { href: FAVORITES_HREF, label: t('zurueck.favoriten') } : undefined;
+      main.replaceChildren(detail(recipe, data.foods, back));
+      setTitle(recipe.title.de);
+    } else {
+      main.replaceChildren(header(), page(...notFound(OVERVIEW_HREF)));
+      setTitle(t('fehlt.titel'));
+    }
+    window.scrollTo(0, 0);
+    if (!initial) focusHeading();
+    return;
+  }
+
+  if (legal && isLegalHash(location.hash)) {
+    const imprint = location.hash === IMPRINT_HREF;
+    main.replaceChildren(page(...(imprint ? imprintView(legal) : privacyView(legal))));
+    setTitle(t(imprint ? 'impressum.titel' : 'datenschutz.titel'));
+    window.scrollTo(0, 0);
+    if (!initial) focusHeading();
+    return;
+  }
+
+  if (list === 'mixer') {
+    openedRecipe = null;
+    renderMixer(initial);
+    return;
+  }
+
+  if (list === 'rezepte') {
+    main.replaceChildren(...overviewView);
+    setTitle(t('seite.titel'));
+  } else if (list === 'favoriten') {
+    main.replaceChildren(page(...favoritesView(favoriteRecipes())));
+    setTitle(t('favoriten.titel'));
+  } else {
+    const info = infoView(user.name, {
+      saveName: async (name) => {
+        if (!saved(await userStore.setName(name))) return null;
+        announce(user.name ? 'name.gespeichert' : 'name.entfernt');
+        return user.name;
+      },
+      deleteData,
+      exportData,
+      importData,
+    });
+    main.replaceChildren(page(...info));
+    setTitle(t('info.titel'));
+  }
+
+  window.scrollTo(0, scroll[list]);
+  const card =
+    openedRecipe === null ? null : main.querySelector<HTMLElement>(`a[href="${recipeHref(openedRecipe)}"]`);
+  openedRecipe = null;
+  if (card) card.focus({ preventScroll: true });
+  else if (!initial) focusHeading();
+}
+
+/** Herz in Übersicht, Detail und Favoriten. */
+main.addEventListener('click', (event) => {
+  const button = (event.target as Element).closest('[data-favorite]');
+  const id = button?.getAttribute('data-favorite');
+  if (!id) return;
+  void userStore.toggleFavorite(id).then((result) => {
+    if (!saved(result) || list !== 'favoriten' || recipeIdFromHash(location.hash) !== null) return;
+    // In der Favoritenansicht verschwindet die Karte; der Fokus geht zur Überschrift.
+    main.replaceChildren(page(...favoritesView(favoriteRecipes())));
+    focusHeading();
+  });
+});
+
+function showWelcome(): void {
+  nav.hidden = true;
+  setTitle(t('start.willkommen'));
+  main.replaceChildren(
+    header(),
+    page(
+      ...welcomeView((name) => {
+        void userStore.finishWelcome(name).then((result) => {
+          if (result.ok) showUser(result.data);
+          const proceed = () => {
+            render();
+            if (!result.ok) saved(result);
+          };
+          if (isStandalone()) proceed();
+          else showInstall(proceed);
+        });
+      }),
+    ),
+  );
+}
+
+/** Zweiter Schritt beim ersten Start. */
+function showInstall(onDone: () => void): void {
+  nav.hidden = true;
+  setTitle(t('install.titel'));
+  main.replaceChildren(header(), page(...installView(onDone)));
+  window.scrollTo(0, 0);
+  focusHeading();
+}
+
+/** Neue Version anbieten. Gespeicherte Nutzerdaten liegen getrennt vom App-Cache und bleiben. */
+function watchForUpdates(): void {
+  const update = registerSW({
+    onNeedRefresh: () => {
+      void loadVersionInfo().then((info) => {
+        bottom.querySelector('.sheet')?.remove();
+        bottom.prepend(updateSheet(info, () => void update(true)));
+      });
+    },
+    onRegisteredSW: (_url, registration) => {
+      // Eine lange geöffnete App sucht sonst nie nach einer neuen Version.
+      const check = () => {
+        if (navigator.onLine && document.visibilityState === 'visible') void registration?.update().catch(() => undefined);
+      };
+      document.addEventListener('visibilitychange', check);
+      window.setInterval(check, 60 * 60 * 1000);
+    },
+  });
+}
+
+function showLoadError(): void {
+  nav.hidden = false;
+  setTitle(t('speicher.titel'));
+  main.replaceChildren(
+    header(),
+    page(
+      ...loadErrorView({
+        retry: () => void start(false),
+        reset: () => void deleteData().then((done) => done && render()),
+        proceed: () => render(),
+      }),
+    ),
+  );
+}
+
+async function start(initial: boolean): Promise<void> {
+  const result: LoadResult = await userStore.load();
+  showUser(result.data);
+  if (data && result.status === 'defekt') {
+    showLoadError();
+    if (!initial) focusHeading();
+  } else if (data && !result.data.welcomed && location.hash.length <= OVERVIEW_HREF.length) {
+    showWelcome();
+  } else {
+    render(initial);
+  }
+}
+
+history.scrollRestoration = 'manual';
+window.addEventListener('hashchange', (event) => {
+  const old = new URL(event.oldURL).hash;
+  if (recipeIdFromHash(old) === null && !isLegalHash(old)) scroll[pageFromHash(old)] = window.scrollY;
+  render();
+});
+// Änderungen aus einem zweiten Tab übernehmen.
+window.addEventListener('storage', (event) => {
+  const onShakes = location.hash === SHAKES_HREF || shakeIdFromHash(location.hash) !== null;
+  if (onShakes && (event.key === null || event.key === SHAKES_KEY)) render();
+  if (event.key !== null && event.key !== DATA_KEY) return;
+  void userStore.load().then((result) => showUser(result.data));
+});
+void start(true);
+// Ohne await: Die Antwort ändert nichts am Ablauf.
+void requestPersistence(navigator.storage);
+watchForUpdates();

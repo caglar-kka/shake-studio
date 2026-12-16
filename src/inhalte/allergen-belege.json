@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "quellen": {
+    "eu1169": {
+      "titel": "Verordnung (EU) Nr. 1169/2011, Anhang II, konsolidierte Fassung vom 01.04.2025",
+      "url": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02011R1169-20250401",
+      "abgerufen": "2026-12-16"
+    },
+    "vo1333": {
+      "titel": "Verordnung (EG) Nr. 1333/2008, Anhang II, konsolidierte Fassung vom 23.04.2025",
+      "url": "http://publications.europa.eu/resource/celex/02008R1333-20250423",
+      "abgerufen": "2026-12-16"
+    },
+    "speiseeis": {
+      "titel": "Deutsches Lebensmittelbuch, Leitsätze für Speiseeis, zuletzt geändert am 14.01.2026",
+      "url": "https://www.deutsche-lebensmittelbuch-kommission.de/fileadmin/Dokumente/LS/18_leitsaetze_speiseeis_stand_feb_2026.pdf",
+      "abgerufen": "2026-12-16"
+    }
+  },
+  "lebensmittel": {
+    "vollmilch-3-5": {"contains":{"milch":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 7: Milch und daraus gewonnene Erzeugnisse."},
+    "naturjoghurt-3-5": {"contains":{"milch":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 7: Joghurt ist ein Milcherzeugnis."},
+    "joghurt-10": {"contains":{"milch":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 7: Joghurt ist ein Milcherzeugnis."},
+    "speisequark-20": {"contains":{"milch":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 7: Quark ist ein Milcherzeugnis."},
+    "schlagsahne-30": {"contains":{"milch":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 7: Sahne ist ein Milcherzeugnis."},
+    "vanilleeis": {"contains":{"milch":"annahme"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Laut Rezept, als Annahme. Leitsätze für Speiseeis: Vanilleeis mit Milchfett und/oder pflanzlichen Fetten (2.2.2.1); Cremeeis enthält Vollei oder Eigelb (2.1.1.1). Was enthalten ist, steht nur auf der Packung."},
+    "banane": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Verarbeitung und Spuren unbekannt."},
+    "mango": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Verarbeitung und Spuren unbekannt."},
+    "beeren": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Verarbeitung und Spuren unbekannt."},
+    "avocado": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Verarbeitung und Spuren unbekannt."},
+    "datteln": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Trockenfrüchte dürfen geschwefelt werden (VO (EG) 1333/2008, Kategorie 04.2.1, E 220–228, bis 500 mg/kg; Datteln nicht ausgenommen). Ob ein Produkt geschwefelt ist: unbekannt."},
+    "walnuesse": {"contains":{"walnuesse":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 8: Schalenfrüchte, namentlich Walnüsse."},
+    "haselnuesse": {"contains":{"haselnuesse":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 8: Schalenfrüchte, namentlich Haselnüsse."},
+    "mandeln-gemahlen": {"contains":{"mandeln":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 8: Schalenfrüchte, namentlich Mandeln."},
+    "erdnussmus": {"contains":{"erdnuesse":"belegt"},"unbekannt":["gluten","krebstiere","eier","fische","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 5: Erdnüsse und daraus gewonnene Erzeugnisse. Weitere Zutaten je nach Produkt unbekannt."},
+    "haferflocken": {"contains":{"hafer":"belegt"},"unbekannt":["krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Nr. 1: Glutenhaltiges Getreide, namentlich Hafer. Spuren anderer Getreide unbekannt."},
+    "leinsamen-geschrotet": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Spuren unbekannt."},
+    "backkakao": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Spuren unbekannt."},
+    "honig": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Spuren unbekannt."},
+    "rapsoel": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Verarbeitung und Spuren unbekannt."},
+    "zimt-gemahlen": {"contains":{},"unbekannt":["gluten","krebstiere","eier","fische","erdnuesse","soja","milch","schalenfruechte","sellerie","senf","sesam","sulfite","lupinen","weichtiere"],"spuren":"unbekannt","grundlage":"Kein Eintrag in Anhang II. Spuren unbekannt."}
+  }
+}
