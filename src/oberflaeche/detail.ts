@@ -249,8 +249,17 @@ export function detail(
   recipe: Recipe,
   foods: readonly Food[],
   back = { href: OVERVIEW_HREF, label: t('zurueck') },
+  /** „In den Mixer laden“: immer 1 Portion, unabhängig vom Portionswähler. */
+  load?: () => void,
 ): HTMLElement {
   let index = PORTIONS.indexOf(1);
+  const toMixer = el(
+    'button',
+    { class: 'btn btn--secondary btn--block', type: 'button' },
+    icon('blender'),
+    t('laden.rezept'),
+  );
+  toMixer.addEventListener('click', () => load?.());
 
   const heading = el('h3', { id: 'portion-kopf' });
   const value = el('span', { class: 'stepper__value', 'aria-live': 'polite', 'aria-atomic': 'true' });
@@ -417,6 +426,7 @@ export function detail(
           ],
         },
       ]),
+      ...(load ? [toMixer] : []),
       el(
         'section',
         { class: 'detail__section', 'aria-labelledby': 'hinweise' },

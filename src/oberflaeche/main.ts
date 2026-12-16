@@ -28,7 +28,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { watchSpace } from './platz';
-import { draftIngredients, editDraft, emptyDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
+import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
 import { confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import type { Photo, PhotoEntry } from '../kern/foto';
 import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
@@ -288,9 +288,17 @@ const cancelEdit = () => {
 /** Ersetzt den Entwurf im Mixer; ist er nicht leer, erst nach Rückfrage. */
 async function replaceDraft(next: Draft, hash: string): Promise<void> {
   const editing = draft.edit?.original.name;
-  if (draft.mix.size > 0 && !(await confirmReplaceMix(editing))) return;
+  if ((draft.mix.size > 0 || draft.edit) && !(await confirmReplaceMix(editing))) return;
   draft = next;
   location.hash = hash;
+}
+
+/** Rezept (1 Portion) oder eigenen Shake als neue Mischung laden; der Allergenfilter gilt. */
+async function loadToMixer(ingredients: Parameters<typeof loadDraft>[0]): Promise<void> {
+  if (!data) return;
+  // Frisch lesen: Der Filter kann in einem anderen Tab gesetzt worden sein.
+  await loadMixerSettings();
+  await replaceDraft(loadDraft(ingredients, mixerFoods(data.foods), allergenFilter.gruppen), MIXER_HREF);
 }
 
 /** „Bearbeiten“: Läuft die Bearbeitung dieses Shakes schon, geht sie weiter. */
@@ -355,8 +363,8 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
   } else if (shake) {
     const back = fromFavorites ? ({ href: FAVORITES_HREF, label: 'zurueck.favoriten' } as const) : undefined;
     const photo = photoSection(shake.name, photos.get(shake.id) ?? null, failed, photoActions(shake.id));
-    const edit = () => startEdit(shake);
-    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo, edit));
+    const actions = { edit: () => startEdit(shake), load: () => void loadToMixer(shake.ingredients) };
+    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo, actions));
   }
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
   warnIfFilterBroken();
@@ -455,7 +463,8 @@ function render(initial = false): void {
     if (recipe) {
       openedRecipe = recipe.id;
       const back = list === 'favoriten' ? { href: FAVORITES_HREF, label: t('zurueck.favoriten') } : undefined;
-      main.replaceChildren(detail(recipe, data.foods, back));
+      const ingredients = recipe.ingredients.map(({ foodId, amount }) => ({ foodId, amount }));
+      main.replaceChildren(detail(recipe, data.foods, back, () => void loadToMixer(ingredients)));
       setTitle(recipe.title.de);
     } else {
       main.replaceChildren(header(), page(...notFound(OVERVIEW_HREF)));

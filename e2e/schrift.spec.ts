@@ -47,6 +47,16 @@ for (const art of ['browser', 'text', 'normal'] as const) {
       await page.getByRole('tab', { name: tab }).click();
       await pruefe(page, art, `rezept-${tab}`);
     }
+    // Mit Allergenfilter geladen: Die Liste der ausgeschlossenen Zutaten steht im Mixer.
+    await page.evaluate(() =>
+      localStorage.setItem('shake-studio:allergenfilter', JSON.stringify({ schemaVersion: 1, gruppen: ['milch'] })),
+    );
+    await oeffne(page, '#/rezept/dattel-zimt-shake');
+    await page.getByRole('button', { name: '1 Portion in den Mixer laden' }).click();
+    await expect(page.locator('.uebernahme')).toBeVisible();
+    await pruefe(page, art, 'geladen-mixer');
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    await pruefe(page, art, 'geladen-pruefen');
   });
 
   test(`200 % (${art}): Mixer und eigene Shakes`, async ({ page }) => {

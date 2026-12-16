@@ -2,19 +2,22 @@
  * Gespeicherte Zutaten in den Mixer holen und Änderungen zurückschreiben, ohne dass etwas
  * unbemerkt wegfällt oder gekürzt wird.
  */
+import { blockedBy, isBlocked, type Blocked } from './allergenfilter';
 import { mixIngredients, type Mix } from './mixer';
-import type { Food } from './lebensmittel';
+import type { EuGroup, Food } from './lebensmittel';
 import { cleanName, NAME_MAX } from './name';
 import type { ShakeIngredient } from './shakes';
 
-/** unbekannt: nicht im Mixer. hoechstmenge: nur teilweise oder gar nicht. */
+/** unbekannt: nicht im Mixer. hoechstmenge: nur teilweise oder gar nicht. filter: ausgeschlossen. */
 export interface Gap {
   foodId: string;
-  reason: 'unbekannt' | 'hoechstmenge';
+  reason: 'unbekannt' | 'hoechstmenge' | 'filter';
   /** Menge in der Quelle. */
   from: number;
   /** Menge im Mixer; 0: gar nicht. */
   to: number;
+  /** Bei „filter“: weshalb. */
+  blocked?: Blocked;
 }
 
 export interface Loaded {
@@ -23,9 +26,18 @@ export interface Loaded {
   gaps: Gap[];
 }
 
-/** `foods`: die Zutaten mit Mixer-Angaben. */
-export function loadIntoMixer(stored: readonly ShakeIngredient[], foods: readonly Food[]): Loaded {
-  const shown = mixIngredients(stored, foods);
+/** `foods`: die Zutaten mit Mixer-Angaben. `filter`: diese Allergengruppen kommen nicht hinein. */
+export function loadIntoMixer(
+  stored: readonly ShakeIngredient[],
+  foods: readonly Food[],
+  filter: readonly EuGroup[] = [],
+): Loaded {
+  const byId = new Map(foods.map((food) => [food.id, food]));
+  const excluded = (foodId: string) => {
+    const food = byId.get(foodId);
+    return food !== undefined && isBlocked(food, filter);
+  };
+  const shown = mixIngredients(stored.filter(({ foodId }) => !excluded(foodId)), foods);
   const mix = new Map<string, number>();
   const frozen = new Set<string>();
   const gaps: Gap[] = [];
@@ -36,8 +48,11 @@ export function loadIntoMixer(stored: readonly ShakeIngredient[], foods: readonl
       mix.set(foodId, to);
       if (entry.frozen) frozen.add(foodId);
     }
-    const known = foods.some((food) => food.id === foodId);
-    if (to < amount) gaps.push({ foodId, reason: known ? 'hoechstmenge' : 'unbekannt', from: amount, to });
+    const food = byId.get(foodId);
+    if (to >= amount) continue;
+    if (!food) gaps.push({ foodId, reason: 'unbekannt', from: amount, to });
+    else if (excluded(foodId)) gaps.push({ foodId, reason: 'filter', from: amount, to, blocked: blockedBy(food, filter) });
+    else gaps.push({ foodId, reason: 'hoechstmenge', from: amount, to });
   }
   return { mix, frozen, gaps };
 }

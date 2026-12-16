@@ -58,20 +58,47 @@ export function editDraft(shake: SavedShake, foods: readonly Food[]): Draft {
   return { ...emptyDraft(), mix, frozen, name: shake.name, edit: { original: shake, loaded: new Map(mix) }, gaps };
 }
 
-/** Nennt jede Zutat, die nicht oder nicht ganz im Mixer ist. */
+/**
+ * Entwurf aus einem Rezept (1 Portion) oder eigenen Shake. Das Original bleibt unberührt;
+ * was der Filter ausschließt oder die Höchstmenge kürzt, steht in `gaps`.
+ */
+export function loadDraft(
+  ingredients: readonly ShakeIngredient[],
+  foods: readonly Food[],
+  filter: readonly EuGroup[],
+): Draft {
+  const { mix, frozen, gaps } = loadIntoMixer(ingredients, foods, filter);
+  return { ...emptyDraft(), mix, frozen, gaps };
+}
+
+/** Nennt jede Zutat, die nicht oder nicht ganz im Mixer ist, mit Grund. */
 function gapNotice(draft: Draft, foods: readonly Food[]): HTMLElement[] {
   if (!draft.gaps?.length) return [];
-  const lines = draft.gaps.map(({ foodId, reason, from, to }) => {
+  const editing = draft.edit !== undefined;
+  const lines = draft.gaps.map(({ foodId, reason, from, to, blocked }) => {
     const food = foods.find((entry) => entry.id === foodId);
-    if (reason === 'unbekannt' || !food) return t('uebernahme.unbekannt.bleibt', foodId);
+    if (!food) return t(editing ? 'uebernahme.unbekannt.bleibt' : 'uebernahme.unbekannt', foodId);
     const amount = (value: number) => `${formatNumber(value)} ${food.mixer?.unit ?? 'g'}`;
-    return `${food.name.de}: ${t('uebernahme.hoechstmenge.bleibt', amount(from))} ${t('uebernahme.imMixer', amount(to))}`;
+    if (reason === 'filter') {
+      const why = [
+        ...(blocked?.contains.length
+          ? [t('filter.warnung.enthaelt', blocked.contains.map((entry) => t(`allergen.${entry}`)).join(', '))]
+          : []),
+        ...(blocked?.unknown.length ? [t('filter.warnung.unbekannt', groupNames(blocked.unknown))] : []),
+      ];
+      return `${food.name.de}: ${t('uebernahme.filter', why.join('; '))}`;
+    }
+    if (editing) {
+      return `${food.name.de}: ${t('uebernahme.hoechstmenge.bleibt', amount(from))} ${t('uebernahme.imMixer', amount(to))}`;
+    }
+    if (to === 0) return `${food.name.de}: ${t('uebernahme.hoechstmenge.ohne')}`;
+    return `${food.name.de}: ${t('uebernahme.hoechstmenge', amount(to))} ${t('uebernahme.statt', amount(from))}`;
   });
   return [
     el(
       'div',
-      { class: 'mix-limit uebernahme', role: 'status' },
-      el('strong', {}, t('uebernahme.titel.bearbeiten')),
+      { class: 'mix-limit uebernahme', role: editing ? 'status' : 'alert' },
+      el('strong', {}, t(editing ? 'uebernahme.titel.bearbeiten' : 'uebernahme.titel')),
       el('ul', {}, ...lines.map((line) => el('li', {}, line))),
     ),
   ];
@@ -849,12 +876,14 @@ export function shakeView(
   filter: readonly EuGroup[] = [],
   back: { href: string; label: TextKey } = { href: SHAKES_HREF, label: 'shakes.zurueck' },
   photo?: Node,
-  edit?: () => void,
+  actions?: { edit(): void; load(): void },
 ): Node[] {
   const trash = button('btn--danger-outline btn--block', 'shakes.loeschen', 'trash');
   trash.addEventListener('click', remove);
   const change = button('btn--secondary btn--block', 'bearbeiten.knopf');
-  change.addEventListener('click', () => edit?.());
+  change.addEventListener('click', () => actions?.edit());
+  const load = button('btn--secondary btn--block', 'laden.knopf', 'blender');
+  load.addEventListener('click', () => actions?.load());
   // Nur die Anzeige ist begrenzt, der gespeicherte Shake bleibt, wie er ist.
   const shown = mixIngredients(shake.ingredients, foods);
   const limited = shake.ingredients.some(
@@ -867,6 +896,7 @@ export function shakeView(
       ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
       ...shakeFacts(shake.ingredients, foods, filter, photo ? [photo] : []),
       change,
+      load,
       trash,
     ),
   ];
