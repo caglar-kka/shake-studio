@@ -91,6 +91,10 @@ for (const art of ['browser', 'text', 'normal'] as const) {
     await oeffne(page, '#/mixer');
     await mixe(page, 'Banane');
     await page.getByRole('button', { name: 'Weiter' }).click();
+    const vorschau = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Aus Galerie wählen' }).click();
+    await (await vorschau).setFiles(TESTFOTO);
+    await expect(page.getByRole('img', { name: 'Vorschau deines Fotos' })).toBeVisible();
     await pruefe(page, art, 'pruefen');
   });
 

@@ -107,6 +107,90 @@ export interface PhotoActions {
   remove(): Promise<boolean | null>;
 }
 
+/** Taste mit verstecktem Dateifeld: Kamera (`capture`) oder Galerie. */
+function picker(label: TextKey, capture: boolean, blocked: () => boolean, chosen: (file: File) => void): HTMLElement[] {
+  const input = el('input', {
+    type: 'file',
+    accept: 'image/*',
+    hidden: '',
+    // Ohne „capture“ bieten viele Android-Geräte keine Kamera an, mit ihm keine Galerie.
+    ...(capture ? { capture: 'environment' } : {}),
+  });
+  const button = el('button', { class: 'btn btn--secondary btn--block', type: 'button' }, icon('image'), t(label));
+  button.addEventListener('click', () => {
+    if (!blocked()) input.click();
+  });
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    // Leeren, damit dieselbe Datei erneut gewählt werden kann.
+    input.value = '';
+    if (file && !blocked()) chosen(file);
+  });
+  return [button, input];
+}
+
+/** Ein gewähltes, noch nicht gespeichertes Foto. */
+export interface PhotoChoice {
+  photo?: Photo;
+  /** Kennung der laufenden Vorbereitung; wer sie löscht, verwirft deren Ergebnis. */
+  pending?: object;
+}
+
+export function discardPhoto(choice: PhotoChoice): void {
+  delete choice.photo;
+  delete choice.pending;
+}
+
+/** Freiwilliges Foto vor dem ersten Speichern: wählen, ansehen, entfernen. Gespeichert wird hier nichts. */
+export function photoChoice(
+  choice: PhotoChoice,
+  /** true, solange ein Bild vorbereitet wird; dann darf nicht gespeichert werden. */
+  busy: (value: boolean) => void,
+  prepare: (file: Blob) => Promise<Prepared> = preparePhoto,
+): HTMLElement {
+  // Eine Vorbereitung aus einer früheren Ansicht zählt nicht mehr.
+  delete choice.pending;
+  const view = el('div', { class: 'stack' });
+  const message = el('p', { class: 'eigenfoto__meldung', role: 'status' });
+  const say = (key: TextKey | null) => (message.textContent = key ? t(key) : '');
+  const chosen = (file: File): void => {
+    const token = {};
+    choice.pending = token;
+    busy(true);
+    say('foto.vorbereiten');
+    void prepare(file)
+      .catch((): Prepared => ({ ok: false, reason: 'bild' }))
+      .then((result) => {
+        if (choice.pending !== token) return;
+        delete choice.pending;
+        busy(false);
+        if (!result.ok) return say(`foto.vorab.fehler.${result.reason}`);
+        choice.photo = result.photo;
+        say(null);
+        draw();
+      });
+  };
+  const draw = (): void => {
+    const remove = el('button', { class: 'btn btn--ghost btn--block', type: 'button' }, icon('trash'), t('foto.entfernen'));
+    remove.addEventListener('click', () => {
+      discardPhoto(choice);
+      busy(false);
+      say(null);
+      draw();
+    });
+    const running = () => choice.pending !== undefined;
+    view.replaceChildren(
+      ...(choice.photo ? [photoImage(choice.photo, 'eigenfoto__bild', t('foto.vorschau'))] : []),
+      el('p', { class: 'eigenfoto__hinweis' }, t('foto.hinweis')),
+      ...picker('foto.aufnehmen', true, running, chosen),
+      ...picker('foto.galerie', false, running, chosen),
+      ...(choice.photo ? [remove] : []),
+    );
+  };
+  draw();
+  return el('section', { class: 'card stack eigenfoto' }, el('h2', {}, t('foto.titel.freiwillig')), view, message);
+}
+
 /** Abschnitt „Foto“ der Shake-Ansicht. `failed`: Der Fotospeicher ließ sich nicht lesen. */
 export function photoSection(name: string, initial: Photo | null, failed: boolean, actions: PhotoActions): HTMLElement {
   let photo = initial;
@@ -115,37 +199,19 @@ export function photoSection(name: string, initial: Photo | null, failed: boolea
   const message = el('p', { class: 'eigenfoto__meldung', role: 'status' });
   const say = (key: TextKey | null) => (message.textContent = key ? t(key) : '');
 
-  const picker = (label: TextKey, style: string, capture: boolean) => {
-    const input = el('input', {
-      type: 'file',
-      accept: 'image/*',
-      hidden: '',
-      // Ohne „capture“ bieten viele Android-Geräte keine Kamera an, mit ihm keine Galerie.
-      ...(capture ? { capture: 'environment' } : {}),
-    });
-    const button = el('button', { class: `btn ${style} btn--block`, type: 'button' }, icon('image'), t(label));
-    button.addEventListener('click', () => {
-      if (!busy) input.click();
-    });
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      // Leeren, damit dieselbe Datei erneut gewählt werden kann.
-      input.value = '';
-      if (!file || busy) return;
-      busy = true;
-      say('foto.laeuft');
-      void actions
-        .save(file)
-        .then((result) => {
-          if (!result.ok) return say(result.message);
-          photo = result.photo;
-          draw();
-          say('foto.gespeichert');
-        })
-        .catch(() => say('foto.fehler.speicher'))
-        .finally(() => (busy = false));
-    });
-    return [button, input];
+  const save = (file: File): void => {
+    busy = true;
+    say('foto.laeuft');
+    void actions
+      .save(file)
+      .then((result) => {
+        if (!result.ok) return say(result.message);
+        photo = result.photo;
+        draw();
+        say('foto.gespeichert');
+      })
+      .catch(() => say('foto.fehler.speicher'))
+      .finally(() => (busy = false));
   };
 
   const draw = (): void => {
@@ -174,8 +240,8 @@ export function photoSection(name: string, initial: Photo | null, failed: boolea
     view.replaceChildren(
       ...shown,
       el('p', { class: 'eigenfoto__hinweis' }, t(photo ? 'foto.hinweis.ersetzen' : 'foto.hinweis')),
-      ...picker('foto.aufnehmen', 'btn--secondary', true),
-      ...picker('foto.galerie', 'btn--secondary', false),
+      ...picker('foto.aufnehmen', true, () => busy, save),
+      ...picker('foto.galerie', false, () => busy, save),
       ...(photo ? [remove] : []),
     );
   };

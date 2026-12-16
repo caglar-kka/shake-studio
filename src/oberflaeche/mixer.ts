@@ -23,7 +23,7 @@ import type { SavedShake, ShakeIngredient } from '../kern/shakes';
 import { searchFoods } from '../kern/zutatensuche';
 import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
-import { photoImage } from './foto';
+import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto';
 import { heart } from './herz';
 import { mixerGraphic } from './mixer-grafik';
 import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
@@ -32,7 +32,7 @@ import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 import { picture } from './zutatenbild';
 
 /** Der gerade gemixte Shake; lebt nur, solange die App offen ist. */
-export interface Draft {
+export interface Draft extends PhotoChoice {
   mix: Mix;
   /** Zutaten mit eingeschaltetem „tiefgekühlt“. */
   frozen: Set<string>;
@@ -503,6 +503,7 @@ export function mixerView(
     draft.mix = new Map();
     draft.frozen.clear();
     draft.name = '';
+    discardPhoto(draft);
     update();
   });
   next.addEventListener('click', () => {
@@ -643,19 +644,31 @@ export function summaryView(
         frozenSwitch(draft, food, refresh).label,
       ),
     );
+  const submit = el('button', { class: 'btn btn--primary btn--block', type: 'submit' }, t('name.speichern'));
+  // aria-disabled statt disabled: der Tastaturfokus bleibt auf der Taste.
+  const photo = photoChoice(draft, (value) => submit.setAttribute('aria-disabled', String(value)));
+  const cancel = button('btn--ghost btn--block', 'abbrechen');
+  cancel.addEventListener('click', () => {
+    discardPhoto(draft);
+    draft.name = '';
+    location.hash = MIXER_HREF;
+  });
   const form = el(
     'form',
     { class: 'stack' },
     el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'shake-name' }, t('mixer.name')), input),
+    photo,
     ...(switches.length > 0 ? [el('ul', { class: 'mix-list' }, ...switches)] : []),
     facts,
-    el('button', { class: 'btn btn--primary btn--block', type: 'submit' }, t('name.speichern')),
+    submit,
     el('a', { class: 'btn btn--ghost btn--block', href: MIXER_HREF }, t('mixer.aendern')),
+    cancel,
   );
   let busy = false;
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (busy) return; // Doppeltes Tippen speichert nicht doppelt.
+    // Doppeltes Tippen speichert nicht doppelt; ein Foto in Arbeit ginge sonst verloren.
+    if (busy || draft.pending) return;
     busy = true;
     void save().finally(() => (busy = false));
   });
@@ -674,11 +687,17 @@ function shakeWarning(shake: SavedShake, foods: readonly Food[], filter: readonl
 }
 
 /** Dritter Schritt: Bestätigung nach dem Speichern. */
-export function savedView(shake: SavedShake, foods: readonly Food[], filter: readonly EuGroup[] = []): Node[] {
+export function savedView(
+  shake: SavedShake,
+  foods: readonly Food[],
+  filter: readonly EuGroup[] = [],
+  problem?: TextKey,
+): Node[] {
   return [
     head(shake.name),
     body(
       el('h2', {}, t('mixer.gespeichert')),
+      ...(problem ? [el('p', { class: 'mix-limit', role: 'alert' }, t(problem))] : []),
       el(
         'a',
         { class: 'card shake-card', href: shakeHref(shake.id) },

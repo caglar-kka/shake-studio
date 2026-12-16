@@ -153,6 +153,8 @@ let openedRecipe: string | null = null;
 let fromFavorites = false;
 let draft = emptyDraft();
 let lastSaved: SavedShake | null = null;
+/** Das Foto zum zuletzt gespeicherten Shake ließ sich nicht speichern. */
+let lastPhotoFailed = false;
 /** Verwirft verspätete Antworten aus dem Speicher, wenn inzwischen neu gezeichnet wurde. */
 let renderCount = 0;
 
@@ -230,8 +232,11 @@ async function saveShake(): Promise<void> {
     announce(messages[result.reason]);
     return;
   }
+  const { photo } = draft;
   lastSaved = result.shake;
   draft = emptyDraft();
+  // Erst der Shake, dann das Foto: Scheitert das Foto, bleibt der Shake.
+  lastPhotoFailed = photo ? !(await userStore.savePhoto(result.shake.id, photo)).ok : false;
   history.replaceState(null, '', MIXER_SAVED_HREF);
   render();
 }
@@ -336,9 +341,11 @@ function renderMixer(initial: boolean): void {
     return;
   }
   if (location.hash === MIXER_SAVED_HREF && lastSaved) {
-    main.replaceChildren(...savedView(lastSaved, foods, filter));
+    const problem = lastPhotoFailed ? 'shakes.gespeichert.ohnefoto' : undefined;
+    main.replaceChildren(...savedView(lastSaved, foods, filter, problem));
     setTitle(t('mixer.gespeichert'));
   } else if (location.hash === MIXER_DONE_HREF && draft.mix.size > 0) {
+    releasePhotoUrls();
     main.replaceChildren(...summaryView(draft, foods, saveShake, filter));
     setTitle(t('mixer.pruefen'));
   } else {
