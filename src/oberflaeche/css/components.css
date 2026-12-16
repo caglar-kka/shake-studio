@@ -263,20 +263,17 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .ingredient-row--flagged { background: var(--color-warning-bg); }
 .nutrition { display: grid; gap: var(--space-3); align-items: center; grid-template-columns: auto minmax(0, 1fr); }
 .nutrition > .nutrient-list:only-child { grid-column: 1 / -1; }
-.nutrient-ring {
-  --ring-protein: 0%; --ring-fat: 0%; --gap: 1.4%;
-  position: relative; width: var(--ring-size); aspect-ratio: 1; border-radius: 50%;
-  background: conic-gradient(
-    var(--color-ring-protein) 0 calc(var(--ring-protein) - var(--gap)),
-    var(--color-chart-separator) calc(var(--ring-protein) - var(--gap)) var(--ring-protein),
-    var(--color-ring-fat) var(--ring-protein) calc(var(--ring-protein) + var(--ring-fat) - var(--gap)),
-    var(--color-chart-separator) calc(var(--ring-protein) + var(--ring-fat) - var(--gap)) calc(var(--ring-protein) + var(--ring-fat)),
-    var(--color-ring-carbs) calc(var(--ring-protein) + var(--ring-fat)) calc(100% - var(--gap)),
-    var(--color-chart-separator) calc(100% - var(--gap)) 100%);
-  box-shadow: 0 0 0 var(--border-width-control) var(--color-chart-separator);
-  display: grid; place-items: center; justify-self: center;
-}
-.nutrient-ring::before { content: ""; position: absolute; inset: var(--ring-thickness); border-radius: 50%; background: var(--color-bg); box-shadow: 0 0 0 var(--border-width-control) var(--color-chart-separator); }
+.nutrient-ring { position: relative; width: var(--ring-size); aspect-ratio: 1; display: grid; place-items: center; justify-self: center; }
+.nutrient-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nutrient-ring__base, .nutrient-ring__segment { fill: none; }
+/* 12,8 = Ringbreite im viewBox-Raster (ring.ts); der Grund steht beidseits als Rand über. */
+.nutrient-ring__base { stroke: var(--color-chart-separator); stroke-width: calc(12.8px + 2 * var(--border-width-control)); }
+.nutrient-ring__segment { stroke-width: 12.8px; }
+.ring-segment--protein { stroke: var(--color-ring-protein); }
+.ring-segment--fat { stroke: var(--color-ring-fat); }
+.ring-segment--carbs { stroke: var(--color-ring-carbs); }
+.nutrient-ring__key circle { fill: var(--dot); stroke: var(--color-chart-separator); stroke-width: var(--border-width-control); }
+.nutrient-ring__key text { fill: var(--color-text); font-family: var(--font-ui); font-size: var(--font-size-key); font-weight: var(--font-weight-bold); }
 .nutrient-ring__center { position: relative; text-align: center; line-height: 1.1; }
 .nutrient-ring__value { display: block; font-family: var(--font-heading); font-size: var(--font-size-number); font-weight: var(--font-weight-bold); }
 .nutrient-ring__unit { display: block; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
@@ -288,10 +285,6 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .ring-key--protein { --dot: var(--color-ring-protein); }
 .ring-key--fat { --dot: var(--color-ring-fat); }
 .ring-key--carbs { --dot: var(--color-ring-carbs); }
-.nutrient-ring > .ring-key {
-  position: absolute; z-index: 1; top: 50%; left: 50%; margin: calc(var(--ring-key-size) / -2);
-  transform: rotate(var(--a)) translateY(calc((var(--ring-thickness) - var(--ring-size)) / 2)) rotate(calc(var(--a) * -1));
-}
 .nutrient-list { display: flex; flex-direction: column; }
 .nutrient-row__share { flex-basis: 100%; padding-left: calc(var(--ring-key-size) + var(--space-2)); margin-top: calc(var(--space-1) * -1); color: var(--color-text-secondary); font-size: var(--font-size-nav); white-space: nowrap; }
 .details { color: var(--color-text-secondary); font-size: var(--font-size-caption); }

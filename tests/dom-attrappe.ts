@@ -60,6 +60,9 @@ export class Element {
 }
 
 export const fakeDocument = {
+  createElementNS(_namespace: string, tag: string): unknown {
+    return new Element(tag);
+  },
   createElement(tag: string): unknown {
     if (tag === 'template') return { content: { firstElementChild: new Element('svg') } };
     return new Element(tag);

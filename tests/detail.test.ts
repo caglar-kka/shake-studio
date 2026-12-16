@@ -47,6 +47,26 @@ describe('Rezeptseite', () => {
     }
   });
 
+  it('zeichnet den Ring als SVG mit Farbklassen und Kennbuchstaben, nur für Screenreader benannt', () => {
+    const page = detail(validCollection().recipes[0]!, validFoods()) as unknown as Element;
+    const ring = byClass(page, 'nutrient-ring')[0]!;
+    expect(ring.attributes.role).toBe('img');
+    expect(ring.attributes['aria-label']).toMatch(/Eiweiß .*Fett .*Kohlenhydrate /);
+    const [drawing] = ring.all('svg');
+    expect(drawing!.attributes['aria-hidden']).toBe('true');
+    expect(byClass(ring, 'nutrient-ring__base')).toHaveLength(1);
+    const segments = byClass(ring, 'nutrient-ring__segment');
+    expect(segments.map((node) => node.attributes.class!.split(' ')[1])).toEqual([
+      'ring-segment--protein',
+      'ring-segment--fat',
+      'ring-segment--carbs',
+    ]);
+    // Die Segmente füllen den Kreis; zwischen ihnen bleibt die Trennlinie frei.
+    const lengths = segments.map((node) => Number(node.attributes['stroke-dasharray']!.split(' ')[0]));
+    expect(lengths.reduce((sum, length) => sum + length + 1.4, 0)).toBeCloseTo(100, 1);
+    expect(ring.all('text').map((node) => node.textContent)).toEqual(['E', 'F', 'K']);
+  });
+
   it('kennzeichnet die unvollständige Summe und nennt die Annahmen', () => {
     const recipe = validCollection().recipes.find((entry) => entry.id === 'schoko-erdnuss-shake')!;
     const text = (detail(recipe, validFoods()) as unknown as Element).textContent;
