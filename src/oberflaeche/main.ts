@@ -427,6 +427,22 @@ function restorePosition(initial: boolean): void {
   else if (!initial) focusHeading();
 }
 
+/** Die Adresse vor dem letzten Wechsel. */
+let cameFrom = '';
+
+/**
+ * Unter der Prüfseite liegt im Verlauf immer der Mixer, auch wenn sie anders erreicht wurde
+ * („Bearbeiten“, Start der App). So führt jedes Zurück dorthin und keines wieder hierher.
+ */
+function keepMixerBelow(): void {
+  if (history.state?.mixerBelow) return;
+  if (cameFrom !== MIXER_HREF) {
+    history.replaceState(null, '', MIXER_HREF);
+    history.pushState(null, '', MIXER_DONE_HREF);
+  }
+  history.replaceState({ mixerBelow: true }, '');
+}
+
 function renderMixer(initial: boolean): void {
   if (!data) return;
   const foods = mixerFoods(data.foods);
@@ -442,7 +458,9 @@ function renderMixer(initial: boolean): void {
     setTitle(t('mixer.gespeichert'));
   } else if (location.hash === MIXER_DONE_HREF && (draft.mix.size > 0 || (draft.edit && draftIngredients(draft, foods).length > 0))) {
     releasePhotoUrls();
-    main.replaceChildren(...summaryView(draft, foods, saveShake, filter, { copy: saveCopy, cancel: cancelEdit }, keepDraft));
+    keepMixerBelow();
+    const edit = { copy: saveCopy, cancel: cancelEdit };
+    main.replaceChildren(...summaryView(draft, foods, saveShake, filter, edit, keepDraft, () => history.back()));
     setTitle(t(draft.edit ? 'bearbeiten.titel' : 'mixer.pruefen'));
   } else {
     if (location.hash !== MIXER_HREF) history.replaceState(null, '', MIXER_HREF);
@@ -639,6 +657,7 @@ async function start(initial: boolean): Promise<void> {
 history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', (event) => {
   const old = new URL(event.oldURL).hash;
+  cameFrom = old;
   if (recipeIdFromHash(old) === null && !isLegalHash(old)) scroll[pageFromHash(old)] = window.scrollY;
   render();
 });

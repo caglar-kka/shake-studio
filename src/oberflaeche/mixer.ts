@@ -130,11 +130,17 @@ const proteinText = (stored: ReturnType<typeof nutritionOf>): string =>
   `${t('naehrwert.protein')} ${gramText('protein', stored.protein) ?? t('naehrwert.fehlt')}`;
 
 /** Violettes Kopfband, mit Zurück-Pfeil auf den Unterseiten. */
-function head(title: string, back?: { href: string; label: TextKey }, ...extra: Node[]): HTMLElement {
+function head(
+  title: string,
+  back?: { href: string; label: TextKey; click?: (event: Event) => void },
+  ...extra: Node[]
+): HTMLElement {
+  const arrow = back && el('a', { class: 'icon-btn', href: back.href, 'aria-label': t(back.label) }, icon('arrow-left'));
+  if (back?.click) arrow?.addEventListener('click', back.click);
   return el(
     'div',
     { class: 'mixer-kopf' },
-    ...(back ? [el('a', { class: 'icon-btn', href: back.href, 'aria-label': t(back.label) }, icon('arrow-left'))] : []),
+    ...(arrow ? [arrow] : []),
     el('div', { class: 'mixer-kopf__text' }, el('h1', { tabindex: '-1' }, title), el('p', {}, t('mixer.ungeprueft'))),
     ...extra,
   );
@@ -706,8 +712,24 @@ export function summaryView(
   edit?: EditActions,
   /** Name oder „tiefgekühlt“ wurde geändert. */
   onChange?: () => void,
+  /** Zurück in den Mixer über den Verlauf; ohne Angabe folgen die Links ihrer Adresse. */
+  onBack?: () => void,
 ): Node[] {
   const original = draft.edit?.original;
+  let left = false;
+  const goBack = (): void => {
+    if (left) return;
+    left = true;
+    if (onBack) onBack();
+    else location.hash = MIXER_HREF;
+  };
+  const follow = (event: Event): void => {
+    if (!onBack) return;
+    event.preventDefault();
+    goBack();
+  };
+  const change = el('a', { class: 'btn btn--ghost btn--block', href: MIXER_HREF }, t('mixer.aendern'));
+  change.addEventListener('click', follow);
   const input = el('input', {
     class: 'field__input',
     id: 'shake-name',
@@ -754,7 +776,7 @@ export function summaryView(
     discardPhoto(draft);
     draft.name = '';
     onChange?.();
-    location.hash = MIXER_HREF;
+    goBack();
   });
   const form = el(
     'form',
@@ -766,7 +788,7 @@ export function summaryView(
     facts,
     submit,
     ...(original ? [copy] : []),
-    el('a', { class: 'btn btn--ghost btn--block', href: MIXER_HREF }, t('mixer.aendern')),
+    change,
     cancel,
   );
   let busy = false;
@@ -782,7 +804,7 @@ export function summaryView(
   });
   copy.addEventListener('click', () => once(async () => edit?.copy()));
   const title = t(original ? 'bearbeiten.titel' : 'mixer.pruefen');
-  return [head(title, { href: MIXER_HREF, label: 'mixer.zurueck' }), body(form)];
+  return [head(title, { href: MIXER_HREF, label: 'mixer.zurueck', click: follow }), body(form)];
 }
 
 const shakeKcal = (shake: SavedShake, foods: readonly Food[]) =>
