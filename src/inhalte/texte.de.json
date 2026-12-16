@@ -325,6 +325,8 @@
   "allergenblatt.aufheben": "Filter aufheben",
   "filter.aktiv": "Ausgeblendet: {n}",
   "filter.markiert": "gefiltert",
+  "filter.drin.eine": "Sie ist noch drin und lässt sich unter „Mengen“ entfernen.",
+  "filter.drin.mehrere": "Sie sind noch drin und lassen sich unter „Mengen“ entfernen.",
   "filter.kategorie.leer": "Durch den Allergenfilter ist hier alles ausgeblendet.",
   "mixer.gruppe.fluessig": "Flüssige Grundlagen",
   "mixer.gruppe.joghurt": "Joghurt, Quark und Alternativen",

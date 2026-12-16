@@ -372,7 +372,8 @@ export function mixerView(
   });
   /** Beim Bearbeiten bleiben Zutaten erhalten, die diese Version nicht kennt. */
   const unknownKept = draft.edit?.original.ingredients.some(({ foodId }) => !foods.some((food) => food.id === foodId)) ?? false;
-  const mixWarning = () => filterWarning(ingredientsNow().map(({ food }) => food), filter, unknownKept, true);
+  const mixWarning = () =>
+    stillInside(filterWarning(ingredientsNow().map(({ food }) => food), filter, unknownKept, true), draft.mix, foods, filter);
   const sheetWarning = el('div', {});
   refreshers.push(() => sheetWarning.replaceChildren(...mixWarning()));
   const amountSheet = sheet(
@@ -606,6 +607,13 @@ export function mixerView(
   return { content: [page], bar };
 }
 
+/** Ergänzt die Warnung, wenn eine gefilterte Zutat schon in der Mischung ist. Entfernt wird nichts. */
+function stillInside(warnings: HTMLElement[], mix: Mix, foods: readonly Food[], filter: readonly EuGroup[]): HTMLElement[] {
+  const count = foods.filter((food) => mix.has(food.id) && isBlocked(food, filter)).length;
+  if (count > 0) warnings[0]?.append(el('p', {}, t(count === 1 ? 'filter.drin.eine' : 'filter.drin.mehrere')));
+  return warnings;
+}
+
 /** Zutaten und Summen eines Shakes, für Liste und Detailansicht gleich berechnet. */
 function shakeSums(stored: readonly ShakeIngredient[], foods: readonly Food[]) {
   const ingredients = mixIngredients(stored, foods);
@@ -622,6 +630,8 @@ function shakeFacts(
   filter: readonly EuGroup[],
   /** Steht nach den Warnungen, vor den Zutaten. */
   photo: readonly Node[] = [],
+  /** Nur bei der noch offenen Mischung: Was darin ist, lässt sich entfernen. */
+  mix: Mix = new Map(),
 ): Node[] {
   const { ingredients, unknown, sums } = shakeSums(stored, foods);
   const assumed = assumptions(ingredients);
@@ -634,7 +644,7 @@ function shakeFacts(
 
   return [
     // Ungekürzt: Auch eine über der Höchstmenge liegende Zutat zählt bei den Allergenen.
-    ...filterWarning(allergy.foods, filter, allergy.incomplete, true),
+    ...stillInside(filterWarning(allergy.foods, filter, allergy.incomplete, true), mix, foods, filter),
     ...(unknown.length > 0 ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.unbekannt'))] : []),
     ...photo,
     el(
@@ -700,7 +710,7 @@ export function summaryView(
   input.value = draft.name;
   input.addEventListener('input', () => (draft.name = input.value));
   const facts = el('div', { class: 'stack' });
-  const refresh = () => facts.replaceChildren(...shakeFacts(draftIngredients(draft, foods), foods, filter));
+  const refresh = () => facts.replaceChildren(...shakeFacts(draftIngredients(draft, foods), foods, filter, [], draft.mix));
   refresh();
   // Schalter auch hier: Wer das Mengen-Blatt nicht geöffnet hat, sieht ihn vor dem Speichern.
   const switches = mixIngredients(toStored(draft.mix), foods)

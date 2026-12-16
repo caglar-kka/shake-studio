@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EU_GROUPS, type Food } from '../src/kern/lebensmittel';
 import type { SavedShake } from '../src/kern/shakes';
 import { searchFoods } from '../src/kern/zutatensuche';
-import { emptyDraft, loadDraft, mixerView, savedView, summaryView } from '../src/oberflaeche/mixer';
+import { emptyDraft, loadDraft, mixerView, savedView, shakeView, summaryView } from '../src/oberflaeche/mixer';
 import { validFoods } from './daten';
 import { Element, fakeDocument } from './dom-attrappe';
 import { nurSpuren, unbekannt } from './zutaten';
@@ -58,6 +58,33 @@ describe('Mixer: nur mögliche Spuren', () => {
   it('zeigt sie beim Prüfen auch ohne Filter in der Allergenliste', () => {
     const entwurf = { ...emptyDraft(), mix: new Map([[spur.id, 50]]) };
     expect(wrap(summaryView(entwurf, [spur], async () => {})).textContent).toContain('Erdnüsse');
+  });
+});
+
+describe('Mixer: gefilterte Zutat liegt schon im Shake', () => {
+  const eine = mitMixer(unbekannt('senf'));
+  const andere = mitMixer(nurSpuren('erdnuesse'));
+  const satz = 'Sie ist noch drin und lässt sich unter „Mengen“ entfernen.';
+
+  it('sagt es in Mixer, Mengen-Blatt und Prüfansicht und entfernt nichts', () => {
+    const entwurf = { ...emptyDraft(), mix: new Map([[eine.id, 50]]) };
+    const view = mixerView(entwurf, [eine], { filter: ['senf'] });
+    const texte = warnungen(wrap(view.content));
+    expect(texte).toHaveLength(2);
+    for (const text of texte) expect(text).toContain(satz);
+    expect(warnungen(wrap(summaryView(entwurf, [eine], async () => {}, ['senf'])))[0]).toContain(satz);
+    expect([...entwurf.mix]).toEqual([[eine.id, 50]]);
+  });
+
+  it('spricht bei mehreren in der Mehrzahl', () => {
+    const entwurf = { ...emptyDraft(), mix: new Map([[eine.id, 50], [andere.id, 50]]) };
+    const view = mixerView(entwurf, [eine, andere], { filter: ['senf', 'erdnuesse'] });
+    expect(warnungen(wrap(view.content))[0]).toContain('Sie sind noch drin');
+  });
+
+  it('sagt es nicht beim gespeicherten Shake', () => {
+    const shake: SavedShake = { id: 'user:a', name: 'A', created: '2026-12-16T10:00:00.000Z', ingredients: [{ foodId: eine.id, amount: 50 }] };
+    expect(wrap(shakeView(shake, [eine], () => {}, ['senf'])).textContent).not.toContain('noch drin');
   });
 });
 
