@@ -19,7 +19,7 @@ import {
 import { NAME_MAX } from '../kern/name';
 import type { ScaledIngredient } from '../kern/portion';
 import type { SavedShake, ShakeIngredient } from '../kern/shakes';
-import { matchesSearch } from '../kern/suche';
+import { searchFoods } from '../kern/zutatensuche';
 import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { mixerGraphic } from './mixer-grafik';
@@ -217,26 +217,21 @@ export function mixerView(
     autocomplete: 'off',
     enterkeyhint: 'search',
   });
-  const hits = shown.map((food) => ({ food, element: row(food) }));
+  const rows = new Map(shown.map((food) => [food.id, row(food)]));
   const nothing = el('p', { class: 'mixer-treffer__leer', role: 'status' });
+  const hiddenNote = el('p', { class: 'mixer-treffer__leer', role: 'status' });
   const hitNote = linseedNote();
-  const results = el(
-    'div',
-    { class: 'mixer-treffer' },
-    nothing,
-    el('ul', { class: 'mix-list' }, ...hits.map(({ element }) => element)),
-    hitNote,
-  );
+  const hitList = el('ul', { class: 'mix-list' });
+  const results = el('div', { class: 'mixer-treffer' }, nothing, hitList, hiddenNote, hitNote);
   const search = (): void => {
     const query = (input.value ?? '').trim();
-    const found = hits.filter(({ food, element }) => {
-      element.hidden = !matchesSearch(food.name.de, query);
-      return !element.hidden;
-    });
+    const { hits, hidden } = searchFoods(foods, query, filter);
+    hitList.replaceChildren(...hits.flatMap((food) => rows.get(food.id) ?? []));
     list.hidden = query !== '';
     results.hidden = query === '';
-    hitNote.hidden = !found.some(({ food }) => food.tags.includes('leinsamen_roh'));
-    nothing.textContent = query !== '' && found.length === 0 ? t('mixer.suche.leer') : '';
+    hitNote.hidden = !hits.some((food) => food.tags.includes('leinsamen_roh'));
+    nothing.textContent = query !== '' && hits.length === 0 ? t('mixer.suche.leer') : '';
+    hiddenNote.textContent = query !== '' && hidden > 0 ? t('mixer.suche.ausgeblendet', hidden) : '';
   };
   input.addEventListener('input', search);
   // „Suchen“ auf der Tastatur schließt sie; gefiltert ist schon beim Tippen.
