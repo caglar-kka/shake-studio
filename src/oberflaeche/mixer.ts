@@ -227,12 +227,18 @@ export function mixerView(draft: Draft, foods: readonly Food[]): { content: Node
   return { content: [page], bar };
 }
 
-/** Zutaten, Nährwerte mit Annahmen, Allergene und Hinweise. */
-function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[]): Node[] {
+/** Zutaten und Summen eines Shakes, für Liste und Detailansicht gleich berechnet. */
+function shakeSums(stored: readonly ShakeIngredient[], foods: readonly Food[]) {
   const ingredients = mixIngredients(stored, foods);
   const unknown = stored.filter(({ foodId }) => !foods.some((food) => food.id === foodId));
   // Unbekannte Zutaten machen die Summen unvollständig („mind.“), statt still zu fehlen.
   const sums = nutritionOf([...ingredients, ...unknown.map((entry) => ({ ...entry, unit: 'g' as const }))]);
+  return { ingredients, unknown, sums };
+}
+
+/** Zutaten, Nährwerte mit Annahmen, Allergene und Hinweise. */
+function shakeFacts(stored: readonly ShakeIngredient[], foods: readonly Food[]): Node[] {
+  const { ingredients, unknown, sums } = shakeSums(stored, foods);
   const assumed = assumptions(ingredients);
   const hints = safetyHints(ingredients).map((hint) => hintBox(hint, 1));
 
@@ -306,7 +312,7 @@ export function summaryView(draft: Draft, foods: readonly Food[], save: () => Pr
 }
 
 const shakeKcal = (shake: SavedShake, foods: readonly Food[]) =>
-  kcalText(nutritionOf(mixIngredients(shake.ingredients, foods)).kcal);
+  kcalText(shakeSums(shake.ingredients, foods).sums.kcal);
 
 /** Dritter Schritt: Bestätigung nach dem Speichern. */
 export function savedView(shake: SavedShake, foods: readonly Food[]): Node[] {
@@ -356,7 +362,20 @@ export function shakesView(shakes: readonly SavedShake[], foods: readonly Food[]
 export function shakeView(shake: SavedShake, foods: readonly Food[], remove: () => void): Node[] {
   const trash = button('btn--danger-outline btn--block', 'shakes.loeschen', 'trash');
   trash.addEventListener('click', remove);
-  return [head(shake.name, { href: SHAKES_HREF, label: 'shakes.zurueck' }), body(...shakeFacts(shake.ingredients, foods), trash)];
+  // Nur die Anzeige ist begrenzt, der gespeicherte Shake bleibt, wie er ist.
+  const shown = mixIngredients(shake.ingredients, foods);
+  const limited = shake.ingredients.some(
+    ({ foodId, amount }) =>
+      foods.some((food) => food.id === foodId) && (shown.find((entry) => entry.foodId === foodId)?.amount ?? 0) < amount,
+  );
+  return [
+    head(shake.name, { href: SHAKES_HREF, label: 'shakes.zurueck' }),
+    body(
+      ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
+      ...shakeFacts(shake.ingredients, foods),
+      trash,
+    ),
+  ];
 }
 
 export function shakesProblem(key: TextKey): Node[] {

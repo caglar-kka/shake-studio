@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import css from '../src/oberflaeche/css/mixer.css?raw';
-import { emptyDraft, mixerFoods, mixerView, shakeView, summaryView } from '../src/oberflaeche/mixer';
+import { emptyDraft, mixerFoods, mixerView, savedView, shakesView, shakeView, summaryView } from '../src/oberflaeche/mixer';
 import { validCollection, validFoods } from './daten';
 import { Element, fakeDocument } from './dom-attrappe';
 
@@ -128,6 +128,34 @@ describe('Prüfen und gespeicherte Shakes', () => {
     const text = wrap(shakeView(shake, foods(), () => undefined)).textContent;
     expect(text).toContain('kennt diese App-Version nicht');
     expect(text).toContain('mind.');
+  });
+
+  const saved = (...ingredients: { foodId: string; amount: number }[]) => ({
+    id: 'user:b',
+    name: 'Alt',
+    created: '2026-12-16T10:00:00.000Z',
+    ingredients,
+  });
+
+  it('kennzeichnet in der Liste und nach dem Speichern die Summe mit unbekannter Zutat mit „mind.“', () => {
+    const known = { foodId: 'vollmilch-3-5', amount: 250 };
+    const incomplete = saved(known, { foodId: 'unbekannt-neu', amount: 10 });
+    for (const view of [(shake: typeof incomplete) => shakesView([shake], foods()), (shake: typeof incomplete) => savedView(shake, foods())]) {
+      expect(wrap(view(incomplete)).textContent).toMatch(/mind\. \d+ kcal/);
+      expect(wrap(view(saved(known))).textContent).toMatch(/ca\. \d+ kcal/);
+    }
+  });
+
+  it('meldet in der Detailansicht begrenzte Mengen, ohne die gespeicherten Daten zu ändern', () => {
+    const hint = 'Einige Mengen wurden auf die Höchstmenge begrenzt.';
+    const detail = (shake: ReturnType<typeof saved>) => wrap(shakeView(shake, foods(), () => undefined)).textContent;
+    for (const foodId of ['vollmilch-3-5', 'leinsamen-geschrotet']) {
+      const shake = saved({ foodId, amount: 9000 });
+      expect(detail(shake)).toContain(hint);
+      expect(shake.ingredients).toEqual([{ foodId, amount: 9000 }]);
+    }
+    expect(detail(saved({ foodId: 'leinsamen-geschrotet', amount: 20 }))).not.toContain(hint);
+    expect(detail(saved({ foodId: 'vollmilch-3-5', amount: 250 }, { foodId: 'unbekannt-neu', amount: 10 }))).not.toContain(hint);
   });
 });
 

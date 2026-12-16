@@ -280,5 +280,6 @@
   "shakes.voll": "Nicht gespeichert: Es sind schon 100 Shakes gespeichert. Lösche zuerst einen.",
   "shakes.fehlt": "Diesen Shake gibt es nicht oder nicht mehr.",
   "shakes.unbekannt": "Eine Zutat dieses Shakes kennt diese App-Version nicht. Werte, Hinweise und Allergene sind unvollständig.",
+  "shakes.begrenzt": "Einige Mengen wurden auf die Höchstmenge begrenzt.",
   "shakes.defekt": "Gespeicherte Shakes nicht lesbar. Es wurde nichts überschrieben. Zurücksetzen kannst du unter Info → Meine Daten löschen."
 }
