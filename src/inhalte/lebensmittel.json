@@ -147,7 +147,7 @@
       "tags": [],
       "allergens": {
         "contains": [],
-        "unknown": [],
+        "unknown": ["sulfite"],
         "mayContain": [],
         "mayContainStatus": "unbekannt",
         "unknownNote": { "de": "Datteln: Getrocknete Datteln dürfen geschwefelt sein (Sulfite). Prüfe die Packung." }

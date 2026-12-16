@@ -32,9 +32,13 @@ describe('Allergenbelege', () => {
     }
   });
 
-  it('lässt bei den vorhandenen 21 nur beim Vanilleeis etwas unbekannt und nennt die Grundlage', () => {
+  it('lässt bei den vorhandenen 21 nur beim Vanilleeis und bei Datteln etwas unbekannt und nennt die Grundlage', () => {
     const vorhandene = validFoods().slice(0, 21);
-    expect(vorhandene.filter((food) => food.allergens.unknown.length > 0).map((food) => food.id)).toEqual(['vanilleeis']);
+    expect(vorhandene.filter((food) => food.allergens.unknown.length > 0).map((food) => food.id)).toEqual([
+      'vanilleeis',
+      'datteln',
+    ]);
+    expect(vorhandene.find((food) => food.id === 'datteln')!.allergens.unknown).toEqual(['sulfite']);
     expect(vorhandene.find((food) => food.id === 'vanilleeis')!.allergens.unknown).toEqual(
       EU_GROUPS.filter((group) => group !== 'milch'),
     );

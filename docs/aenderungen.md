@@ -1,3 +1,10 @@
+# Noch ohne Versionsnummer: Sulfite bei Datteln
+
+Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht. Kein Ersatz für eine fachliche Prüfung.
+
+- Datteln: Allergen Sulfite steht jetzt auf „unbekannt“ (getrocknete Früchte können geschwefelt sein), siehe `docs/allergene.md`.
+- Folge: Der Filter „Schwefeldioxid und Sulfite“ blendet Datteln im Mixer aus und warnt bei gespeicherten Shakes mit Datteln.
+
 # Änderungen in Version 0.7.0: Shake-Mixer für kleine Handys
 
 Stand: 16.12.2026. Nur lokal committet, nicht gepusht, nichts veröffentlicht.

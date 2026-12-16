@@ -28,7 +28,7 @@ Die beiden Verordnungen wurden beim Amt für Veröffentlichungen der EU abgerufe
 | Schlagsahne | Milch | Nr. 7 | Zusätze, Spuren |
 | Vanilleeis | Milch (**Annahme**, Rezept) | nicht allgemein belegbar | Ei und alles Weitere: Packung |
 | Banane, Mango, Beeren, Avocado | – | – | alles außer dem Lebensmittel selbst |
-| Datteln | – | – | Schwefelung (Nr. 12), Spuren |
+| Datteln | – | – | Sulfite (Nr. 12, mögliche Schwefelung), Spuren |
 | Walnüsse, Haselnüsse, Mandeln | jeweilige Nuss | Nr. 8 | Spuren anderer Nüsse |
 | Erdnussmus | Erdnüsse | Nr. 5 | Zusätze, Spuren |
 | Haferflocken | Hafer (Gluten) | Nr. 1 | Spuren anderer Getreide |
@@ -36,7 +36,7 @@ Die beiden Verordnungen wurden beim Amt für Veröffentlichungen der EU abgerufe
 
 ## Sulfite bei Datteln
 
-VO 1333/2008, Kategorie 04.2.1 „Obst und Gemüse, getrocknet“: E 220–228 bis 500 mg/kg für „Trockenfrüchte und Nüsse mit Schale, ausgenommen Äpfel, Birnen, Bananen, Aprikosen, Pfirsiche, Trauben, Pflaumen und Feigen“. Datteln sind nicht ausgenommen, **dürfen** also geschwefelt sein. Ob ein bestimmtes Produkt geschwefelt ist, steht nur auf der Packung. Die App weist bei den Datteln darauf hin, führt Sulfite aber nicht unter „Enthält“.
+VO 1333/2008, Kategorie 04.2.1 „Obst und Gemüse, getrocknet“: E 220–228 bis 500 mg/kg für „Trockenfrüchte und Nüsse mit Schale, ausgenommen Äpfel, Birnen, Bananen, Aprikosen, Pfirsiche, Trauben, Pflaumen und Feigen“. Datteln sind nicht ausgenommen, **dürfen** also geschwefelt sein. Ob ein bestimmtes Produkt geschwefelt ist, steht nur auf der Packung. Die App führt Sulfite bei den Datteln deshalb als **unbekannt**, nicht unter „Enthält“, und weist auf die Packung hin. Wer im Mixer nach Sulfiten filtert, bekommt Datteln nicht angeboten; gespeicherte Shakes mit Datteln zeigen dann eine Warnung.
 
 ## Vanilleeis
 

@@ -101,7 +101,8 @@ describe('Allergenfilter', () => {
   });
 
   it('blendet auch aus, was unbekannt ist', () => {
-    expect(hidden('sulfite')).toEqual(['vanilleeis', 'zitronensaft', 'schokoladeneis']);
+    expect(hidden('sulfite')).toEqual(['vanilleeis', 'datteln', 'zitronensaft', 'schokoladeneis']);
+    expect(blockedBy(food('datteln'), ['sulfite'])).toEqual({ contains: [], unknown: ['sulfite'] });
     expect(blockedBy(food('zitronensaft'), ['sulfite'])).toEqual({ contains: [], unknown: ['sulfite'] });
     expect(blockedBy(food('mandelmus'), ['schalenfruechte'])).toEqual({ contains: ['mandeln'], unknown: [] });
   });
