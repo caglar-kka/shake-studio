@@ -2,6 +2,17 @@
 
 Stand: 16.12.2026. Kein Ersatz für eine fachliche Prüfung.
 
+## Die Regel in der App
+
+Eine Funktion für alle Ansichten: `allergenStatus` in `src/kern/allergenfilter.ts`.
+
+- Drei Angaben: **enthält**, **mögliche Spuren**, **unbekannt**. Rangfolge je Allergen in dieser Reihenfolge; eine schwächere Angabe einer anderen Zutat ändert nichts an einer stärkeren. Hinterlegt wird „unbekannt“ je Gruppe; steht für eine Gruppe schon „enthält“ oder „Spuren“ fest, erscheint sie nicht zusätzlich als unbekannt.
+- Spuren und unbekannt gelten nie als frei. Eine unbekannte Zutaten-ID macht jede übrige Gruppe unbekannt. Fehlt eine Allergenangabe in den Daten, lehnt die Prüfung die Daten ab.
+- Der Mixer blendet betroffene Zutaten aus. Rezeptübersicht, Rezept, Favoriten und eigene Shakes zeigen alles und markieren mit Text.
+- Geprüft werden alle gespeicherten Zutaten, auch solche über der Höchstmenge.
+- Nicht lesbarer Filter: Warnung in jeder Ansicht, nichts ausgeblendet oder markiert, der Eintrag bleibt stehen, bis jemand den Filter neu wählt, die Daten löscht oder eine Sicherung zurückspielt. Ein nie gesetzter Filter ist kein Fehler.
+- Ohne Markierung ist nichts zugesagt. Die App macht keine Aussage zur Eignung bei Allergien.
+
 ## Quellen
 
 - [Verordnung (EU) Nr. 1169/2011, Anhang II](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02011R1169-20250401), Fassung vom 01.04.2025
