@@ -5,7 +5,7 @@ import './css/mixer.css';
 import legal from 'virtual:rechtliches';
 import lebensmittel from '../inhalte/lebensmittel.json';
 import rezepte from '../inhalte/rezepte.json';
-import { parseFoods, type Food } from '../kern/lebensmittel';
+import { parseFoods, type EuGroup, type Food } from '../kern/lebensmittel';
 import {
   createUserStore,
   DATA_KEY,
@@ -114,9 +114,20 @@ function announce(key: TextKey): void {
 const userStore = createUserStore(localStorageStore(() => window.localStorage));
 let user: UserData = defaultData();
 let allergenFilter: FilterLoad = { status: 'ok', gruppen: [] };
+let recentFoodIds: string[] = [];
 
 async function loadMixerSettings(): Promise<void> {
-  allergenFilter = await userStore.loadFilter();
+  [allergenFilter, recentFoodIds] = await Promise.all([userStore.loadFilter(), userStore.loadRecent()]);
+}
+
+function changeFilter(gruppen: EuGroup[]): void {
+  allergenFilter = { status: 'ok', gruppen };
+  status.textContent = '';
+  void userStore.setFilter(gruppen).then((done) => done || announce('speicher.fehler'));
+}
+
+function rememberFood(foodId: string): void {
+  void userStore.addRecent(foodId).then((next) => (recentFoodIds = next));
 }
 
 /** Ein nicht lesbarer Filter darf nicht unbemerkt wie „kein Filter“ wirken. */
@@ -266,7 +277,12 @@ function renderMixer(initial: boolean): void {
     setTitle(t('mixer.pruefen'));
   } else {
     if (location.hash !== MIXER_HREF) history.replaceState(null, '', MIXER_HREF);
-    const { content, bar } = mixerView(draft, foods, filter);
+    const { content, bar } = mixerView(draft, foods, {
+      filter,
+      recent: recentFoodIds,
+      onFilter: changeFilter,
+      onUsed: rememberFood,
+    });
     root!.setAttribute('data-ansicht', 'mixer');
     main.replaceChildren(...content);
     bottom.insertBefore(bar, status);

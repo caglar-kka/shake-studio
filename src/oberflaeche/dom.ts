@@ -1,5 +1,6 @@
 import arrowLeft from './assets/icons/arrow-left.svg?raw';
 import blender from './assets/icons/blender.svg?raw';
+import check from './assets/icons/check.svg?raw';
 import cherry from './assets/icons/cherry.svg?raw';
 import exclamation from './assets/icons/circle-exclamation-point.svg?raw';
 import question from './assets/icons/circle-question-mark.svg?raw';
@@ -42,6 +43,7 @@ const ICONS = {
   'square-plus': squarePlus,
   'arrow-left': arrowLeft,
   blender,
+  check,
   cherry,
   exclamation,
   question,

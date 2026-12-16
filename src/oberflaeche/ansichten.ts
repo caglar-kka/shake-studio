@@ -95,7 +95,7 @@ export function sources(): HTMLElement {
       ', ',
       external(naehrwerte.quelle.lizenzUrl, 'info.quellen.lizenz'),
     ),
-    ...(['info.quellen.usda', 'info.quellen.bfr', 'info.quellen.allergene'] as const).map((key) => el('li', {}, t(key))),
+    ...(['info.quellen.usda', 'info.quellen.bfr', 'info.quellen.allergene', 'info.quellen.emoji'] as const).map((key) => el('li', {}, t(key))),
   );
 }
 

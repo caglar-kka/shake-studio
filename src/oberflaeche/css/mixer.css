@@ -57,19 +57,57 @@
   .mixer__blase { display: none; }
 }
 
-/* ---------- Suche, Gruppen und Zutaten ---------- */
+/* ---------- Gruppen: Suche, Kategorien und Kacheln ---------- */
 .mixer-seite { display: flex; flex-direction: column; }
-.mixer-suchfeld { flex: none; padding: 6px var(--space-3) 0; }
-.mixer-suche { display: block; min-height: var(--touch-min); padding-block: var(--space-1); }
-.mixer-treffer { display: flex; flex-direction: column; gap: var(--space-1); padding: 6px var(--space-3); }
-.mixer-treffer[hidden] { display: none; }
+.mixer-seite [hidden], .mixer-bar [hidden] { display: none !important; }
+.mixer-suchfeld { display: flex; flex: none; gap: var(--space-2); padding: 6px var(--space-3) 0; }
+.mixer-suche { display: block; flex: 1; min-width: 0; min-height: var(--touch-min); padding-block: var(--space-1); }
+.allergen-knopf { flex: none; min-height: var(--touch-min); padding: 0 var(--space-3); border: var(--border-width-control) solid var(--color-primary); border-radius: var(--radius-small); background: var(--color-surface); color: var(--color-primary-text); font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); }
+.filter-aktiv { padding: var(--space-1) var(--space-3) 0; color: var(--color-text-secondary); font-size: var(--font-size-nav); }
+.filter-aktiv:empty { display: none; }
+.mixer-treffer, .mixer-liste { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
 .mixer-treffer__leer { color: var(--color-text-secondary); text-align: center; }
+.mixer-treffer__leer:empty { display: none; }
 .mixer-treffer__leer:not(:empty) { padding: var(--space-4) 0; }
-.mixer-liste { gap: 0; }
-.mixer-liste .tabs { gap: 6px; margin: 0; padding: 6px var(--space-3) 0; border-radius: 0; background: transparent; }
-.mixer-liste .tab { border: var(--border-width) solid var(--color-primary); background: var(--color-surface); color: var(--color-primary-text); padding-inline: var(--space-1); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); }
-.mixer-liste .tab[aria-selected="true"] { background: var(--color-primary); color: var(--color-on-primary); }
-.mixer-liste .tabpanel { gap: var(--space-1); padding: 6px var(--space-3); }
+
+.zuletzt h2 { font-size: var(--font-size-label); }
+.zuletzt__reihe { display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-1); }
+.zuletzt__reihe li { flex: 0 0 6.25rem; }
+
+.kategorie { flex: none; border-radius: var(--radius-small); background: var(--color-surface); }
+.kategorie__kopf { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 3.5rem; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-small); background: transparent; color: var(--color-text); text-align: left; }
+.kategorie__name { flex: 1; min-width: 0; font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); }
+.kategorie__zahl { color: var(--color-primary-text); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); white-space: nowrap; }
+.kategorie__pfeil { flex: none; }
+.kategorie__kopf[aria-expanded="true"] .kategorie__pfeil { transform: rotate(180deg); }
+.kategorie__inhalt { padding: 0 var(--space-2) var(--space-2); }
+.kategorie__leer { padding: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+
+.kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.kacheln li, .zuletzt__reihe li { display: flex; }
+.kachel { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; min-height: 5.75rem; padding: var(--space-2) var(--space-1); border: 2px solid var(--color-border); border-radius: var(--radius-small); background: var(--color-surface); color: var(--color-text); }
+.kachel[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-surface-selected); }
+.kachel__name { max-width: 100%; font-size: var(--font-size-nav); line-height: 1.2; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+.kachel__haken { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); }
+.kachel[aria-pressed="false"] .kachel__haken { display: none; }
+.zutatenbild { flex: none; width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.zutatenbild--kreis { display: grid; place-items: center; border: var(--border-width) solid var(--color-border-control); border-radius: 50%; background: var(--kreis); color: var(--color-text); font-weight: var(--font-weight-semibold); }
+
+/* ---------- Blätter von unten: Mengen und Allergene ---------- */
+.blatt { position: fixed; inset: auto 0 0; width: 100%; max-width: 30rem; max-height: 85vh; max-height: 85dvh; margin: 0 auto; padding: 0; border: 0; border-radius: var(--radius-hero) var(--radius-hero) 0 0; background: var(--color-bg); color: var(--color-text); }
+.blatt[open] { display: flex; flex-direction: column; }
+.blatt::backdrop { background: var(--color-dialog-scrim); }
+.blatt__kopf { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.blatt__kopf h2 { font-size: var(--font-size-section); }
+.blatt__kopf .btn { width: auto; min-height: var(--touch-min); }
+.blatt__inhalt { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+.blatt__inhalt > * { flex: none; }
+.blatt__erklaerung { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+.allergen-liste { display: flex; flex-direction: column; gap: var(--space-1); }
+.allergen-wahl { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-min); padding: 0 var(--space-3); border-radius: var(--radius-small); background: var(--color-surface); cursor: pointer; }
+.allergen-wahl input { flex: none; width: 1.375rem; height: 1.375rem; accent-color: var(--color-primary); }
+
+/* ---------- Mengen ---------- */
 .mix-list { display: flex; flex-direction: column; gap: var(--space-1); }
 .mix-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-radius: var(--radius-small); background: var(--color-surface); }
 .mix-row[hidden] { display: none; }
@@ -83,11 +121,16 @@
 .mix-limit { padding: var(--space-3); border-radius: var(--radius-small); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: var(--font-size-caption); }
 .mix-limit:empty { display: none; }
 
-/* ---------- Leiste unten: kleiner Mixer und Tasten ---------- */
-.mixer-bar { display: flex; align-items: center; gap: var(--space-2); padding: 6px var(--space-3); border-top: var(--border-width) solid var(--color-border); background: var(--color-surface); }
+/* ---------- Leiste unten: gewählte Zutaten, kleiner Mixer und Tasten ---------- */
+.mixer-bar { display: flex; flex-direction: column; gap: var(--space-1); padding: 6px var(--space-3); border-top: var(--border-width) solid var(--color-border); background: var(--color-surface); }
+.mixer-gewaehlt { display: flex; gap: var(--space-1); overflow-x: auto; padding: 2px; }
+.mixer-gewaehlt li { flex: none; }
+.mixer-chip { min-height: var(--touch-min); max-width: 16rem; padding: 0 var(--space-3); overflow: hidden; border: var(--border-width-control) solid var(--color-primary); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-primary-text); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); white-space: nowrap; text-overflow: ellipsis; }
+.mixer-chip--gefiltert { border-color: var(--color-danger-text); background: var(--color-danger-bg); color: var(--color-danger-text); }
+.mixer-bar__tasten { display: flex; align-items: center; gap: var(--space-2); }
 .mixer-mini { flex: none; }
 .mixer-mini .mixer { zoom: 0.21; filter: none; }
-.mixer-bar .btn { min-height: var(--touch-min); padding: var(--space-2) var(--space-4); border-radius: var(--radius-small); }
+.mixer-bar .btn { width: auto; min-width: 0; min-height: var(--touch-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); }
 .mixer-bar .btn--primary { flex: 1; }
 .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
@@ -96,28 +139,29 @@
 [data-ansicht="mixer"] .safety-bar .icon { display: none; }
 
 /*
- * Kopf, Suche und Gruppen stehen fest, nur die Zutaten scrollen. Auf sehr niedrigen
- * Bildschirmen bliebe dafür kein Platz; dort scrollt die ganze Seite.
+ * Kopf und Suche stehen fest, nur die Zutaten scrollen. Auf sehr niedrigen Bildschirmen
+ * bliebe dafür kein Platz; dort scrollt die ganze Seite.
  */
 @media (min-height: 30rem) {
   .app-shell[data-ansicht="mixer"] { height: 100vh; height: 100dvh; min-height: 0; }
   [data-ansicht="mixer"] .app-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
-  [data-ansicht="mixer"] .mixer-seite, [data-ansicht="mixer"] .mixer-liste { flex: 1; min-height: 0; }
-  [data-ansicht="mixer"] .mixer-liste .tabpanel, [data-ansicht="mixer"] .mixer-treffer { flex: 1; min-height: 0; overflow-y: auto; }
-  [data-ansicht="mixer"] .mixer-liste .tabpanel > *, [data-ansicht="mixer"] .mixer-treffer > * { flex: none; }
+  [data-ansicht="mixer"] .mixer-seite { flex: 1; min-height: 0; }
+  [data-ansicht="mixer"] :is(.mixer-liste, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
+  [data-ansicht="mixer"] :is(.mixer-liste, .mixer-treffer) > * { flex: none; }
+  [data-ansicht="mixer"] .mixer-warnung { max-height: 30vh; overflow-y: auto; }
 }
 
 /*
- * Offene Tastatur (niedrige Höhe und Fokus im Suchfeld): Kopf und Menü weichen, damit die
- * Liste nutzbar bleibt. Der Sicherheitssatz bleibt stehen.
+ * Offene Tastatur (niedrige Höhe und Fokus im Suchfeld): Kopf, Menü und gewählte Zutaten
+ * weichen, damit die Liste nutzbar bleibt. Der Sicherheitssatz bleibt stehen.
  */
 @media (max-height: 32rem) {
   .app-shell[data-ansicht="mixer"]:has(.mixer-suche:focus) { height: 100vh; height: 100dvh; min-height: 0; }
   [data-ansicht="mixer"]:has(.mixer-suche:focus) .app-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
-  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-seite, .mixer-liste) { flex: 1; min-height: 0; }
-  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-liste .tabpanel, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
-  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-liste .tabpanel, .mixer-treffer) > * { flex: none; }
-  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-kopf, .bottom-nav) { display: none; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) .mixer-seite { flex: 1; min-height: 0; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-liste, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-liste, .mixer-treffer) > * { flex: none; }
+  [data-ansicht="mixer"]:has(.mixer-suche:focus) :is(.mixer-kopf, .bottom-nav, .mixer-gewaehlt) { display: none; }
 }
 
 /* ---------- Allergenfilter und Schalter ---------- */
@@ -126,8 +170,6 @@
 .mixer-warnung { padding: 6px var(--space-3) 0; }
 .mix-frost { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); cursor: pointer; }
 .mix-frost input { width: 1.375rem; height: 1.375rem; accent-color: var(--color-primary); }
-.mixer-liste .tabs { flex-wrap: wrap; }
-.mixer-liste .tab { flex-basis: 22%; }
 
 /* ---------- Prüfen, Gespeichert, Meine Shakes ---------- */
 .mix-zutaten { display: flex; flex-direction: column; gap: 6px; }

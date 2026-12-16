@@ -1,10 +1,10 @@
 /**
  * Shake-Mixer: zusammenstellen, prüfen, speichern und gespeicherte Shakes ansehen.
- * Aufbau nach docs/shake-mixer-entwurf.html.
+ * Zutaten als Kacheln in aufklappbaren Kategorien, Mengen in einem Blatt von unten.
  */
 import { blockedBy, isBlocked } from '../kern/allergenfilter';
 import { needsHeating, safetyHints } from '../kern/hinweise';
-import { MIXER_GROUPS, type EuGroup, type Food } from '../kern/lebensmittel';
+import { EU_GROUPS, MIXER_GROUPS, type EuGroup, type Food, type MixerGroup } from '../kern/lebensmittel';
 import {
   changeAmount,
   fillLevel,
@@ -24,9 +24,9 @@ import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { mixerGraphic } from './mixer-grafik';
 import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
-import { tabs } from './tabs';
 import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, gramText, kcalText, nutritionOf } from './werte';
+import { picture } from './zutatenbild';
 
 /** Der gerade gemixte Shake; lebt nur, solange die App offen ist. */
 export interface Draft {
@@ -34,14 +34,29 @@ export interface Draft {
   /** Zutaten mit eingeschaltetem „tiefgekühlt“. */
   frozen: Set<string>;
   name: string;
-  /** Zuletzt geöffnete Gruppe, damit „Zutaten ändern“ dort weitermacht. */
-  group: number;
+  /** Aufgeklappte Kategorien, damit „Zutaten ändern“ dort weitermacht. */
+  open: Set<MixerGroup>;
 }
 
-export const emptyDraft = (): Draft => ({ mix: new Map(), frozen: new Set(), name: '', group: 0 });
+export const emptyDraft = (): Draft => ({ mix: new Map(), frozen: new Set(), name: '', open: new Set(['fluessig']) });
 
 /** Alle Zutaten mit Mixer-Angaben. */
 export const mixerFoods = (foods: readonly Food[]): Food[] => foods.filter((food) => food.mixer);
+
+const CATEGORY_IMAGES: Record<MixerGroup, string> = {
+  fluessig: '1f95b',
+  joghurt: '1f963',
+  obst: '1f353',
+  gemuese: '1f955',
+  nuesse: '1f95c',
+  getreide: '1f33e',
+  suesse: '1f36f',
+  extras: '1f368',
+};
+
+const foodPicture = (food: Food) => picture(food.image, food.name.de, food.color);
+
+const groupNames = (groups: readonly EuGroup[]) => groups.map((group) => t(`gruppe.${group}`)).join(', ');
 
 /** Deutliche Warnung, wenn eine Mischung ein gefiltertes Allergen enthält; sonst nichts. */
 function filterWarning(
@@ -56,9 +71,7 @@ function filterWarning(
       ...(contains.length > 0
         ? [t('filter.warnung.enthaelt', contains.map((entry) => t(`allergen.${entry}`)).join(', '))]
         : []),
-      ...(unknown.length > 0
-        ? [t('filter.warnung.unbekannt', unknown.map((group) => t(`gruppe.${group}`)).join(', '))]
-        : []),
+      ...(unknown.length > 0 ? [t('filter.warnung.unbekannt', groupNames(unknown))] : []),
     ];
     return parts.length > 0 ? [`${food.name.de}: ${parts.join('; ')}`] : [];
   });
@@ -98,70 +111,106 @@ const body = (...content: Node[]) => el('div', { class: 'page page--top mixer-in
 const button = (style: string, label: TextKey, name?: IconName) =>
   el('button', { class: `btn ${style}`, type: 'button' }, ...(name ? [icon(name)] : []), t(label));
 
+/** Schalter „tiefgekühlt“ einer Zutat. */
+function frozenSwitch(draft: Draft, food: Food, changed: () => void): { label: HTMLElement; input: HTMLInputElement } {
+  const input = el('input', {
+    type: 'checkbox',
+    role: 'switch',
+    'data-frozen': food.id,
+    'aria-label': t('mixer.tiefgekuehlt.schalter', food.name.de),
+  });
+  input.checked = draft.frozen.has(food.id);
+  input.addEventListener('change', () => {
+    if (input.checked) draft.frozen.add(food.id);
+    else draft.frozen.delete(food.id);
+    changed();
+  });
+  return { label: el('label', { class: 'mix-frost' }, input, el('span', {}, t('mixer.tiefgekuehlt'))), input };
+}
+
+/** Blatt von unten. „Fertig“ und Esc schließen es. */
+function sheet(id: string, title: TextKey, ...content: Node[]) {
+  const done = button('btn--primary btn--small', 'mixer.fertig');
+  const dialog = el(
+    'dialog',
+    { class: 'blatt', id, 'aria-labelledby': `${id}-titel` },
+    el('div', { class: 'blatt__kopf' }, el('h2', { id: `${id}-titel` }, t(title)), done),
+    el('div', { class: 'blatt__inhalt' }, ...content),
+  );
+  done.addEventListener('click', () => dialog.close?.());
+  // Tipp auf den abgedunkelten Hintergrund.
+  dialog.addEventListener('click', (event) => {
+    if (event?.target === dialog) dialog.close?.();
+  });
+  return dialog;
+}
+
+export interface MixerOptions {
+  filter?: readonly EuGroup[];
+  /** Zuletzt benutzte Zutaten, neueste zuerst. */
+  recent?: readonly string[];
+  /** Die Auswahl im Allergen-Blatt hat sich geändert. */
+  onFilter?: (groups: EuGroup[]) => void;
+  /** Eine Zutat wurde in die Mischung genommen. */
+  onUsed?: (foodId: string) => void;
+}
+
 /** Die Zusammenstellung. `bar` steht unten am Bildschirm. */
 export function mixerView(
   draft: Draft,
   foods: readonly Food[],
-  filter: readonly EuGroup[] = [],
+  { filter: initialFilter = [], recent = [], onFilter, onUsed }: MixerOptions = {},
 ): { content: Node[]; bar: HTMLElement } {
-  // Gewähltes bleibt sichtbar, auch wenn der Filter es sonst ausblendet: Nichts verschwindet still.
-  const shown = foods.filter((food) => !isBlocked(food, filter) || draft.mix.has(food.id));
-  const warning = el('div', { class: 'mixer-warnung' });
+  let filter = [...initialFilter];
   const graphic = mixerGraphic();
   const clear = button('btn--secondary', 'mixer.leeren');
+  const amounts = button('btn--secondary', 'mixer.mengen');
+  amounts.setAttribute('aria-haspopup', 'dialog');
   const next = button('btn--primary', 'mixer.weiter');
   const refreshers: (() => void)[] = [];
+  const ingredientsNow = () => mixIngredients(toStored(draft.mix, draft.frozen), foods);
 
   const update = (): void => {
-    const ingredients = mixIngredients(toStored(draft.mix, draft.frozen), foods);
+    const ingredients = ingredientsNow();
     const empty = ingredients.length === 0;
-    warning.replaceChildren(...filterWarning(ingredients, filter));
     graphic.show(fillLevel(ingredients), mixColor(ingredients));
     // aria-disabled statt disabled: der Tastaturfokus bleibt auf der Taste.
     clear.setAttribute('aria-disabled', String(empty));
     next.setAttribute('aria-disabled', String(empty));
     next.textContent = t(empty ? 'mixer.erst' : 'mixer.weiter');
+    amounts.hidden = empty;
+    chips.hidden = empty;
     for (const refresh of refreshers) refresh();
   };
 
-  const row = (food: Food): HTMLElement => {
-    const value = el('span', { class: 'mix-row__amount' });
-    const count = el('span', { class: 'mix-row__count', 'aria-live': 'polite' });
-    const stepButton = (name: IconName, label: TextKey, direction: 1 | -1, style: string) => {
-      const element = el(
-        'button',
-        { class: `mix-btn ${style}`, type: 'button', 'aria-label': t(label, food.name.de), 'data-step': String(direction), 'data-food': food.id },
-        icon(name),
-      );
-      element.addEventListener('click', () => {
-        draft.mix = changeAmount(draft.mix, food, direction, foods);
-        update();
-      });
-      return element;
-    };
-    const less = stepButton('minus', 'mixer.weniger', -1, 'mix-btn--weniger');
-    const more = stepButton('plus', 'mixer.mehr', 1, 'mix-btn--mehr');
-    refreshers.push(() => {
-      const amount = draft.mix.get(food.id) ?? 0;
-      value.textContent = amount > 0 ? amountText(food, amount) : t('mixer.je', amountText(food, food.mixer?.step ?? 0));
-      count.textContent = String(Math.round(amount / (food.mixer?.step ?? 1)));
-      less.setAttribute('aria-disabled', String(amount === 0));
-      more.setAttribute('aria-disabled', String(amount >= maxAmount(draft.mix, food, foods)));
-    });
-    return el(
-      'li',
-      { class: 'mix-row' },
-      el(
-        'div',
-        { class: 'mix-row__text' },
-        el('span', { class: 'mix-row__name' }, food.name.de),
-        value,
-        ...(food.frozenSwitch ? [frozenSwitch(draft, food, update)] : []),
-      ),
-      less,
-      count,
-      more,
+  /** Kachel: tippen nimmt die Zutat mit einem Schritt, nochmals tippen nimmt sie heraus. */
+  const tile = (food: Food): HTMLElement => {
+    const check = el('span', { class: 'kachel__haken', 'aria-hidden': 'true' }, icon('check', 'icon--sm'));
+    const element = el(
+      'button',
+      { class: 'kachel', type: 'button', 'data-tile': food.id },
+      foodPicture(food),
+      el('span', { class: 'kachel__name' }, food.name.de),
+      check,
     );
+    element.addEventListener('click', () => {
+      if (draft.mix.has(food.id)) {
+        const next = new Map(draft.mix);
+        next.delete(food.id);
+        draft.mix = next;
+        draft.frozen.delete(food.id);
+      } else {
+        draft.mix = changeAmount(draft.mix, food, 1, foods);
+        if (draft.mix.has(food.id)) onUsed?.(food.id);
+      }
+      update();
+    });
+    const item = el('li', {}, element);
+    refreshers.push(() => {
+      element.setAttribute('aria-pressed', String(draft.mix.has(food.id)));
+      item.hidden = isBlocked(food, filter);
+    });
+    return item;
   };
 
   /** Hinweis, sobald die Höchstmenge Leinsamen erreicht ist, mit der Tagesmenge. */
@@ -169,7 +218,7 @@ export function mixerView(
     // Bleibt bestehen, damit Screenreader den Hinweis ansagen.
     const note = el('p', { class: 'mix-limit', role: 'status' });
     refreshers.push(() => {
-      const grams = mixIngredients(toStored(draft.mix), foods)
+      const grams = ingredientsNow()
         .filter(({ food }) => food.tags.includes('leinsamen_roh'))
         .reduce((sum, { amount }) => sum + amount, 0);
       const text = grams >= LINSEED_MAX ? `${t('mixer.leinsamen.max', LINSEED_MAX)} ${t('leinsamen.bfr')}` : '';
@@ -181,22 +230,215 @@ export function mixerView(
     return note;
   };
 
-  const list = tabs(
-    t('mixer.gruppen'),
-    MIXER_GROUPS.map((group) => {
-      const members = shown.filter((food) => food.mixer?.group === group);
-      return {
-        id: `gruppe-${group}`,
-        label: t(`mixer.gruppe.${group}`),
-        content: [
-          el('ul', { class: 'mix-list' }, ...members.map(row)),
-          ...(members.some((food) => food.tags.includes('leinsamen_roh')) ? [linseedNote()] : []),
-        ],
-      };
-    }),
-    { selected: draft.group, onSelect: (index) => (draft.group = index) },
+  /* ---------- Mengen-Blatt ---------- */
+  const amountRows = foods.map((food) => {
+    const value = el('span', { class: 'mix-row__amount' });
+    const count = el('span', { class: 'mix-row__count', 'aria-live': 'polite' });
+    const stepButton = (name: IconName, label: TextKey, direction: 1 | -1, style: string) => {
+      const element = el(
+        'button',
+        {
+          class: `mix-btn ${style}`,
+          type: 'button',
+          'aria-label': t(label, food.name.de),
+          'data-step': String(direction),
+          'data-food': food.id,
+        },
+        icon(name),
+      );
+      element.addEventListener('click', () => {
+        draft.mix = changeAmount(draft.mix, food, direction, foods);
+        update();
+      });
+      return element;
+    };
+    const less = stepButton('minus', 'mixer.weniger', -1, 'mix-btn--weniger');
+    const more = stepButton('plus', 'mixer.mehr', 1, 'mix-btn--mehr');
+    const frost = food.frozenSwitch ? frozenSwitch(draft, food, update) : null;
+    refreshers.push(() => {
+      const amount = draft.mix.get(food.id) ?? 0;
+      value.textContent = amountText(food, amount);
+      count.textContent = String(Math.round(amount / (food.mixer?.step ?? 1)));
+      less.setAttribute('aria-disabled', String(amount === 0));
+      more.setAttribute('aria-disabled', String(amount >= maxAmount(draft.mix, food, foods)));
+      if (frost) frost.input.checked = draft.frozen.has(food.id);
+    });
+    const element = el(
+      'li',
+      { class: 'mix-row', 'data-row': food.id },
+      foodPicture(food),
+      el(
+        'div',
+        { class: 'mix-row__text' },
+        el('span', { class: 'mix-row__name' }, food.name.de),
+        value,
+        ...(frost ? [frost.label] : []),
+      ),
+      less,
+      count,
+      more,
+    );
+    return { food, element };
+  });
+  const sheetWarning = el('div', {});
+  refreshers.push(() => sheetWarning.replaceChildren(...filterWarning(ingredientsNow(), filter)));
+  const amountSheet = sheet(
+    'blatt-mengen',
+    'mixer.mengen',
+    sheetWarning,
+    el('ul', { class: 'mix-list' }, ...amountRows.map(({ element }) => element)),
+    linseedNote(),
   );
-  list.setAttribute('class', 'stack mixer-liste');
+  let opener: HTMLElement | null = null;
+  const openAmounts = (from: HTMLElement) => {
+    if (draft.mix.size === 0) return;
+    opener = from;
+    // Nur beim Öffnen: Eine auf 0 verringerte Zeile bleibt stehen, bis das Blatt zu ist.
+    for (const { food, element } of amountRows) element.hidden = !draft.mix.has(food.id);
+    amountSheet.showModal?.();
+  };
+  // Ist der Auslöser inzwischen verschwunden, bekommt die Weiter-Taste den Fokus.
+  amountSheet.addEventListener('close', () => {
+    if (opener?.hidden) next.focus?.();
+  });
+  amounts.addEventListener('click', () => openAmounts(amounts));
+
+  /* ---------- Gewählte Zutaten in der Leiste ---------- */
+  const chips = el(
+    'ul',
+    { class: 'mixer-gewaehlt', 'aria-label': t('mixer.gewaehlte') },
+    ...foods.map((food) => {
+      const text = el('span', {});
+      const chip = el('button', { class: 'mixer-chip', type: 'button', 'data-chip': food.id, 'aria-haspopup': 'dialog' }, text);
+      chip.addEventListener('click', () => openAmounts(chip));
+      const item = el('li', {}, chip);
+      refreshers.push(() => {
+        const amount = draft.mix.get(food.id);
+        const blocked = amount !== undefined && isBlocked(food, filter);
+        item.hidden = amount === undefined;
+        chip.setAttribute('class', blocked ? 'mixer-chip mixer-chip--gefiltert' : 'mixer-chip');
+        text.textContent =
+          amount === undefined
+            ? ''
+            : `${blocked ? `⚠ ${t('filter.markiert')}: ` : ''}${food.name.de} · ${formatNumber(amount)} ${food.mixer!.unit}`;
+      });
+      return item;
+    }),
+  );
+
+  /* ---------- Kategorien ---------- */
+  const categories = MIXER_GROUPS.map((group) => {
+    const members = foods.filter((food) => food.mixer?.group === group);
+    const chosen = el('span', { class: 'kategorie__zahl' });
+    const empty = el('p', { class: 'kategorie__leer' }, t('filter.kategorie.leer'));
+    const content = el(
+      'div',
+      { class: 'kategorie__inhalt', id: `kategorie-${group}` },
+      el('ul', { class: 'kacheln' }, ...members.map(tile)),
+      empty,
+    );
+    const toggle = el(
+      'button',
+      { class: 'kategorie__kopf', type: 'button', 'aria-controls': `kategorie-${group}`, 'data-group': group },
+      picture(CATEGORY_IMAGES[group], t(`mixer.gruppe.${group}`)),
+      el('span', { class: 'kategorie__name' }, t(`mixer.gruppe.${group}`)),
+      chosen,
+      icon('chevron-down', 'kategorie__pfeil'),
+    );
+    const show = () => {
+      const open = draft.open.has(group);
+      toggle.setAttribute('aria-expanded', String(open));
+      content.hidden = !open;
+    };
+    toggle.addEventListener('click', () => {
+      if (!draft.open.delete(group)) draft.open.add(group);
+      show();
+    });
+    show();
+    refreshers.push(() => {
+      const count = members.filter((food) => draft.mix.has(food.id)).length;
+      chosen.textContent = count > 0 ? t('mixer.gewaehlt', count) : '';
+      empty.hidden = !members.every((food) => isBlocked(food, filter));
+    });
+    return el('section', { class: 'kategorie' }, el('h2', {}, toggle), content);
+  });
+
+  /* ---------- Zuletzt benutzt ---------- */
+  const recentFoods = recent.flatMap((id) => foods.find((food) => food.id === id) ?? []);
+  const recentRow = el(
+    'section',
+    { class: 'zuletzt' },
+    el('h2', {}, t('mixer.zuletzt')),
+    el('ul', { class: 'zuletzt__reihe' }, ...recentFoods.map(tile)),
+  );
+  refreshers.push(() => (recentRow.hidden = recentFoods.every((food) => isBlocked(food, filter))));
+  const list = el('div', { class: 'mixer-liste' }, recentRow, ...categories);
+
+  /* ---------- Suche ---------- */
+  // Suche über alle Kategorien: eigene Treffer, solange etwas im Feld steht.
+  const input = el('input', {
+    class: 'field__input mixer-suche',
+    type: 'search',
+    'aria-label': t('mixer.suche'),
+    placeholder: t('mixer.suche'),
+    autocomplete: 'off',
+    enterkeyhint: 'search',
+  });
+  const hitTiles = new Map(foods.map((food) => [food.id, tile(food)]));
+  const nothing = el('p', { class: 'mixer-treffer__leer', role: 'status' });
+  const hiddenNote = el('p', { class: 'mixer-treffer__leer', role: 'status' });
+  const hitList = el('ul', { class: 'kacheln' });
+  const results = el('div', { class: 'mixer-treffer' }, nothing, hitList, hiddenNote);
+  const search = (): void => {
+    const query = (input.value ?? '').trim();
+    const { hits, hidden } = searchFoods(foods, query, filter);
+    hitList.replaceChildren(...hits.flatMap((food) => hitTiles.get(food.id) ?? []));
+    list.hidden = query !== '';
+    results.hidden = query === '';
+    nothing.textContent = query !== '' && hits.length === 0 ? t('mixer.suche.leer') : '';
+    hiddenNote.textContent = query !== '' && hidden > 0 ? t('mixer.suche.ausgeblendet', hidden) : '';
+  };
+  input.addEventListener('input', search);
+  // „Suchen“ auf der Tastatur schließt sie; gefiltert ist schon beim Tippen.
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') input.blur();
+  });
+
+  /* ---------- Allergenfilter ---------- */
+  const filterButton = el('button', { class: 'allergen-knopf', type: 'button', 'aria-haspopup': 'dialog' });
+  const warning = el('div', { class: 'mixer-warnung' });
+  const filterNote = el('p', { class: 'filter-aktiv' });
+  const boxes = EU_GROUPS.map((group) => {
+    const box = el('input', { type: 'checkbox', 'data-group': group });
+    box.checked = filter.includes(group);
+    box.addEventListener('change', () => {
+      applyFilter(EU_GROUPS.filter((entry) => (entry === group ? box.checked : filter.includes(entry))));
+    });
+    return { box, item: el('li', {}, el('label', { class: 'allergen-wahl' }, box, el('span', {}, t(`gruppe.${group}`)))) };
+  });
+  const reset = button('btn--secondary btn--block', 'allergenblatt.aufheben');
+  const filterSheet = sheet(
+    'blatt-allergene',
+    'allergenblatt.titel',
+    el('p', { class: 'blatt__erklaerung' }, t('allergenblatt.erklaerung')),
+    el('ul', { class: 'allergen-liste' }, ...boxes.map(({ item }) => item)),
+    reset,
+  );
+  filterButton.addEventListener('click', () => filterSheet.showModal?.());
+  refreshers.push(() => {
+    filterButton.textContent =
+      filter.length > 0 ? t('mixer.allergene.anzahl', filter.length) : t('mixer.allergene');
+    filterNote.textContent = filter.length > 0 ? t('filter.aktiv', groupNames(filter)) : '';
+    warning.replaceChildren(...filterWarning(ingredientsNow(), filter));
+  });
+  const applyFilter = (groups: EuGroup[]): void => {
+    filter = groups;
+    boxes.forEach(({ box }, index) => (box.checked = filter.includes(EU_GROUPS[index]!)));
+    onFilter?.([...filter]);
+    update();
+    search();
+  };
+  reset.addEventListener('click', () => applyFilter([]));
 
   clear.addEventListener('click', () => {
     draft.mix = new Map();
@@ -206,37 +448,6 @@ export function mixerView(
   });
   next.addEventListener('click', () => {
     if (draft.mix.size > 0) location.hash = MIXER_DONE_HREF;
-  });
-
-  // Suche über alle Gruppen: eigene Trefferliste, solange etwas im Feld steht.
-  const input = el('input', {
-    class: 'field__input mixer-suche',
-    type: 'search',
-    'aria-label': t('mixer.suche'),
-    placeholder: t('mixer.suche'),
-    autocomplete: 'off',
-    enterkeyhint: 'search',
-  });
-  const rows = new Map(shown.map((food) => [food.id, row(food)]));
-  const nothing = el('p', { class: 'mixer-treffer__leer', role: 'status' });
-  const hiddenNote = el('p', { class: 'mixer-treffer__leer', role: 'status' });
-  const hitNote = linseedNote();
-  const hitList = el('ul', { class: 'mix-list' });
-  const results = el('div', { class: 'mixer-treffer' }, nothing, hitList, hiddenNote, hitNote);
-  const search = (): void => {
-    const query = (input.value ?? '').trim();
-    const { hits, hidden } = searchFoods(foods, query, filter);
-    hitList.replaceChildren(...hits.flatMap((food) => rows.get(food.id) ?? []));
-    list.hidden = query !== '';
-    results.hidden = query === '';
-    hitNote.hidden = !hits.some((food) => food.tags.includes('leinsamen_roh'));
-    nothing.textContent = query !== '' && hits.length === 0 ? t('mixer.suche.leer') : '';
-    hiddenNote.textContent = query !== '' && hidden > 0 ? t('mixer.suche.ausgeblendet', hidden) : '';
-  };
-  input.addEventListener('input', search);
-  // „Suchen“ auf der Tastatur schließt sie; gefiltert ist schon beim Tippen.
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') input.blur();
   });
 
   update();
@@ -251,12 +462,20 @@ export function mixerView(
       el('h1', { tabindex: '-1' }, t('mixer.titel')),
       el('a', { href: SHAKES_HREF }, t('shakes.titel')),
     ),
-    el('div', { class: 'mixer-suchfeld' }, input),
+    el('div', { class: 'mixer-suchfeld' }, input, filterButton),
+    filterNote,
     warning,
     list,
     results,
+    filterSheet,
+    amountSheet,
   );
-  const bar = el('div', { class: 'mixer-bar' }, el('div', { class: 'mixer-mini' }, graphic.root), clear, next);
+  const bar = el(
+    'div',
+    { class: 'mixer-bar' },
+    chips,
+    el('div', { class: 'mixer-bar__tasten' }, el('div', { class: 'mixer-mini' }, graphic.root), clear, amounts, next),
+  );
   // Tasten nehmen dem Suchfeld den Fokus nicht: Die Tastatur bliebe sonst nicht offen, und das
   // wieder eingeblendete Menü würde die Taste unter dem Finger wegschieben.
   for (const area of [page, bar]) {
@@ -266,23 +485,6 @@ export function mixerView(
   }
 
   return { content: [page], bar };
-}
-
-/** Schalter „tiefgekühlt“ einer Zutat; beide Ansichten (Liste und Treffer) bleiben gleich. */
-function frozenSwitch(draft: Draft, food: Food, changed: () => void): HTMLElement {
-  const input = el('input', {
-    type: 'checkbox',
-    role: 'switch',
-    'data-frozen': food.id,
-    'aria-label': t('mixer.tiefgekuehlt.schalter', food.name.de),
-  });
-  input.checked = draft.frozen.has(food.id);
-  input.addEventListener('change', () => {
-    if (input.checked) draft.frozen.add(food.id);
-    else draft.frozen.delete(food.id);
-    changed();
-  });
-  return el('label', { class: 'mix-frost' }, input, el('span', {}, t('mixer.tiefgekuehlt')));
 }
 
 /** Zutaten und Summen eines Shakes, für Liste und Detailansicht gleich berechnet. */
@@ -364,11 +566,16 @@ export function summaryView(
   const facts = el('div', { class: 'stack' });
   const refresh = () => facts.replaceChildren(...shakeFacts(toStored(draft.mix, draft.frozen), foods, filter));
   refresh();
-  // Schalter auch hier: Wer das Blatt nicht geöffnet hat, sieht ihn vor dem Speichern.
+  // Schalter auch hier: Wer das Mengen-Blatt nicht geöffnet hat, sieht ihn vor dem Speichern.
   const switches = mixIngredients(toStored(draft.mix), foods)
     .filter(({ food }) => food.frozenSwitch)
     .map(({ food }) =>
-      el('li', { class: 'mix-row' }, el('span', { class: 'mix-row__name mix-row__text' }, food.name.de), frozenSwitch(draft, food, refresh)),
+      el(
+        'li',
+        { class: 'mix-row' },
+        el('span', { class: 'mix-row__name mix-row__text' }, food.name.de),
+        frozenSwitch(draft, food, refresh).label,
+      ),
     );
   const form = el(
     'form',

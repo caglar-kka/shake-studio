@@ -56,7 +56,7 @@ export default defineConfig({
       },
       workbox: {
         // Alles für den Betrieb ohne Netz. version.json fehlt absichtlich: sie soll vom Host kommen.
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ttf,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,ttf,txt}'],
         cleanupOutdatedCaches: true,
       },
     }),
