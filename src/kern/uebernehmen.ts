@@ -2,7 +2,7 @@
  * Gespeicherte Zutaten in den Mixer holen und Änderungen zurückschreiben, ohne dass etwas
  * unbemerkt wegfällt oder gekürzt wird.
  */
-import { blockedBy, isBlocked, type Blocked } from './allergenfilter';
+import { blockedBy, isBlocked, type AllergenStatus } from './allergenfilter';
 import { mixIngredients, type Mix } from './mixer';
 import type { EuGroup, Food } from './lebensmittel';
 import { cleanName, NAME_MAX } from './name';
@@ -17,7 +17,7 @@ export interface Gap {
   /** Menge im Mixer; 0: gar nicht. */
   to: number;
   /** Bei „filter“: weshalb. */
-  blocked?: Blocked;
+  blocked?: AllergenStatus;
 }
 
 export interface Loaded {

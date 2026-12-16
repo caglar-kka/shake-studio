@@ -110,9 +110,9 @@ describe('Allergenfilter', () => {
       'getrocknete-feigen', 'rosinen', 'trockenpflaumen', 'getrocknete-cranberries', 'cornflakes', 'knuspermuesli',
       'kokosraspeln', 'zartbitterschokolade', 'limettensaft', 'nuss-nougat-creme', 'erdbeereis', 'zitronensorbet',
     ]);
-    expect(blockedBy(food('datteln'), ['sulfite'])).toEqual({ contains: [], unknown: ['sulfite'] });
-    expect(blockedBy(food('zitronensaft'), ['sulfite'])).toEqual({ contains: [], unknown: ['sulfite'] });
-    expect(blockedBy(food('mandelmus'), ['schalenfruechte'])).toEqual({ contains: ['mandeln'], unknown: [] });
+    expect(blockedBy(food('datteln'), ['sulfite'])).toEqual({ contains: [], traces: [], unknown: ['sulfite'] });
+    expect(blockedBy(food('zitronensaft'), ['sulfite'])).toEqual({ contains: [], traces: [], unknown: ['sulfite'] });
+    expect(blockedBy(food('mandelmus'), ['schalenfruechte'])).toEqual({ contains: ['mandeln'], traces: [], unknown: [] });
   });
 
   it('kennt jede der 14 Gruppen', () => {

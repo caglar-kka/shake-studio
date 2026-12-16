@@ -1,4 +1,5 @@
-import { ALLERGENS, EU_GROUPS, type Allergen, type EuGroup, type Food, type FoodTag } from './lebensmittel';
+import { allergenStatus } from './allergenfilter';
+import type { Allergen, EuGroup, Food, FoodTag } from './lebensmittel';
 import { stepText, type Portions, type ScaledIngredient } from './portion';
 import type { LocalizedText } from './pruefen';
 import type { Step } from './rezepte';
@@ -74,14 +75,13 @@ export interface AllergenSummary {
   unknownNotes: LocalizedText[];
 }
 
+/** Nach der gemeinsamen Regel: Eine Gruppe steht nur beim stärksten ihrer Status. */
 export function allergenSummary(foods: readonly Food[]): AllergenSummary {
-  const contained = new Set(foods.flatMap((food) => food.allergens.contains));
-  const traces = new Set(foods.flatMap((food) => food.allergens.mayContain));
-  const unknown = new Set(foods.flatMap((food) => food.allergens.unknown));
+  const { contains, traces, unknown } = allergenStatus(foods);
   return {
-    contains: ALLERGENS.filter((allergen) => contained.has(allergen)),
-    mayContain: ALLERGENS.filter((allergen) => traces.has(allergen) && !contained.has(allergen)),
-    unknown: EU_GROUPS.filter((group) => unknown.has(group)),
+    contains,
+    mayContain: traces,
+    unknown,
     unknownNotes: foods.flatMap((food) => (food.allergens.unknownNote ? [food.allergens.unknownNote] : [])),
   };
 }
