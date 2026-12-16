@@ -102,7 +102,10 @@ const bottom = el(
   el('div', { class: 'safety-bar', role: 'note' }, icon('info'), el('span', {}, t('sicherheit.satz'))),
   nav,
 );
-root.replaceChildren(main, bottom);
+/** Steht über jeder Ansicht, solange der gespeicherte Filter nicht lesbar ist. */
+const filterAlarm = el('p', { class: 'filter-defekt', role: 'alert' }, t('filter.defekt'));
+filterAlarm.hidden = true;
+root.replaceChildren(filterAlarm, main, bottom);
 watchSpace(root, bottom);
 
 const header = (...actions: Node[]) =>
@@ -135,6 +138,7 @@ async function loadMixerSettings(): Promise<void> {
 /** Jede Änderung des Filters läuft hier durch, auch in bereits gebaute Ansichten. */
 function setFilterState(next: FilterLoad): void {
   allergenFilter = next;
+  filterAlarm.hidden = next.status !== 'defekt';
   showMarks(next.gruppen, overviewPage, main);
 }
 
@@ -148,10 +152,6 @@ function rememberFood(foodId: string): void {
   void userStore.addRecent(foodId).then((next) => (recentFoodIds = next));
 }
 
-/** Ein nicht lesbarer Filter darf nicht unbemerkt wie „kein Filter“ wirken. */
-function warnIfFilterBroken(): void {
-  if (allergenFilter.status === 'defekt') status.textContent = t('filter.defekt');
-}
 
 const data = load();
 if (data) registerRecipes(data.collection.recipes, data.foods);
@@ -377,7 +377,6 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
     main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo, actions));
   }
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
-  warnIfFilterBroken();
   setTitle(shake?.name ?? t('shakes.titel'));
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
@@ -396,7 +395,6 @@ async function renderFavorites(): Promise<boolean> {
   const list = shakeList(shakes, mixerFoods(data.foods), allergenFilter.gruppen, photos);
   const problem = own.status === 'defekt' ? 'shakes.defekt' : undefined;
   main.replaceChildren(page(...favoritesView(favoriteRecipes(), { list, count: shakes.length }, problem)));
-  warnIfFilterBroken();
   return true;
 }
 
@@ -441,7 +439,6 @@ function renderMixer(initial: boolean): void {
     bottom.insertBefore(bar, status);
     setTitle(t(draft.edit ? 'bearbeiten.titel' : 'mixer.titel'));
   }
-  warnIfFilterBroken();
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
 }

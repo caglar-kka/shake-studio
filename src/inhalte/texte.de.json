@@ -159,7 +159,7 @@
   "filter.hinweis": "Allergenfilter: {n}. Auch ohne Markierung sind Spuren unbekannt. Prüfe die Packung.",
   "filter.warnung.unbekannt": "unbekannt, ob enthalten: {n}",
   "filter.warnung.fremd": "Eine Zutat kennt diese App-Version nicht. Sie lässt sich nicht gegen den Filter prüfen.",
-  "filter.defekt": "Der gespeicherte Allergenfilter ist nicht lesbar. Es ist gerade nichts ausgeblendet. Bitte wähle den Filter neu.",
+  "filter.defekt": "Der gespeicherte Allergenfilter ist nicht lesbar. Gerade wird nichts ausgeblendet oder markiert. Bitte wähle den Filter im Mixer unter ",
 
   "mixer.tiefgekuehlt": "tiefgekühlt",
   "mixer.tiefgekuehlt.schalter": "{n} tiefgekühlt",

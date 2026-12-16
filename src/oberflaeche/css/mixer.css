@@ -209,3 +209,5 @@
 /* Markierung nach dem Allergenfilter: je Angabe eine Zeile. */
 .filter-warnung > strong, .filter-warnung > span { display: block; }
 .filter-hinweis { color: var(--color-text-secondary); font-size: var(--font-size-caption); }
+
+.filter-defekt { padding: var(--space-3); background: var(--color-danger-bg); color: var(--color-danger-text); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); }
