@@ -304,11 +304,11 @@ async function replaceDraft(next: Draft, hash: string): Promise<void> {
 }
 
 /** Rezept (1 Portion) oder eigenen Shake als neue Mischung laden; der Allergenfilter gilt. */
-async function loadToMixer(ingredients: Parameters<typeof loadDraft>[0]): Promise<void> {
+async function loadToMixer(ingredients: Parameters<typeof loadDraft>[0], source: Draft['source']): Promise<void> {
   if (!data) return;
   // Frisch lesen: Der Filter kann in einem anderen Tab gesetzt worden sein.
   await loadMixerSettings();
-  await replaceDraft(loadDraft(ingredients, mixerFoods(data.foods), allergenFilter.gruppen), MIXER_HREF);
+  await replaceDraft(loadDraft(ingredients, mixerFoods(data.foods), allergenFilter.gruppen, source), MIXER_HREF);
 }
 
 /** „Bearbeiten“: Läuft die Bearbeitung dieses Shakes schon, geht sie weiter. */
@@ -373,7 +373,7 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
   } else if (shake) {
     const back = fromFavorites ? ({ href: FAVORITES_HREF, label: 'zurueck.favoriten' } as const) : undefined;
     const photo = photoSection(shake.name, photos.get(shake.id) ?? null, failed, photoActions(shake.id));
-    const actions = { edit: () => startEdit(shake), load: () => void loadToMixer(shake.ingredients) };
+    const actions = { edit: () => startEdit(shake), load: () => void loadToMixer(shake.ingredients, { name: shake.name, portion: false }) };
     main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back, photo, actions));
   }
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
@@ -471,7 +471,7 @@ function render(initial = false): void {
       openedRecipe = recipe.id;
       const back = list === 'favoriten' ? { href: FAVORITES_HREF, label: t('zurueck.favoriten') } : undefined;
       const ingredients = recipe.ingredients.map(({ foodId, amount }) => ({ foodId, amount }));
-      main.replaceChildren(detail(recipe, data.foods, back, () => void loadToMixer(ingredients)));
+      main.replaceChildren(detail(recipe, data.foods, back, () => void loadToMixer(ingredients, { name: recipe.title.de, portion: true })));
       setTitle(recipe.title.de);
     } else {
       main.replaceChildren(header(), page(...notFound(OVERVIEW_HREF)));

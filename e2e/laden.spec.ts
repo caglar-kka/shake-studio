@@ -11,6 +11,8 @@ test('Rezept laden: 1 Portion, auch wenn 2 eingestellt sind', async ({ page }) =
   await expect(chips(page)).toHaveCount(6);
   await expect(chips(page).first()).toHaveText('Vollmilch 3,5 % · 250 ml');
   await expect(page.locator('.uebernahme')).toHaveCount(0);
+  await expect(page.locator('.mix-geladen')).toContainText('Geladen: Nuss-Honig-Shake (1 Portion)');
+  await expect(page.locator('.mix-geladen')).toContainText('Vollmilch 3,5 % 250 ml');
   // Das Rezept selbst bleibt, wie es ist.
   await page.goto('/#/rezept/nuss-honig-shake');
   await expect(page.locator('.ingredient-row', { hasText: 'Vollmilch' })).toContainText('250 ml');

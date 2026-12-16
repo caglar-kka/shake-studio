@@ -374,6 +374,8 @@
   "ersetzen.folge.bearbeiten": "Du bearbeitest gerade „{n}“. Nicht gespeicherte Änderungen gehen verloren.",
   "laden.knopf": "In den Mixer laden",
   "laden.rezept": "1 Portion in den Mixer laden",
+  "geladen.titel": "Geladen: {n}",
+  "geladen.portion": "Geladen: {n} (1 Portion)",
   "uebernahme.titel": "Nicht vollständig übernommen:",
   "uebernahme.unbekannt": "Eine Zutat kennt diese App-Version nicht („{n}“). Sie wurde nicht übernommen.",
   "uebernahme.filter": "nicht übernommen wegen deines Allergenfilters ({n}).",

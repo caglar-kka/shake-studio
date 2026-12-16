@@ -45,6 +45,8 @@ export interface Draft extends PhotoChoice {
   edit?: { original: SavedShake; loaded: Mix };
   /** Was beim Laden nicht oder nicht ganz in den Mixer kam. */
   gaps?: Gap[];
+  /** Was in den Mixer geladen wurde; `portion`: 1 Portion eines Rezepts. */
+  source?: { name: string; portion: boolean };
 }
 
 /** Die Zutaten, die beim Speichern geschrieben würden. */
@@ -67,9 +69,10 @@ export function loadDraft(
   ingredients: readonly ShakeIngredient[],
   foods: readonly Food[],
   filter: readonly EuGroup[],
+  source?: Draft['source'],
 ): Draft {
   const { mix, frozen, gaps } = loadIntoMixer(ingredients, foods, filter);
-  return { ...emptyDraft(), mix, frozen, gaps };
+  return { ...emptyDraft(), mix, frozen, gaps, ...(source ? { source } : {}) };
 }
 
 /** Nennt jede Zutat, die nicht oder nicht ganz im Mixer ist, mit Grund. */
@@ -418,6 +421,19 @@ export function mixerView(
     }),
   );
 
+  /* ---------- Was geladen wurde, mit den Mengen ---------- */
+  const loaded = el('div', { class: 'mix-geladen', role: 'status' });
+  refreshers.push(() => {
+    const entries = draft.source ? ingredientsNow() : [];
+    loaded.hidden = entries.length === 0;
+    if (!draft.source || entries.length === 0) return loaded.replaceChildren();
+    const title = draft.source.portion ? 'geladen.portion' : 'geladen.titel';
+    loaded.replaceChildren(
+      el('strong', {}, t(title, draft.source.name)),
+      el('ul', {}, ...entries.map(({ food, amount }) => el('li', {}, `${food.name.de} ${formatNumber(amount)} ${food.mixer!.unit}`))),
+    );
+  });
+
   /* ---------- Kategorien ---------- */
   const categories = MIXER_GROUPS.map((group) => {
     const members = foods.filter((food) => food.mixer?.group === group);
@@ -539,7 +555,8 @@ export function mixerView(
     if (!draft.edit) {
       draft.name = '';
       delete draft.gaps;
-      notice.replaceChildren();
+      delete draft.source;
+      notice.replaceChildren(loaded);
     }
     discardPhoto(draft);
     update();
@@ -551,7 +568,7 @@ export function mixerView(
   update();
   search();
 
-  const notice = el('div', { class: 'mixer-hinweis' }, ...gapNotice(draft, foods));
+  const notice = el('div', { class: 'mixer-hinweis' }, loaded, ...gapNotice(draft, foods));
   const cancel = el('button', { class: 'mixer-kopf__abbrechen', type: 'button' }, t('abbrechen'));
   cancel.addEventListener('click', () => onCancelEdit?.());
   const page = el(

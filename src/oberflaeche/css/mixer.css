@@ -17,6 +17,9 @@
 .mixer-kopf :focus-visible { outline-color: var(--color-on-primary); }
 .mixer-kopf__abbrechen { min-height: var(--touch-min); padding: 0; border: 0; background: transparent; color: var(--color-on-primary); font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); text-decoration: underline; }
 .uebernahme ul { margin-top: var(--space-1); padding-left: var(--space-4); list-style: disc; }
+.mix-geladen { padding: var(--space-2) var(--space-3); border: var(--border-width-control) solid var(--color-primary); border-radius: var(--radius-small); font-size: var(--font-size-caption); }
+.mix-geladen ul { display: flex; flex-wrap: wrap; column-gap: var(--space-3); }
+.mix-geladen + .uebernahme { margin-top: var(--space-1); }
 
 /* Flache Kopfzeile der Zusammenstellung */
 .mixer-kopf--flach { padding: calc(2px + env(safe-area-inset-top)) var(--space-4) 2px; }

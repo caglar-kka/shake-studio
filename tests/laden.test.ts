@@ -56,6 +56,35 @@ describe('Rezept in den Mixer laden', () => {
   });
 });
 
+describe('Nach dem Laden erkennbar', () => {
+  const geladen = (root: Element) => root.descendants().find((node) => node.attributes.class === 'mix-geladen')!;
+  const recipe = () => validCollection().recipes.find((entry) => entry.id === 'nuss-honig-shake')!;
+
+  it('nennt Namen und Mengen', () => {
+    const draft = loadDraft(recipe().ingredients, foods(), [], { name: recipe().title.de, portion: true });
+    const notice = geladen(wrap(mixerView(draft, foods()).content));
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toContain('Geladen: Nuss-Honig-Shake (1 Portion)');
+    expect(notice.all('li')).toHaveLength(recipe().ingredients.length);
+    expect(notice.textContent).toContain('Vollmilch 3,5 % 250 ml');
+  });
+
+  it('verschwindet mit „Leeren“', () => {
+    const draft = loadDraft(recipe().ingredients, foods(), [], { name: 'Eigener', portion: false });
+    const view = mixerView(draft, foods());
+    const page = wrap([...view.content, view.bar]);
+    expect(geladen(page).textContent).toContain('Geladen: Eigener');
+    page.all('button').find((node) => node.textContent === 'Leeren')!.click();
+    expect(geladen(page).hidden).toBe(true);
+    expect(draft.source).toBeUndefined();
+  });
+
+  it('fehlt ohne Laden', () => {
+    const draft = { ...loadDraft(recipe().ingredients, foods(), []) };
+    expect(geladen(wrap(mixerView(draft, foods()).content)).hidden).toBe(true);
+  });
+});
+
 describe('Eigenen Shake in den Mixer laden', () => {
   it('nennt Höchstmenge und unbekannte Zutat, behält „tiefgekühlt“ und ändert die Quelle nicht', () => {
     const frozen = foods().find((food) => food.frozenSwitch)!;
