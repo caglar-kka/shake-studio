@@ -2,6 +2,7 @@ import './css/tokens.css';
 import './css/components.css';
 import './css/layout.css';
 import './css/mixer.css';
+import './css/schmal.css';
 import legal from 'virtual:rechtliches';
 import lebensmittel from '../inhalte/lebensmittel.json';
 import rezepte from '../inhalte/rezepte.json';
@@ -25,6 +26,7 @@ import { backupFileName, createBackup } from '../kern/sicherung';
 import { registerSW } from 'virtual:pwa-register';
 import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
+import { watchSpace } from './platz';
 import { emptyDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem,shakesView, shakeView, summaryView } from './mixer';
 import { confirmDelete, confirmPhotoDelete, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import type { Photo, PhotoEntry } from '../kern/foto';
@@ -98,6 +100,7 @@ const bottom = el(
   nav,
 );
 root.replaceChildren(main, bottom);
+watchSpace(root, bottom);
 
 const header = (...actions: Node[]) =>
   el('header', { class: 'app-header' }, el('span', { class: 'brand' }, icon('cup-soda'), el('span', {}, t('app.name'))), ...actions);

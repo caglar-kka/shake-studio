@@ -228,10 +228,12 @@
   --font-size-body: 1rem;
   --font-size-label: 0.9375rem;
   --font-size-card-title: 1.0625rem;
-  --font-size-section: 1.25rem;
-  --font-size-title: 1.75rem;
-  --font-size-hero: 1.875rem;
-  --font-size-number: 2rem;
+  /* Große Schrift ist an die Bildschirmbreite gebunden, sonst passen bei 200 % auf 320 px
+     keine langen Wörter in eine Zeile. Bei normaler Schrift gilt der rem-Wert. */
+  --font-size-section: min(1.25rem, 11vw);
+  --font-size-title: min(1.75rem, 12vw);
+  --font-size-hero: min(1.875rem, 12vw);
+  --font-size-number: min(2rem, 12vw);
   --font-size-nav: 0.8125rem;
   --font-weight-normal: 400;
   --font-weight-medium: 500;
@@ -243,40 +245,42 @@
   /* ---------------------------------------------------------------------
      4. RAUM, RADIEN, KOMPONENTENGRÖSSEN
      --------------------------------------------------------------------- */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
+  /* Abstände, Tasten und Symbole wachsen mit der Schrift, aber nur bis zum Maß bei 320 px
+     Breite: Der Platz gehört bei großer Schrift dem Text. */
+  --space-1: min(0.25rem, 1.25vw);
+  --space-2: min(0.5rem, 2.5vw);
+  --space-3: min(0.75rem, 3.75vw);
+  --space-4: min(1rem, 5vw);
+  --space-5: min(1.25rem, 6.25vw);
+  --space-6: min(1.5rem, 7.5vw);
+  --space-8: min(2rem, 10vw);
+  --space-10: min(2.5rem, 12.5vw);
   --radius-small: 0.75rem;
   --radius-card: 1.125rem;
   --radius-hero: 1.5rem;
   --radius-pill: 999px;
-  --touch-min: 2.75rem;
-  --button-height: 3.25rem;
-  --screen-padding: 1rem;
+  --touch-min: min(2.75rem, 17.5vw);
+  --button-height: min(3.25rem, 20vw);
+  --screen-padding: min(1rem, 5vw);
   --content-max: 72rem;
   --content-narrow: 40rem;
   --hero-height: 16.25rem;
   --nav-min-height: 4rem;
   --card-image-ratio: 4 / 3;
   --hero-image-ratio: 13 / 8;
-  --ingredient-image-size: 3rem;
-  --ring-size: 7.75rem;
-  --ring-thickness: 0.8rem;
+  --ingredient-image-size: min(3rem, 15vw);
+  --ring-size: min(7.75rem, 60vw);
+  --ring-thickness: min(0.8rem, 4vw);
   --ring-key-size: 1.15rem;
   --font-size-key: 0.6875rem;
   --border-width: 1px;
   --border-width-control: 1.5px;
 
   /* Icons (Lucide, Strichbreite zentral) */
-  --icon-size-sm: 1rem;
-  --icon-size-md: 1.25rem;
-  --icon-size-lg: 1.5rem;
-  --icon-size-xl: 2rem;
+  --icon-size-sm: min(1rem, 5vw);
+  --icon-size-md: min(1.25rem, 6.25vw);
+  --icon-size-lg: min(1.5rem, 7.5vw);
+  --icon-size-xl: min(2rem, 10vw);
   --icon-stroke: 2;
 
   /* Fokus (sichtbar auf hellen und dunklen Flächen) */

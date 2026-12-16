@@ -156,12 +156,12 @@
  * bliebe dafür kein Platz; dort scrollt die ganze Seite.
  */
 @media (min-height: 30rem) {
-  .app-shell[data-ansicht="mixer"] { height: 100vh; height: 100dvh; min-height: 0; }
-  [data-ansicht="mixer"] .app-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
-  [data-ansicht="mixer"] .mixer-seite { flex: 1; min-height: 0; }
-  [data-ansicht="mixer"] :is(.mixer-liste, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
-  [data-ansicht="mixer"] :is(.mixer-liste, .mixer-treffer) > * { flex: none; }
-  [data-ansicht="mixer"] .mixer-warnung { max-height: 30vh; overflow-y: auto; }
+  .app-shell[data-ansicht="mixer"]:not([data-eng]) { height: 100vh; height: 100dvh; min-height: 0; }
+  [data-ansicht="mixer"]:not([data-eng]) .app-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+  [data-ansicht="mixer"]:not([data-eng]) .mixer-seite { flex: 1; min-height: 0; }
+  [data-ansicht="mixer"]:not([data-eng]) :is(.mixer-liste, .mixer-treffer) { flex: 1; min-height: 0; overflow-y: auto; }
+  [data-ansicht="mixer"]:not([data-eng]) :is(.mixer-liste, .mixer-treffer) > * { flex: none; }
+  [data-ansicht="mixer"]:not([data-eng]) .mixer-warnung { max-height: 30vh; overflow-y: auto; }
 }
 
 /*

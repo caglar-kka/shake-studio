@@ -12,6 +12,11 @@ body {
   font-family: var(--font-ui);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
+  /* Nur lange Wörter trennen; die Grenze gilt auch in allen Kindelementen. */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+  overflow-wrap: break-word;
 }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -457,3 +462,4 @@ h1[tabindex="-1"]:focus { outline: none; }
 .dialog h2 { font-size: var(--font-size-section); }
 .status-line { padding: var(--space-2) var(--space-3); background: var(--color-info-bg); color: var(--color-info-text); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); text-align: center; }
 .status-line:empty { padding: 0; }
+.field__input::placeholder { font-size: min(1em, 6vw); }
