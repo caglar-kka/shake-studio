@@ -100,7 +100,7 @@ function gapNotice(draft: Draft, foods: readonly Food[]): HTMLElement[] {
   ];
 }
 
-export const emptyDraft = (): Draft => ({ mix: new Map(), frozen: new Set(), name: '', open: new Set(['fluessig']) });
+export const emptyDraft = (): Draft => ({ mix: new Map(), frozen: new Set(), name: '', open: new Set() });
 
 /** Alle Zutaten mit Mixer-Angaben. */
 export const mixerFoods = (foods: readonly Food[]): Food[] => foods.filter((food) => food.mixer);

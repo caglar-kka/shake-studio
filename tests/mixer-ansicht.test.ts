@@ -56,6 +56,14 @@ describe('Mixer-Ansicht', () => {
     expect(byClass(bar(), 'mixer')[0]!.attributes['aria-label']).toBe('Mixer, leer');
   });
 
+  it('öffnet mit der Kategorie-Übersicht, keine Kategorie offen', () => {
+    expect(emptyDraft().open.size).toBe(0);
+    const { page } = mixer();
+    const heads = byClass(page, 'kategorie__kopf');
+    expect(heads.map((head) => head.attributes['aria-expanded'])).toEqual(Array(8).fill('false'));
+    expect(byClass(page, 'kategorie__inhalt').every((content) => content.hidden)).toBe(true);
+  });
+
   it('zeigt acht aufklappbare Kategorien mit Bild und Zahl der gewählten Zutaten', () => {
     const { draft, page, tile, toggle } = mixer();
     expect(byClass(page, 'kategorie__kopf')).toHaveLength(8);
