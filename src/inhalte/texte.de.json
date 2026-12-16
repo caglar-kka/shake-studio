@@ -159,7 +159,7 @@
   "favoriten.titel": "Favoriten",
   "favoriten.anzahl": "{n} gespeichert",
   "favoriten.leer.titel": "Noch keine Favoriten",
-  "favoriten.leer.text": "Tippe bei einem Rezept auf das Herz, um es hier zu speichern. Favoriten bleiben auf diesem Gerät.",
+  "favoriten.leer.text": "Tippe bei einem Rezept oder eigenen Shake auf das Herz, um es hier zu speichern. Favoriten bleiben auf diesem Gerät.",
   "favoriten.leer.aktion": "Rezepte ansehen",
   "zurueck.favoriten": "Zurück zu den Favoriten",
 
@@ -316,6 +316,8 @@
   "mixer.weniger": "Weniger: {n}",
   "mixer.mehr": "Mehr: {n}",
   "mixer.leinsamen.max": "Mehr Leinsamen geht nicht: höchstens {n} g je Shake.",
+  "mixer.menge": "Menge: {n}",
+  "mixer.menge.begrenzt": "Auf die Höchstmenge {n} begrenzt.",
   "mixer.leeren": "Leeren",
   "mixer.weiter": "Weiter",
   "mixer.erst": "Erst Zutat wählen",

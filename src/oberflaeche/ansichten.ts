@@ -13,22 +13,38 @@ import { card } from './uebersicht';
 
 const draftMark = (key: TextKey) => el('p', { class: 'draft-mark' }, t(key));
 
-export function favoritesView(recipes: readonly Recipe[]): Node[] {
+/** `shakes`: Liste der favorisierten eigenen Shakes; `problem`: warum sie fehlen. */
+export function favoritesView(
+  recipes: readonly Recipe[],
+  shakes?: { list: Node; count: number },
+  problem?: TextKey,
+): Node[] {
+  const count = recipes.length + (shakes?.count ?? 0);
   const head = el(
     'div',
     { class: 'section-head' },
     el('h1', { tabindex: '-1' }, t('favoriten.titel')),
-    el('span', { class: 'section-head__aside', 'aria-live': 'polite' }, t('favoriten.anzahl', recipes.length)),
+    el('span', { class: 'section-head__aside', 'aria-live': 'polite' }, t('favoriten.anzahl', count)),
   );
-  if (recipes.length > 0) {
+  const alert = problem ? [el('p', { role: 'alert' }, t(problem))] : [];
+  if (count > 0) {
     return [
       head,
-      el('div', { class: 'recipe-grid' }, ...recipes.map(card)),
-      el('p', { class: 'draft-line', role: 'note' }, icon('info', 'icon--sm'), t('daten.hinweis')),
+      ...alert,
+      ...(recipes.length > 0
+        ? [
+            el('div', { class: 'recipe-grid' }, ...recipes.map(card)),
+            el('p', { class: 'draft-line', role: 'note' }, icon('info', 'icon--sm'), t('daten.hinweis')),
+          ]
+        : []),
+      ...(shakes && shakes.count > 0
+        ? [el('section', { class: 'stack' }, el('h2', {}, t('shakes.titel')), shakes.list)]
+        : []),
     ];
   }
   return [
     head,
+    ...alert,
     el(
       'div',
       { class: 'empty-state' },

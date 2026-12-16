@@ -218,7 +218,8 @@ export function createUserStore(store: KeyValueStore) {
         }
         return { ok: true, shake };
       }),
-    deleteShake: (id: string): Promise<{ ok: true } | { ok: false; reason: 'defekt' | 'speicher' }> =>
+    /** Entfernt den Shake auch aus den Favoriten; `data` ist dann der neue Stand. */
+    deleteShake: (id: string): Promise<{ ok: true; data?: UserData } | { ok: false; reason: 'defekt' | 'speicher' }> =>
       enqueue(async () => {
         const current = await loadShakes();
         if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
@@ -227,7 +228,16 @@ export function createUserStore(store: KeyValueStore) {
         } catch {
           return { ok: false, reason: 'speicher' };
         }
-        return { ok: true };
+        const user = await load();
+        if (user.status === 'defekt' || !user.data.favorites.includes(id)) return { ok: true };
+        const data = { ...user.data, favorites: user.data.favorites.filter((entry) => entry !== id) };
+        try {
+          await store.set(DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data }));
+        } catch {
+          // Der Shake ist gelöscht; ein übrig gebliebener Favorit wird nirgends angezeigt.
+          return { ok: true };
+        }
+        return { ok: true, data };
       }),
     toggleFavorite: (id: string) =>
       change((data) => ({

@@ -12,7 +12,7 @@ function apply(button: Element): void {
 }
 
 /** Herz-Schalter. Den Klick verarbeitet main.ts über data-favorite. */
-export function heart(recipe: Recipe): HTMLButtonElement {
+export function heart(recipe: Pick<Recipe, 'id'> & { title: { de: string } }): HTMLButtonElement {
   const button = el(
     'button',
     { class: 'icon-btn icon-btn--favorite', type: 'button', 'data-favorite': recipe.id, 'data-title': recipe.title.de },

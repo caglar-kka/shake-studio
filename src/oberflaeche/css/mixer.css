@@ -114,7 +114,18 @@
 .mix-row__text { flex: 1; min-width: 0; line-height: 1.2; }
 .mix-row__name { display: block; font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
 .mix-row__amount { display: block; color: var(--color-text-secondary); font-size: var(--font-size-nav); }
-.mix-row__count { min-width: 1.5rem; text-align: center; font-weight: var(--font-weight-semibold); }
+.mix-row__amount:empty { display: none; }
+.mix-row[data-row] { flex-wrap: wrap; padding-inline: var(--space-2); }
+.mix-row[data-row] .zutatenbild { width: 2rem; height: 2rem; }
+.mix-menge__feld:focus-visible { outline-offset: 0; }
+.mix-row[data-row] .mix-row__text { flex-basis: 5rem; }
+.mix-menge { display: flex; flex: none; align-items: center; gap: var(--space-1); margin-left: auto; }
+.mix-menge__wert { display: flex; align-items: center; gap: 2px; font-size: var(--font-size-nav); }
+/* Mindestens 16 px Schrift, sonst zoomt iOS beim Antippen. */
+.mix-menge__feld { width: 3.25rem; min-height: var(--touch-min); padding: 0 2px; border: var(--border-width-control) solid var(--color-border-control); border-radius: var(--radius-small); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1rem; font-weight: var(--font-weight-semibold); text-align: center; }
+.mix-menge__wert span { min-width: 1.1rem; }
+.mix-row__grenze { flex-basis: 100%; padding: var(--space-2); border-radius: var(--radius-small); background: var(--color-warning-bg); color: var(--color-warning-text); font-size: var(--font-size-caption); }
+.mix-row__grenze:empty { display: none; }
 .mix-btn { display: grid; flex: none; place-items: center; width: var(--touch-min); height: var(--touch-min); border: var(--border-width) solid var(--color-primary); border-radius: 50%; background: var(--color-surface); color: var(--color-primary-text); }
 .mix-btn--mehr { background: var(--color-primary); color: var(--color-on-primary); }
 .mix-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
@@ -177,4 +188,7 @@
 .mix-summe { margin-top: var(--space-2); font-weight: var(--font-weight-semibold); }
 .shake-card { display: flex; flex-direction: column; gap: var(--space-1); color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
 .shake-card__name { font-weight: var(--font-weight-semibold); }
+.shake-item { position: relative; }
+.shake-item .shake-card { padding-right: calc(var(--touch-min) + var(--space-4)); }
+.shake-item__herz { position: absolute; top: var(--space-2); right: var(--space-2); }
 .mixer-inhalt .btn--primary { border-radius: var(--radius-small); }

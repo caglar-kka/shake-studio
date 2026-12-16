@@ -8,6 +8,7 @@ import {
   NAME_MAX,
   parseUserData,
 } from '../src/kern/nutzerdaten';
+import { createBackup, parseBackup } from '../src/kern/sicherung';
 
 /** Nachbau von window.localStorage im Arbeitsspeicher. */
 function memory(initial: Record<string, string> = {}) {
@@ -42,6 +43,28 @@ describe('Favoriten', () => {
     const { users } = memory();
     await Promise.all([users.toggleFavorite('a'), users.toggleFavorite('b'), users.setName('Kim')]);
     expect((await users.load()).data).toEqual({ favorites: ['a', 'b'], name: 'Kim', welcomed: false });
+  });
+});
+
+describe('Favoriten eigener Shakes', () => {
+  it('bleiben nach dem Neuladen, kommen in die Sicherung und verschwinden mit dem Shake', async () => {
+    const { storage, users } = memory();
+    const first = await users.addShake('Eins', [{ foodId: 'banane', amount: 50 }]);
+    const second = await users.addShake('Zwei', [{ foodId: 'banane', amount: 50 }]);
+    if (!first.ok || !second.ok) throw new Error('nicht gespeichert');
+    await users.toggleFavorite(first.shake.id);
+    await users.toggleFavorite(second.shake.id);
+    await users.toggleFavorite('rezept');
+
+    const reloaded = createUserStore(localStorageStore(() => storage));
+    const data = (await reloaded.load()).data;
+    expect(data.favorites).toEqual([first.shake.id, second.shake.id, 'rezept']);
+    const file = createBackup(data, (await reloaded.loadShakes()).shakes, new Date());
+    expect(parseBackup(file)).toMatchObject({ ok: true, backup: { favorites: data.favorites } });
+
+    const result = await reloaded.deleteShake(first.shake.id);
+    expect(result).toMatchObject({ ok: true, data: { favorites: [second.shake.id, 'rezept'] } });
+    expect((await reloaded.load()).data.favorites).toEqual([second.shake.id, 'rezept']);
   });
 });
 

@@ -25,7 +25,7 @@ import { backupFileName, createBackup } from '../kern/sicherung';
 import { registerSW } from 'virtual:pwa-register';
 import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
-import { emptyDraft, mixerFoods, mixerView, savedView, shakesProblem, shakesView, shakeView, summaryView } from './mixer';
+import { emptyDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem,shakesView, shakeView, summaryView } from './mixer';
 import { confirmDelete, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import { detail } from './detail';
 import { el, icon, type IconName } from './dom';
@@ -143,6 +143,7 @@ const overviewView = [header(nameLink()), overviewPage];
 const scroll: Record<ListPage, number> = { rezepte: 0, mixer: 0, favoriten: 0, info: 0 };
 let list: ListPage = 'rezepte';
 let openedRecipe: string | null = null;
+let fromFavorites = false;
 let draft = emptyDraft();
 let lastSaved: SavedShake | null = null;
 /** Verwirft verspätete Antworten aus dem Speicher, wenn inzwischen neu gezeichnet wurde. */
@@ -233,6 +234,7 @@ async function removeShake(shake: SavedShake): Promise<void> {
     announce(result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
     return;
   }
+  if (result.data) showUser(result.data);
   if (lastSaved?.id === shake.id) lastSaved = null;
   history.replaceState(null, '', SHAKES_HREF);
   render();
@@ -252,12 +254,40 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
   const shake = own.shakes.find((entry) => entry.id === id);
   if (own.status === 'defekt') main.replaceChildren(...shakesProblem('shakes.defekt'));
   else if (id === null) main.replaceChildren(...shakesView(own.shakes, foods, filter));
-  else if (shake) main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter));
+  else if (shake) {
+    const back = fromFavorites ? ({ href: FAVORITES_HREF, label: 'zurueck.favoriten' } as const) : undefined;
+    main.replaceChildren(...shakeView(shake, foods, () => void removeShake(shake), filter, back));
+  }
   else main.replaceChildren(...shakesProblem('shakes.fehlt'));
   warnIfFilterBroken();
   setTitle(shake?.name ?? t('shakes.titel'));
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
+}
+
+/** Favoriten: Rezepte und eigene Shakes, die Shakes frisch aus dem Speicher. */
+async function renderFavorites(): Promise<boolean> {
+  if (!data) return false;
+  const current = renderCount;
+  const own = await userStore.loadShakes();
+  await loadMixerSettings();
+  if (current !== renderCount) return false;
+  const shakes = own.shakes.filter((shake) => user.favorites.includes(shake.id));
+  const list = shakeList(shakes, mixerFoods(data.foods), allergenFilter.gruppen);
+  const problem = own.status === 'defekt' ? 'shakes.defekt' : undefined;
+  main.replaceChildren(page(...favoritesView(favoriteRecipes(), { list, count: shakes.length }, problem)));
+  warnIfFilterBroken();
+  return true;
+}
+
+/** Scrollstand und Fokus, nachdem eine Liste gezeichnet ist. */
+function restorePosition(initial: boolean): void {
+  window.scrollTo(0, scroll[list]);
+  const href = openedRecipe === null ? null : recipeHref(openedRecipe);
+  const card = href === null ? null : main.querySelector<HTMLElement>(`a[href="${href}"]`);
+  openedRecipe = null;
+  if (card) card.focus({ preventScroll: true });
+  else if (!initial) focusHeading();
 }
 
 function renderMixer(initial: boolean): void {
@@ -306,6 +336,9 @@ function render(initial = false): void {
   }
 
   const id = recipeIdFromHash(location.hash);
+  // Ein aus den Favoriten geöffneter Shake führt dorthin zurück.
+  if (shakeIdFromHash(location.hash) === null) fromFavorites = false;
+  else if (list === 'favoriten') fromFavorites = true;
   if (id === null) list = pageFromHash(location.hash);
   for (const { page: target, link } of navLinks) {
     if (target === list) link.setAttribute('aria-current', 'page');
@@ -347,8 +380,10 @@ function render(initial = false): void {
     main.replaceChildren(...overviewView);
     setTitle(t('seite.titel'));
   } else if (list === 'favoriten') {
-    main.replaceChildren(page(...favoritesView(favoriteRecipes())));
     setTitle(t('favoriten.titel'));
+    main.replaceChildren();
+    void renderFavorites().then((shown) => shown && restorePosition(initial));
+    return;
   } else {
     const info = infoView(user.name, {
       saveName: async (name) => {
@@ -364,15 +399,10 @@ function render(initial = false): void {
     setTitle(t('info.titel'));
   }
 
-  window.scrollTo(0, scroll[list]);
-  const card =
-    openedRecipe === null ? null : main.querySelector<HTMLElement>(`a[href="${recipeHref(openedRecipe)}"]`);
-  openedRecipe = null;
-  if (card) card.focus({ preventScroll: true });
-  else if (!initial) focusHeading();
+  restorePosition(initial);
 }
 
-/** Herz in Übersicht, Detail und Favoriten. */
+/** Herz in Übersicht, Detail, Favoriten und bei eigenen Shakes. */
 main.addEventListener('click', (event) => {
   const button = (event.target as Element).closest('[data-favorite]');
   const id = button?.getAttribute('data-favorite');
@@ -380,8 +410,7 @@ main.addEventListener('click', (event) => {
   void userStore.toggleFavorite(id).then((result) => {
     if (!saved(result) || list !== 'favoriten' || recipeIdFromHash(location.hash) !== null) return;
     // In der Favoritenansicht verschwindet die Karte; der Fokus geht zur Überschrift.
-    main.replaceChildren(page(...favoritesView(favoriteRecipes())));
-    focusHeading();
+    void renderFavorites().then((shown) => shown && focusHeading());
   });
 });
 
@@ -472,7 +501,7 @@ window.addEventListener('hashchange', (event) => {
 });
 // Änderungen aus einem zweiten Tab übernehmen.
 window.addEventListener('storage', (event) => {
-  const onShakes = location.hash === SHAKES_HREF || shakeIdFromHash(location.hash) !== null;
+  const onShakes = [SHAKES_HREF, FAVORITES_HREF].includes(location.hash) || shakeIdFromHash(location.hash) !== null;
   if (onShakes && (event.key === null || event.key === SHAKES_KEY)) render();
   if (event.key === null || event.key === FILTER_KEY) {
     // Ein in einem anderen Tab gesetzter Filter gilt sofort auch hier.

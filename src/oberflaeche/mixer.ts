@@ -22,6 +22,7 @@ import type { SavedShake, ShakeIngredient } from '../kern/shakes';
 import { searchFoods } from '../kern/zutatensuche';
 import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
+import { heart } from './herz';
 import { mixerGraphic } from './mixer-grafik';
 import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
 import { formatNumber, t, type TextKey } from './texte';
@@ -232,8 +233,54 @@ export function mixerView(
 
   /* ---------- Mengen-Blatt ---------- */
   const amountRows = foods.map((food) => {
-    const value = el('span', { class: 'mix-row__amount' });
-    const count = el('span', { class: 'mix-row__count', 'aria-live': 'polite' });
+    const unit = food.mixer?.unit ?? 'g';
+    const measure = el('span', { class: 'mix-row__amount' });
+    // Textfeld mit Zahlentastatur: type="number" ließe auch Komma, Minus und „e“ zu.
+    const field = el('input', {
+      class: 'mix-menge__feld',
+      type: 'text',
+      inputmode: 'numeric',
+      pattern: '[0-9]*',
+      maxlength: '5',
+      autocomplete: 'off',
+      enterkeyhint: 'done',
+      'aria-label': t('mixer.menge', `${food.name.de} (${unit})`),
+      'data-amount': food.id,
+    });
+    const limit = el('p', { class: 'mix-row__grenze', role: 'status' });
+    let limitTimer: ReturnType<typeof setTimeout> | undefined;
+    const showLimit = (max: number): void => {
+      clearTimeout(limitTimer);
+      limit.textContent = max > 0 ? t('mixer.menge.begrenzt', `${formatNumber(max)} ${unit}`) : '';
+      limitTimer = setTimeout(() => (limit.textContent = ''), 5000);
+    };
+    /** Getippt, aber noch nicht übernommen. */
+    let typed = false;
+    const typedNumber = (): number => (/^\d+$/.test(field.value.trim()) ? Number(field.value.trim()) : 0);
+    // Schon beim Tippen begrenzen: Beim Verlassen über „Fertig“ sähe man den Hinweis nicht mehr.
+    field.addEventListener('input', () => {
+      typed = true;
+      const max = maxAmount(draft.mix, food, foods);
+      if (typedNumber() <= max) return;
+      // Ist nichts mehr frei (Leinsamen), bleibt der alte Wert.
+      if (max > 0) field.value = String(max);
+      showLimit(max);
+    });
+    /** Leer, 0 oder keine ganze Zahl: Der alte Wert kommt zurück, nichts wird entfernt. */
+    const commit = (): void => {
+      if (!typed) return;
+      typed = false;
+      const amount = Math.min(typedNumber(), maxAmount(draft.mix, food, foods));
+      if (amount > 0) draft.mix = new Map(draft.mix).set(food.id, amount);
+      update();
+    };
+    field.addEventListener('change', commit);
+    field.addEventListener('blur', commit);
+    // Antippen markiert den Wert, damit die neue Zahl ihn ersetzt.
+    field.addEventListener('focus', () => field.select?.());
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') field.blur();
+    });
     const stepButton = (name: IconName, label: TextKey, direction: 1 | -1, style: string) => {
       const element = el(
         'button',
@@ -247,6 +294,9 @@ export function mixerView(
         icon(name),
       );
       element.addEventListener('click', () => {
+        // Nicht jeder Browser verlässt das Feld beim Tippen auf eine Taste.
+        commit();
+        limit.textContent = '';
         draft.mix = changeAmount(draft.mix, food, direction, foods);
         update();
       });
@@ -257,8 +307,8 @@ export function mixerView(
     const frost = food.frozenSwitch ? frozenSwitch(draft, food, update) : null;
     refreshers.push(() => {
       const amount = draft.mix.get(food.id) ?? 0;
-      value.textContent = amountText(food, amount);
-      count.textContent = String(Math.round(amount / (food.mixer?.step ?? 1)));
+      measure.textContent = measureText(food, amount) ?? '';
+      if (!typed) field.value = String(amount);
       less.setAttribute('aria-disabled', String(amount === 0));
       more.setAttribute('aria-disabled', String(amount >= maxAmount(draft.mix, food, foods)));
       if (frost) frost.input.checked = draft.frozen.has(food.id);
@@ -271,14 +321,19 @@ export function mixerView(
         'div',
         { class: 'mix-row__text' },
         el('span', { class: 'mix-row__name' }, food.name.de),
-        value,
+        measure,
         ...(frost ? [frost.label] : []),
       ),
-      less,
-      count,
-      more,
+      el(
+        'div',
+        { class: 'mix-menge' },
+        less,
+        el('label', { class: 'mix-menge__wert' }, field, el('span', { 'aria-hidden': 'true' }, unit)),
+        more,
+      ),
+      limit,
     );
-    return { food, element };
+    return { food, element, commit };
   });
   const sheetWarning = el('div', {});
   refreshers.push(() => sheetWarning.replaceChildren(...filterWarning(ingredientsNow(), filter)));
@@ -299,6 +354,8 @@ export function mixerView(
   };
   // Ist der Auslöser inzwischen verschwunden, bekommt die Weiter-Taste den Fokus.
   amountSheet.addEventListener('close', () => {
+    // Esc schließt, ohne dass das Feld vorher verlassen wird.
+    for (const { commit } of amountRows) commit();
     if (opener?.hidden) next.focus?.();
   });
   amounts.addEventListener('click', () => openAmounts(amounts));
@@ -626,15 +683,21 @@ export function savedView(shake: SavedShake, foods: readonly Food[], filter: rea
   ];
 }
 
-export function shakesView(
+const shakeHeart = (shake: SavedShake) => heart({ id: shake.id, title: { de: shake.name } });
+
+/** Karten eigener Shakes mit Herz, neueste zuerst; auch für die Favoriten. */
+export function shakeList(
   shakes: readonly SavedShake[],
   foods: readonly Food[],
   filter: readonly EuGroup[] = [],
-): Node[] {
-  const item = (shake: SavedShake) =>
-    el(
+): HTMLElement {
+  const item = (shake: SavedShake) => {
+    const favorite = shakeHeart(shake);
+    favorite.classList?.add('shake-item__herz');
+    // Das Herz liegt neben dem Link, nicht darin.
+    return el(
       'li',
-      {},
+      { class: 'shake-item' },
       el(
         'a',
         { class: 'card shake-card', href: shakeHref(shake.id) },
@@ -642,12 +705,22 @@ export function shakesView(
         el('span', { class: 'muted' }, `${shakeKcal(shake, foods)} · ${new Date(shake.created).toLocaleDateString('de-DE')}`),
         ...shakeWarning(shake, foods, filter),
       ),
+      favorite,
     );
+  };
+  return el('ul', { class: 'stack' }, ...[...shakes].reverse().map(item));
+}
+
+export function shakesView(
+  shakes: readonly SavedShake[],
+  foods: readonly Food[],
+  filter: readonly EuGroup[] = [],
+): Node[] {
   return [
     head(t('shakes.titel'), { href: MIXER_HREF, label: 'mixer.zurueck' }),
     body(
       shakes.length > 0
-        ? el('ul', { class: 'stack' }, ...[...shakes].reverse().map(item))
+        ? shakeList(shakes, foods, filter)
         : el(
             'div',
             { class: 'empty-state' },
@@ -663,6 +736,7 @@ export function shakeView(
   foods: readonly Food[],
   remove: () => void,
   filter: readonly EuGroup[] = [],
+  back: { href: string; label: TextKey } = { href: SHAKES_HREF, label: 'shakes.zurueck' },
 ): Node[] {
   const trash = button('btn--danger-outline btn--block', 'shakes.loeschen', 'trash');
   trash.addEventListener('click', remove);
@@ -673,7 +747,7 @@ export function shakeView(
       foods.some((food) => food.id === foodId) && (shown.find((entry) => entry.foodId === foodId)?.amount ?? 0) < amount,
   );
   return [
-    head(shake.name, { href: SHAKES_HREF, label: 'shakes.zurueck' }),
+    head(shake.name, back, shakeHeart(shake)),
     body(
       ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
       ...shakeFacts(shake.ingredients, foods, filter),

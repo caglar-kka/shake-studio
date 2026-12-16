@@ -129,7 +129,7 @@ describe('Mixer-Ansicht', () => {
     tap('banane');
     expect(draft.mix.get('banane')).toBe(100);
     expect(bar().textContent).not.toMatch(/kcal|Eiweiß/);
-    expect(page.textContent).toContain('100 g (1 kleine Banane)');
+    expect(page.textContent).toContain('1 kleine Banane');
     expect(button('Weiter')!.attributes['aria-disabled']).toBe('false');
     button('Leeren')!.click();
     expect(draft.mix.size).toBe(0);
@@ -183,6 +183,89 @@ describe('Mixer-Ansicht', () => {
     const graphic = byClass(page, 'mixer')[0]!;
     expect(graphic.all('img')).toHaveLength(0);
     expect(graphic.textContent).toBe('');
+  });
+});
+
+describe('Menge eintippen', () => {
+  const setup = (...ids: string[]) => {
+    const view = mixer();
+    for (const id of ids) view.tile(id).click();
+    const field = (id: string) => view.find('data-amount', id)[0]! as Element & { value: string };
+    const type = (id: string, value: string) => {
+      field(id).value = value;
+      field(id).fire('input');
+    };
+    const enter = (id: string, value: string) => {
+      type(id, value);
+      field(id).fire('blur');
+    };
+    const note = () => byClass(view.page, 'mix-row__grenze').map((node) => node.textContent).join('');
+    return { ...view, field, type, enter, note };
+  };
+
+  it('zeigt die Menge im Feld mit Zahlentastatur und übernimmt jede ganze Zahl', () => {
+    const { draft, field, enter, tap, chips, page } = setup('banane');
+    expect(field('banane').value).toBe('50');
+    expect(field('banane').attributes.inputmode).toBe('numeric');
+    const label = byClass(page, 'mix-menge__wert').find((node) => node.children.includes(field('banane')))!;
+    expect(label.textContent).toBe('g');
+    enter('banane', '137');
+    expect(draft.mix.get('banane')).toBe(137);
+    expect(chips()[0]!.textContent).toContain('137 g');
+    tap('banane');
+    expect(field('banane').value).toBe('187');
+    tap('banane', -1);
+    expect(draft.mix.get('banane')).toBe(137);
+  });
+
+  it('übernimmt das Getippte auch, wenn eine Taste das Feld nicht verlässt', () => {
+    const { draft, type, tap } = setup('banane');
+    type('banane', '10');
+    tap('banane');
+    expect(draft.mix.get('banane')).toBe(60);
+  });
+
+  it('stellt bei leerem Feld, 0 oder keiner ganzen Zahl den alten Wert wieder her', () => {
+    const { draft, field, enter } = setup('banane');
+    for (const value of ['', '0', '12,5', '-5']) {
+      enter('banane', value);
+      expect(draft.mix.get('banane'), value).toBe(50);
+      expect(field('banane').value, value).toBe('50');
+    }
+  });
+
+  it('begrenzt zu hohe Werte sofort und zeigt das kurz an', () => {
+    vi.useFakeTimers();
+    const { draft, field, type, enter, note } = setup('banane');
+    const max = foods().find((food) => food.id === 'banane')!.mixer!.max;
+    type('banane', '99999');
+    expect(field('banane').value).toBe(String(max));
+    expect(note()).toContain('Höchstmenge');
+    vi.advanceTimersByTime(5000);
+    expect(note()).toBe('');
+    enter('banane', '99999');
+    expect(draft.mix.get('banane')).toBe(max);
+    vi.useRealTimers();
+  });
+
+  it('hält die Grenze für Leinsamen auch beim Tippen', () => {
+    const { draft, enter, note } = setup('leinsamen-geschrotet');
+    enter('leinsamen-geschrotet', '50');
+    expect(draft.mix.get('leinsamen-geschrotet')).toBe(20);
+    expect(note()).toContain('20 g');
+  });
+});
+
+describe('Herz bei eigenen Shakes', () => {
+  const shake = { id: 'user:c', name: 'Meins', created: '2026-12-16T10:00:00.000Z', ingredients: [{ foodId: 'banane', amount: 50 }] };
+
+  it('steht in Liste und Detailansicht, in der Liste neben dem Link', () => {
+    for (const view of [shakesView([shake], foods()), shakeView(shake, foods(), () => undefined)]) {
+      const root = wrap(view);
+      const hearts = root.all('button').filter((node) => node.attributes['data-favorite'] === 'user:c');
+      expect(hearts).toHaveLength(1);
+      expect(root.all('a').some((link) => link.descendants().includes(hearts[0]!))).toBe(false);
+    }
   });
 });
 
