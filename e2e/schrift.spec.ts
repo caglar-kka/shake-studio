@@ -128,3 +128,17 @@ for (const art of ['browser', 'text', 'normal'] as const) {
     await pruefe(page, art, 'installieren-info');
   });
 }
+
+test('200 %: große Überschriften wachsen auf das Doppelte', async ({ page, browser }) => {
+  const groessen = (seite: Page) =>
+    seite.locator('h1, h2, .brand').evaluateAll((liste) => liste.map((element) => parseFloat(getComputedStyle(element).fontSize)));
+  const gross = await (await browser.newContext({ viewport: { width: 320, height: 640 }, baseURL: 'http://localhost:4317' })).newPage();
+  await grosseSchrift(gross, 'browser');
+  for (const hash of ['#/', '#/favoriten', '#/info', '#/mixer', '#/rezept/dattel-zimt-shake']) {
+    await starte(page, hash);
+    await starte(gross, hash);
+    const normal = await groessen(page);
+    expect(await groessen(gross), hash).toEqual(normal.map((wert) => wert * 2));
+  }
+  await gross.context().close();
+});

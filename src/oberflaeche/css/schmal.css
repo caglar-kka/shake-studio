@@ -21,9 +21,8 @@
 .bottom-nav__list li { flex-basis: 5em; }
 
 .segmented label { flex-basis: 5em; }
-/* Überschriften: bei normaler Schrift wie bisher, sonst höchstens so groß, dass Wörter passen. */
+/* Überschriften: Lange Wörter werden getrennt, nie nur ein oder zwei Buchstaben. */
 h1, h2, h3 { hyphenate-limit-chars: 9 3 3; }
-:where(h2) { font-size: min(1.5em, 11vw); }
 /* Ohne das begrenzt der Browser Dialoge in em: je größer die Schrift, desto schmaler. */
 .dialog { max-width: calc(100% - var(--space-6)); padding-inline: var(--space-4); }
 

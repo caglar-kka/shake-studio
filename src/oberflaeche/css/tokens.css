@@ -228,11 +228,10 @@
   --font-size-body: 1rem;
   --font-size-label: 0.9375rem;
   --font-size-card-title: 1.0625rem;
-  /* Große Schrift ist an die Bildschirmbreite gebunden, sonst passen bei 200 % auf 320 px
-     keine langen Wörter in eine Zeile. Bei normaler Schrift gilt der rem-Wert. */
-  --font-size-section: min(1.25rem, 11vw);
-  --font-size-title: min(1.75rem, 12vw);
-  --font-size-hero: min(1.875rem, 12vw);
+  /* Überschriften wachsen bei 200 % voll mit; nur die Zahl im Ring ist an die Breite gebunden. */
+  --font-size-section: 1.25rem;
+  --font-size-title: 1.75rem;
+  --font-size-hero: 1.875rem;
   --font-size-number: min(2rem, 12vw);
   --font-size-nav: 0.8125rem;
   --font-weight-normal: 400;
