@@ -22,7 +22,7 @@ import { NAME_MAX } from '../kern/name';
 import type { ScaledIngredient } from '../kern/portion';
 import type { SavedShake, ShakeIngredient } from '../kern/shakes';
 import { lookupFood } from '../kern/zutatensuche';
-import { hintBox, mixAllergens, nutrientRows } from './detail';
+import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto';
 import { heart } from './herz';
@@ -676,7 +676,9 @@ function shakeFacts(
   const { ingredients, unknown, sums } = shakeSums(stored, foods);
   const assumed = assumptions(ingredients);
   const allergy = ingredientFoods(stored, foods);
-  const hints = safetyHints(ingredients).map((hint) => hintBox(hint, 1));
+  // Beeren mit Tiefkühl-Schalter, Schalter aus: Der Erhitzungshinweis bleibt als „Falls tiefgekühlt“ sichtbar.
+  const maybeFrozen = !ingredients.some(needsHeating) && ingredients.some(({ food }) => food.frozenSwitch === true);
+  const hints = [...safetyHints(ingredients).map((hint) => hintBox(hint, 1)), ...(maybeFrozen ? [frozenIfHintBox()] : [])];
 
   const row = ({ food, amount, frozen }: ScaledIngredient) =>
     el('li', {}, `${amountText(food, amount)} ${food.name.de}${frozen ? ` (${t('mixer.tiefgekuehlt')})` : ''}`);
