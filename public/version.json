@@ -1,13 +1,13 @@
 {
   "version": "0.8.0",
   "aenderungen": [
-    "Neu: Shake-Ideen, nach Geschmack oder nach Zutaten. Automatische Ideen, nicht erprobt, fachlich nicht geprüft.",
+    "Neu: Rezepte und eigene Shakes kannst du als Text teilen.",
     "Neu: Vorlieben für die Ideen: „Mag ich besonders“ und „Nicht vorschlagen“.",
-    "Neu: Eigene Zutaten anlegen. Deine Angaben sind ungeprüft.",
-    "Neu: Eigene Shakes bearbeiten, mit Foto speichern und als Text teilen. Auch Rezepte lassen sich teilen.",
-    "Neu: Allergenfilter. Er blendet Zutaten im Mixer aus und markiert Rezepte und eigene Shakes.",
-    "Neu: Jetzt 134 Zutaten im Shake-Mixer. Die Suche versteht auch Tippfehler und andere Namen.",
-    "Neu: Eigene Shakes kannst du als Favorit merken.",
-    "Neu: Ein noch nicht gespeicherter Shake im Mixer bleibt auf deinem Gerät erhalten."
+    "Die Ideen stehen jetzt unten in der Leiste, Info findest du oben rechts.",
+    "Auf der Startseite gibt es jetzt eine Suche und den Filter „Meine“.",
+    "Das KI-Zeichen auf den Bildern ist kleiner und überall gleich.",
+    "In den Ideen siehst du nur noch Richtungen, die auch Vorschläge liefern.",
+    "Der Shake-Name zeigt die Höchstlänge. Meldungen bei vollem Speicher und bei zu großen Sicherungsdateien sind verständlicher.",
+    "Der Mixer warnt, wenn gespeicherte Daten nicht lesbar sind."
   ]
 }

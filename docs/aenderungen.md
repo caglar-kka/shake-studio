@@ -9,7 +9,7 @@ Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Keine neuen Funktionen.
 - Omega-3 mit null Gramm: „0 g“.
 - Der Mixer warnt, wenn gespeicherte Shakes oder eigene Zutaten nicht lesbar sind. Speichern überschreibt in diesem Zustand nichts (getestet).
 - Ideen: Richtungen, die die App nicht von sich aus vorschlagen kann (Frisch, Kaffee, Grün), samt Erklärsatz ausgeblendet; „Nach Zutaten“ bleibt unverändert.
-- `public/version.json`: kurze Liste der neuen Punkte seit 0.7.0, ohne Doppelte; Versionsnummer unverändert.
+- `public/version.json`: kurze Liste nur der Punkte, die seit dem bei Netlify liegenden Stand 0.8.0 (17.12. nachmittags, nach Commit 6962ca9) neu sind, in Alltagssätzen; Versionsnummer unverändert.
 
 # Noch ohne neue Versionsnummer: Generator-Oberfläche (Teil 5)
 
