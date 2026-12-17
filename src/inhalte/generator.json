@@ -1,0 +1,1160 @@
+{
+  "schemaVersion": 1,
+  "hinweis": "Rollen, Richtungen und Regeln für die automatischen Shake-Ideen. Nichts davon ist fachlich geprüft. Eine Zutat schlägt die App nur selbst vor, wenn sie unter „belegt“ steht (Menge und Zubereitung aus den 12 Rezepten).",
+  "rollen": {
+    "vollmilch-3-5": [
+      "fluessig"
+    ],
+    "naturjoghurt-3-5": [
+      "basis",
+      "cremig"
+    ],
+    "joghurt-10": [
+      "basis",
+      "cremig"
+    ],
+    "speisequark-20": [
+      "basis",
+      "cremig"
+    ],
+    "schlagsahne-30": [
+      "fett",
+      "cremig"
+    ],
+    "vanilleeis": [
+      "eis",
+      "cremig"
+    ],
+    "banane": [
+      "frucht",
+      "cremig"
+    ],
+    "mango": [
+      "frucht",
+      "tropisch"
+    ],
+    "beeren": [
+      "frucht",
+      "beere"
+    ],
+    "avocado": [
+      "cremig",
+      "fett"
+    ],
+    "datteln": [
+      "trockenfrucht",
+      "suess"
+    ],
+    "walnuesse": [
+      "nuss"
+    ],
+    "haselnuesse": [
+      "nuss"
+    ],
+    "mandeln-gemahlen": [
+      "nuss"
+    ],
+    "erdnussmus": [
+      "mus",
+      "cremig"
+    ],
+    "haferflocken": [
+      "getreide"
+    ],
+    "leinsamen-geschrotet": [
+      "samen"
+    ],
+    "backkakao": [
+      "schoko"
+    ],
+    "honig": [
+      "suess"
+    ],
+    "rapsoel": [
+      "fett"
+    ],
+    "zimt-gemahlen": [
+      "gewuerz"
+    ],
+    "fettarme-milch-1-5": [
+      "fluessig"
+    ],
+    "buttermilch": [
+      "fluessig"
+    ],
+    "kefir": [
+      "fluessig"
+    ],
+    "haferdrink": [
+      "fluessig"
+    ],
+    "sojadrink": [
+      "fluessig"
+    ],
+    "mandeldrink": [
+      "fluessig"
+    ],
+    "wasser": [
+      "fluessig",
+      "frisch"
+    ],
+    "orangensaft": [
+      "fluessig",
+      "saft"
+    ],
+    "apfelsaft": [
+      "fluessig",
+      "saft"
+    ],
+    "skyr-natur": [
+      "basis",
+      "cremig"
+    ],
+    "magerquark": [
+      "basis",
+      "cremig"
+    ],
+    "naturjoghurt-1-5": [
+      "basis",
+      "cremig"
+    ],
+    "sojajoghurt-natur": [
+      "basis",
+      "cremig"
+    ],
+    "erdbeeren": [
+      "frucht",
+      "beere"
+    ],
+    "himbeeren": [
+      "frucht",
+      "beere"
+    ],
+    "heidelbeeren": [
+      "frucht",
+      "beere"
+    ],
+    "kirschen": [
+      "frucht",
+      "beere"
+    ],
+    "apfel": [
+      "frucht"
+    ],
+    "birne": [
+      "frucht"
+    ],
+    "pfirsich": [
+      "frucht"
+    ],
+    "ananas": [
+      "frucht",
+      "tropisch"
+    ],
+    "kiwi": [
+      "frucht",
+      "frisch"
+    ],
+    "orange": [
+      "frucht"
+    ],
+    "spinat": [
+      "gemuese",
+      "gruen"
+    ],
+    "gurke": [
+      "gemuese",
+      "gruen",
+      "frisch"
+    ],
+    "moehre": [
+      "gemuese"
+    ],
+    "cashewkerne": [
+      "nuss"
+    ],
+    "erdnuesse": [
+      "nuss"
+    ],
+    "mandelmus": [
+      "mus",
+      "cremig"
+    ],
+    "chiasamen": [
+      "samen"
+    ],
+    "dinkelflocken": [
+      "getreide"
+    ],
+    "haferkleie": [
+      "getreide"
+    ],
+    "ahornsirup": [
+      "suess"
+    ],
+    "zitronensaft": [
+      "sauer",
+      "frisch"
+    ],
+    "schokoladeneis": [
+      "eis",
+      "cremig",
+      "schoko"
+    ],
+    "eiswuerfel": [
+      "frisch"
+    ],
+    "magermilch": [
+      "fluessig"
+    ],
+    "laktosefreie-vollmilch": [
+      "fluessig"
+    ],
+    "molke-natur": [
+      "fluessig"
+    ],
+    "reisdrink": [
+      "fluessig"
+    ],
+    "kokoswasser": [
+      "fluessig",
+      "tropisch",
+      "frisch"
+    ],
+    "ananassaft": [
+      "fluessig",
+      "saft",
+      "tropisch"
+    ],
+    "kirschsaft": [
+      "fluessig",
+      "saft",
+      "beere"
+    ],
+    "traubensaft": [
+      "fluessig",
+      "saft"
+    ],
+    "moehrensaft": [
+      "fluessig",
+      "saft"
+    ],
+    "rote-bete-saft": [
+      "fluessig",
+      "saft"
+    ],
+    "kaffee-aufgebrueht": [
+      "fluessig",
+      "kaffee"
+    ],
+    "espresso-aufgebrueht": [
+      "fluessig",
+      "kaffee"
+    ],
+    "gruener-tee-aufgebrueht": [
+      "fluessig",
+      "tee"
+    ],
+    "schwarzer-tee-aufgebrueht": [
+      "fluessig",
+      "tee"
+    ],
+    "kakaogetraenk": [
+      "fluessig",
+      "schoko"
+    ],
+    "koerniger-frischkaese": [
+      "basis",
+      "cremig"
+    ],
+    "laktosefreier-naturjoghurt": [
+      "basis",
+      "cremig"
+    ],
+    "seidentofu": [
+      "basis",
+      "cremig"
+    ],
+    "frischkaese-natur": [
+      "basis",
+      "cremig"
+    ],
+    "ricotta": [
+      "basis",
+      "cremig"
+    ],
+    "brombeeren": [
+      "frucht",
+      "beere"
+    ],
+    "rote-johannisbeeren": [
+      "frucht",
+      "beere"
+    ],
+    "nektarine": [
+      "frucht"
+    ],
+    "aprikose": [
+      "frucht"
+    ],
+    "pflaume": [
+      "frucht"
+    ],
+    "mandarine": [
+      "frucht"
+    ],
+    "weintrauben": [
+      "frucht"
+    ],
+    "wassermelone": [
+      "frucht",
+      "frisch"
+    ],
+    "honigmelone": [
+      "frucht",
+      "frisch"
+    ],
+    "papaya": [
+      "frucht",
+      "tropisch"
+    ],
+    "maracuja-passionsfrucht": [
+      "frucht",
+      "tropisch"
+    ],
+    "granatapfel": [
+      "frucht"
+    ],
+    "frische-feigen": [
+      "frucht"
+    ],
+    "kaki": [
+      "frucht"
+    ],
+    "kokosfruchtfleisch": [
+      "frucht",
+      "tropisch",
+      "fett"
+    ],
+    "cranberries": [
+      "frucht",
+      "beere"
+    ],
+    "guave": [
+      "frucht",
+      "tropisch"
+    ],
+    "apfelmus-ungesuesst": [
+      "frucht",
+      "cremig"
+    ],
+    "getrocknete-aprikosen": [
+      "trockenfrucht",
+      "suess"
+    ],
+    "getrocknete-feigen": [
+      "trockenfrucht",
+      "suess"
+    ],
+    "rosinen": [
+      "trockenfrucht",
+      "suess"
+    ],
+    "trockenpflaumen": [
+      "trockenfrucht",
+      "suess"
+    ],
+    "getrocknete-cranberries": [
+      "trockenfrucht",
+      "beere",
+      "suess"
+    ],
+    "gruenkohl": [
+      "gemuese",
+      "gruen"
+    ],
+    "feldsalat": [
+      "gemuese",
+      "gruen"
+    ],
+    "rote-bete-gekocht": [
+      "gemuese"
+    ],
+    "stangensellerie": [
+      "gemuese",
+      "gruen",
+      "frisch"
+    ],
+    "kuerbis-gekocht": [
+      "gemuese",
+      "cremig"
+    ],
+    "suesskartoffel-gekocht": [
+      "gemuese",
+      "cremig"
+    ],
+    "zucchini": [
+      "gemuese",
+      "gruen"
+    ],
+    "pistazien": [
+      "nuss"
+    ],
+    "pekannuesse": [
+      "nuss"
+    ],
+    "macadamianuesse": [
+      "nuss"
+    ],
+    "haselnussmus": [
+      "mus",
+      "cremig"
+    ],
+    "cashewmus": [
+      "mus",
+      "cremig"
+    ],
+    "tahin-sesammus": [
+      "mus",
+      "samen",
+      "cremig"
+    ],
+    "sonnenblumenkerne": [
+      "samen"
+    ],
+    "kuerbiskerne": [
+      "samen"
+    ],
+    "sesam": [
+      "samen"
+    ],
+    "hirseflocken": [
+      "getreide"
+    ],
+    "weizenkeime": [
+      "getreide"
+    ],
+    "gepuffter-amaranth": [
+      "getreide"
+    ],
+    "cornflakes": [
+      "getreide"
+    ],
+    "knuspermuesli": [
+      "getreide"
+    ],
+    "kokosmilch": [
+      "fett",
+      "tropisch",
+      "cremig"
+    ],
+    "kokosraspeln": [
+      "fett",
+      "tropisch"
+    ],
+    "leinoel": [
+      "fett"
+    ],
+    "walnussoel": [
+      "fett"
+    ],
+    "ingwer": [
+      "gewuerz",
+      "frisch"
+    ],
+    "zartbitterschokolade": [
+      "schoko"
+    ],
+    "vanillezucker": [
+      "suess",
+      "gewuerz"
+    ],
+    "limettensaft": [
+      "sauer",
+      "frisch"
+    ],
+    "zucker": [
+      "suess"
+    ],
+    "nuss-nougat-creme": [
+      "schoko",
+      "suess",
+      "cremig"
+    ],
+    "basilikum": [
+      "kraut",
+      "frisch"
+    ],
+    "erdbeereis": [
+      "eis",
+      "cremig",
+      "beere"
+    ],
+    "zitronensorbet": [
+      "eis",
+      "frisch",
+      "sauer"
+    ]
+  },
+  "richtungen": {
+    "schokoladig": {
+      "name": "Schokoladig",
+      "rollen": [
+        "schoko"
+      ],
+      "woerter": [
+        "schok",
+        "kakao",
+        "brownie",
+        "nougat"
+      ]
+    },
+    "fruchtig": {
+      "name": "Fruchtig",
+      "rollen": [
+        "frucht",
+        "trockenfrucht"
+      ],
+      "woerter": [
+        "frucht",
+        "obst",
+        "saftig"
+      ]
+    },
+    "beerig": {
+      "name": "Beerig",
+      "rollen": [
+        "beere"
+      ],
+      "woerter": [
+        "beer",
+        "kirsch"
+      ]
+    },
+    "tropisch": {
+      "name": "Tropisch",
+      "rollen": [
+        "tropisch"
+      ],
+      "woerter": [
+        "mango",
+        "ananas",
+        "kokos",
+        "tropi",
+        "exot",
+        "karibik",
+        "urlaub",
+        "südsee",
+        "suedsee"
+      ]
+    },
+    "nussig": {
+      "name": "Nussig",
+      "rollen": [
+        "nuss",
+        "mus"
+      ],
+      "woerter": [
+        "nüss",
+        "nuess",
+        "nuss",
+        "nuß",
+        "erdnuss",
+        "mandel"
+      ]
+    },
+    "cremig": {
+      "name": "Cremig",
+      "rollen": [
+        "cremig"
+      ],
+      "woerter": [
+        "cremig",
+        "creme",
+        "sahnig",
+        "samtig",
+        "dick"
+      ]
+    },
+    "frisch": {
+      "name": "Frisch",
+      "rollen": [
+        "frisch"
+      ],
+      "woerter": [
+        "kalt",
+        "frisch",
+        "kühl",
+        "kuehl",
+        "sommer",
+        "leicht",
+        "spritzig"
+      ]
+    },
+    "kaffee": {
+      "name": "Kaffee",
+      "rollen": [
+        "kaffee"
+      ],
+      "woerter": [
+        "kaffee",
+        "coffee",
+        "espresso",
+        "cappuccino",
+        "latte",
+        "mokka"
+      ]
+    },
+    "gruen": {
+      "name": "Grün",
+      "rollen": [
+        "gruen"
+      ],
+      "woerter": [
+        "grün",
+        "gruen",
+        "gemüse",
+        "gemuese",
+        "spinat",
+        "green"
+      ]
+    }
+  },
+  "ausschlussWoerter": {
+    "milch": {
+      "allergene": [
+        "milch"
+      ]
+    },
+    "milchprodukte": {
+      "allergene": [
+        "milch"
+      ]
+    },
+    "milchprodukt": {
+      "allergene": [
+        "milch"
+      ]
+    },
+    "laktose": {
+      "allergene": [
+        "milch"
+      ]
+    },
+    "nuss": {
+      "rollen": [
+        "nuss",
+        "mus"
+      ],
+      "zutaten": [
+        "mandeldrink"
+      ]
+    },
+    "nüsse": {
+      "rollen": [
+        "nuss",
+        "mus"
+      ],
+      "zutaten": [
+        "mandeldrink"
+      ]
+    },
+    "nuesse": {
+      "rollen": [
+        "nuss",
+        "mus"
+      ],
+      "zutaten": [
+        "mandeldrink"
+      ]
+    },
+    "nussprodukte": {
+      "rollen": [
+        "nuss",
+        "mus"
+      ],
+      "zutaten": [
+        "mandeldrink"
+      ]
+    },
+    "erdnuss": {
+      "allergene": [
+        "erdnuesse"
+      ]
+    },
+    "erdnüsse": {
+      "allergene": [
+        "erdnuesse"
+      ]
+    },
+    "schoko": {
+      "rollen": [
+        "schoko"
+      ]
+    },
+    "schokolade": {
+      "rollen": [
+        "schoko"
+      ]
+    },
+    "kakao": {
+      "rollen": [
+        "schoko"
+      ]
+    },
+    "honig": {
+      "zutaten": [
+        "honig"
+      ]
+    },
+    "zucker": {
+      "zutaten": [
+        "zucker",
+        "vanillezucker"
+      ]
+    },
+    "gluten": {
+      "allergene": [
+        "hafer",
+        "weizen"
+      ]
+    },
+    "hafer": {
+      "allergene": [
+        "hafer"
+      ]
+    },
+    "soja": {
+      "allergene": [
+        "soja"
+      ]
+    },
+    "ei": {
+      "allergene": [
+        "ei"
+      ]
+    },
+    "eier": {
+      "allergene": [
+        "ei"
+      ]
+    },
+    "sesam": {
+      "allergene": [
+        "sesam"
+      ]
+    },
+    "sellerie": {
+      "allergene": [
+        "sellerie"
+      ]
+    },
+    "obst": {
+      "rollen": [
+        "frucht",
+        "trockenfrucht"
+      ]
+    },
+    "früchte": {
+      "rollen": [
+        "frucht",
+        "trockenfrucht"
+      ]
+    },
+    "fruechte": {
+      "rollen": [
+        "frucht",
+        "trockenfrucht"
+      ]
+    },
+    "gemüse": {
+      "rollen": [
+        "gemuese"
+      ]
+    },
+    "gemuese": {
+      "rollen": [
+        "gemuese"
+      ]
+    },
+    "kaffee": {
+      "rollen": [
+        "kaffee"
+      ]
+    },
+    "koffein": {
+      "tags": [
+        "koffein"
+      ]
+    }
+  },
+  "regeln": [
+    {
+      "id": "ananas-milch",
+      "text": "Ananas mit Milch oder Milchprodukten ist keine bewährte Kombination.",
+      "a": {
+        "zutaten": [
+          "ananas",
+          "ananassaft"
+        ]
+      },
+      "b": {
+        "allergene": [
+          "milch"
+        ]
+      }
+    },
+    {
+      "id": "schoko-frisch",
+      "text": "Schokolade mit Zitrus, Ingwer, Melone, Ananas oder Gemüse ist ungewöhnlich.",
+      "a": {
+        "rollen": [
+          "schoko"
+        ]
+      },
+      "b": {
+        "rollen": [
+          "gruen",
+          "sauer"
+        ],
+        "zutaten": [
+          "orangensaft",
+          "ingwer",
+          "wassermelone",
+          "honigmelone",
+          "ananas",
+          "ananassaft",
+          "rote-bete-saft",
+          "moehrensaft"
+        ]
+      }
+    },
+    {
+      "id": "kaffee-obst",
+      "text": "Kaffee mit Obst oder Gemüse (außer Banane) ist ungewöhnlich.",
+      "a": {
+        "rollen": [
+          "kaffee"
+        ]
+      },
+      "b": {
+        "rollen": [
+          "frucht",
+          "gemuese",
+          "saft"
+        ],
+        "ausser": [
+          "banane"
+        ]
+      }
+    },
+    {
+      "id": "kaffee-frisch",
+      "text": "Kaffee mit Ingwer, Zitrone oder Kräutern ist ungewöhnlich.",
+      "a": {
+        "rollen": [
+          "kaffee"
+        ]
+      },
+      "b": {
+        "rollen": [
+          "sauer",
+          "kraut"
+        ],
+        "zutaten": [
+          "ingwer"
+        ]
+      }
+    }
+  ],
+  "grenzen": {
+    "zimt-gemahlen": {
+      "hoechstens": 1,
+      "einheit": "g",
+      "quelle": "Vorgabe: höchstens 1 g Zimt je Shake; in den Rezepten 1 g"
+    },
+    "leinsamen-geschrotet": {
+      "hoechstens": 15,
+      "einheit": "g",
+      "quelle": "Vorgabe: höchstens 15 g Leinsamen je Shake; in den Rezepten 5 bis 8 g"
+    }
+  },
+  "fluessigkeit": {
+    "zutat": "vollmilch-3-5",
+    "mindestens": 150,
+    "regel": "Flüssigkeit ist die Vollmilch. Sie beträgt 250 ml wie in allen 12 Rezepten, aber höchstens so viel, dass die Gesamtmenge die größte Gesamtmenge der 12 Rezepte nicht übersteigt (Menge = kleinerer Wert aus 250 ml und Höchstgesamtmenge minus übrige Zutaten, abgerundet auf die Schrittweite der Milch im Mixer). Bleiben weniger als 150 ml (eigene Festlegung, nicht belegt), gibt es dazu keine Idee."
+  },
+  "koffein": {
+    "werte": {},
+    "hinweis": "Für keine Zutat liegt ein belegter Koffeingehalt vor. Koffein wird daher nur als „unbekannt“ gemeldet, wenn eine Zutat mit Koffein-Kennzeichen dabei ist."
+  },
+  "ergaenzungen": [
+    [],
+    [
+      "honig"
+    ],
+    [
+      "haferflocken"
+    ],
+    [
+      "haferflocken",
+      "honig"
+    ],
+    [
+      "banane"
+    ],
+    [
+      "naturjoghurt-3-5",
+      "honig"
+    ],
+    [
+      "schlagsahne-30"
+    ],
+    [
+      "leinsamen-geschrotet"
+    ],
+    [
+      "datteln"
+    ]
+  ],
+  "belegt": {
+    "vollmilch-3-5": {
+      "quelle": "rezepte",
+      "menge": 250,
+      "einheit": "ml",
+      "rezepte": [
+        "nuss-honig-shake",
+        "schoko-erdnuss-shake",
+        "mango-mandel-shake",
+        "beeren-quark-shake",
+        "xxl-nuss-shake",
+        "orientalischer-dattel-erdnuss-shake",
+        "schoko-avocado-shake",
+        "bananenbrot-shake",
+        "mango-joghurt-shake",
+        "beeren-quark-shake-mit-sahne",
+        "vanille-bananen-shake",
+        "dattel-zimt-shake"
+      ]
+    },
+    "naturjoghurt-3-5": {
+      "quelle": "rezepte",
+      "menge": 40,
+      "einheit": "g",
+      "rezepte": [
+        "mango-mandel-shake",
+        "orientalischer-dattel-erdnuss-shake"
+      ]
+    },
+    "joghurt-10": {
+      "quelle": "rezepte",
+      "menge": 80,
+      "einheit": "g",
+      "rezepte": [
+        "mango-joghurt-shake",
+        "dattel-zimt-shake"
+      ]
+    },
+    "speisequark-20": {
+      "quelle": "rezepte",
+      "menge": 60,
+      "einheit": "g",
+      "rezepte": [
+        "beeren-quark-shake",
+        "beeren-quark-shake-mit-sahne"
+      ]
+    },
+    "schlagsahne-30": {
+      "quelle": "rezepte",
+      "menge": 30,
+      "einheit": "g",
+      "rezepte": [
+        "schoko-avocado-shake",
+        "bananenbrot-shake",
+        "mango-joghurt-shake",
+        "beeren-quark-shake-mit-sahne",
+        "vanille-bananen-shake",
+        "dattel-zimt-shake"
+      ]
+    },
+    "vanilleeis": {
+      "quelle": "rezepte",
+      "menge": 100,
+      "einheit": "g",
+      "rezepte": [
+        "vanille-bananen-shake"
+      ]
+    },
+    "banane": {
+      "quelle": "rezepte",
+      "menge": 60,
+      "einheit": "g",
+      "rezepte": [
+        "nuss-honig-shake",
+        "schoko-erdnuss-shake",
+        "xxl-nuss-shake",
+        "schoko-avocado-shake",
+        "bananenbrot-shake",
+        "vanille-bananen-shake"
+      ]
+    },
+    "mango": {
+      "quelle": "rezepte",
+      "menge": 70,
+      "einheit": "g",
+      "rezepte": [
+        "mango-mandel-shake",
+        "mango-joghurt-shake"
+      ]
+    },
+    "beeren": {
+      "quelle": "rezepte",
+      "menge": 50,
+      "einheit": "g",
+      "rezepte": [
+        "beeren-quark-shake",
+        "beeren-quark-shake-mit-sahne"
+      ]
+    },
+    "avocado": {
+      "quelle": "rezepte",
+      "menge": 80,
+      "einheit": "g",
+      "rezepte": [
+        "schoko-avocado-shake"
+      ]
+    },
+    "datteln": {
+      "quelle": "rezepte",
+      "menge": 20,
+      "einheit": "g",
+      "rezepte": [
+        "orientalischer-dattel-erdnuss-shake",
+        "bananenbrot-shake",
+        "mango-joghurt-shake",
+        "beeren-quark-shake-mit-sahne",
+        "dattel-zimt-shake"
+      ]
+    },
+    "walnuesse": {
+      "quelle": "rezepte",
+      "menge": 15,
+      "einheit": "g",
+      "rezepte": [
+        "nuss-honig-shake",
+        "beeren-quark-shake",
+        "xxl-nuss-shake",
+        "orientalischer-dattel-erdnuss-shake"
+      ]
+    },
+    "haselnuesse": {
+      "quelle": "rezepte",
+      "menge": 15,
+      "einheit": "g",
+      "rezepte": [
+        "nuss-honig-shake",
+        "xxl-nuss-shake"
+      ]
+    },
+    "mandeln-gemahlen": {
+      "quelle": "rezepte",
+      "menge": 15,
+      "einheit": "g",
+      "rezepte": [
+        "mango-mandel-shake",
+        "beeren-quark-shake",
+        "xxl-nuss-shake"
+      ]
+    },
+    "erdnussmus": {
+      "quelle": "rezepte",
+      "menge": 25,
+      "einheit": "g",
+      "rezepte": [
+        "schoko-erdnuss-shake",
+        "orientalischer-dattel-erdnuss-shake"
+      ]
+    },
+    "haferflocken": {
+      "quelle": "rezepte",
+      "menge": 25,
+      "einheit": "g",
+      "rezepte": [
+        "nuss-honig-shake",
+        "schoko-erdnuss-shake",
+        "mango-mandel-shake",
+        "beeren-quark-shake",
+        "xxl-nuss-shake",
+        "orientalischer-dattel-erdnuss-shake",
+        "schoko-avocado-shake",
+        "bananenbrot-shake"
+      ]
+    },
+    "leinsamen-geschrotet": {
+      "quelle": "rezepte",
+      "menge": 5,
+      "einheit": "g",
+      "rezepte": [
+        "schoko-erdnuss-shake",
+        "mango-mandel-shake",
+        "orientalischer-dattel-erdnuss-shake",
+        "schoko-avocado-shake",
+        "bananenbrot-shake",
+        "vanille-bananen-shake",
+        "dattel-zimt-shake"
+      ]
+    },
+    "backkakao": {
+      "quelle": "rezepte",
+      "menge": 10,
+      "einheit": "g",
+      "rezepte": [
+        "schoko-erdnuss-shake",
+        "schoko-avocado-shake"
+      ]
+    },
+    "honig": {
+      "quelle": "rezepte",
+      "menge": 15,
+      "einheit": "g",
+      "rezepte": [
+        "nuss-honig-shake",
+        "schoko-erdnuss-shake",
+        "mango-mandel-shake",
+        "beeren-quark-shake",
+        "xxl-nuss-shake",
+        "schoko-avocado-shake",
+        "bananenbrot-shake",
+        "mango-joghurt-shake",
+        "beeren-quark-shake-mit-sahne",
+        "vanille-bananen-shake"
+      ]
+    },
+    "rapsoel": {
+      "quelle": "rezepte",
+      "menge": 18,
+      "einheit": "g",
+      "rezepte": [
+        "mango-joghurt-shake",
+        "beeren-quark-shake-mit-sahne"
+      ]
+    },
+    "zimt-gemahlen": {
+      "quelle": "rezepte",
+      "menge": 1,
+      "einheit": "g",
+      "rezepte": [
+        "bananenbrot-shake",
+        "dattel-zimt-shake"
+      ]
+    }
+  },
+  "zubereitung": {
+    "einweichen": "Datteln 5 Minuten in warmem Wasser einweichen, dann abgießen.",
+    "mixen1": "{liste} mit {fluessig} 45 Sekunden fein mixen.",
+    "mixen2": "{liste} dazugeben und 30 Sekunden mixen.",
+    "glas": "Ins Glas gießen und gleich trinken.",
+    "ohneBeleg": "Für {liste} kennt die App keine belegte Menge und keine belegte Zubereitung. Gib sie nach Geschmack zu den übrigen Zutaten und mixe wie beschrieben.",
+    "quelle": "Schritte und Zeiten (45 und 30 Sekunden, Datteln einweichen) wie in den 12 Rezepten."
+  }
+}
