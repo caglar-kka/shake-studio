@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import draft from '../docs/datenschutz-entwurf.md?raw';
+import { DATA_KEY, DRAFT_KEY, FILTER_KEY, RECENT_KEY, SHAKES_KEY } from '../src/kern/nutzerdaten';
 import { parseProvider, privacyBlocks, type Legal, type Provider } from '../src/kern/rechtliches';
 import { imprintView, legalCards, privacyView } from '../src/oberflaeche/rechtliches';
 import { Element, fakeDocument } from './dom-attrappe';
@@ -51,6 +52,11 @@ describe('mit vollständigen Angaben', () => {
     for (const value of ['Erika Beispiel', 'Testweg 1', '00000 Teststadt', 'test@example.invalid']) expect(text).toContain(value);
     expect(text).toContain('Widerspruchsrecht');
     expect(text).not.toMatch(/\[[A-ZÄÖÜ]{2,}|Interne Notizen|Telefon:|ENTWURF –/);
+  });
+
+  it('nennt jeden Eintrag, den die App im lokalen Speicher anlegt', () => {
+    const text = textOf(privacyView(legal()));
+    for (const key of [DATA_KEY, SHAKES_KEY, FILTER_KEY, RECENT_KEY, DRAFT_KEY]) expect(text).toContain(key);
   });
 
   it('zeigt Telefon nur, wenn angegeben', () => {

@@ -1,3 +1,9 @@
+# Noch ohne neue Versionsnummer: Datenschutztexte nennen den Mixer-Zwischenstand
+
+Stand: 17.12.2026. Nur lokal committet, nicht gepusht.
+
+- Datenschutz-Entwurf, Info-Text und Lösch-Texte nennen jetzt auch den noch nicht gespeicherten Shake im Mixer (`shake-studio:entwurf`). Am Speichern selbst ist nichts geändert. Die Texte bleiben ungeprüft.
+
 # Noch ohne neue Versionsnummer: Fotos zu eigenen Shakes
 
 Stand: 16.12.2026. Gehört zum noch nicht hochgeladenen Stand 0.8.0.
