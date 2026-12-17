@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "hinweis": "Rollen, Richtungen und Regeln für die automatischen Shake-Ideen. Nichts davon ist fachlich geprüft. Eine Zutat schlägt die App nur selbst vor, wenn sie unter „belegt“ steht (Menge und Zubereitung aus den 12 Rezepten).",
+  "hinweis": "Rollen, Richtungen, Regeln, Grenzen und Texte für die Shake-Ideen aus festen Vorlagen (src/inhalte/vorlagen.json). Nichts davon ist fachlich geprüft. Die Vorlagen werden mit den Regeln und Grenzen hier gegengeprüft (tests/vorlagen.test.ts).",
   "rollen": {
     "vollmilch-3-5": [
       "fluessig"
@@ -879,11 +879,6 @@
       "quelle": "Vorgabe: höchstens 15 g Leinsamen je Shake; in den Rezepten 5 bis 8 g"
     }
   },
-  "fluessigkeit": {
-    "zutat": "vollmilch-3-5",
-    "mindestens": 150,
-    "regel": "Flüssigkeit ist die Vollmilch. Sie beträgt 250 ml wie in allen 12 Rezepten, aber höchstens so viel, dass die Gesamtmenge die größte Gesamtmenge der 12 Rezepte nicht übersteigt (Menge = kleinerer Wert aus 250 ml und Höchstgesamtmenge minus übrige Zutaten, abgerundet auf die Schrittweite der Milch im Mixer). Bleiben weniger als 150 ml (eigene Festlegung, nicht belegt), gibt es dazu keine Idee."
-  },
   "koffein": {
     "werte": {
       "backkakao": {
@@ -895,273 +890,24 @@
     },
     "hinweis": "Nur für Backkakao liegt ein belegter Koffeingehalt vor (Schätzwert, kein Höchstwert; Kakaosorten weichen ab). Fehlt bei einer Zutat mit Koffein-Kennzeichen der Wert, wird Koffein als „unbekannt“ gemeldet, nie als 0."
   },
-  "ergaenzungen": [
-    [],
-    [
-      "honig"
-    ],
-    [
-      "haferflocken"
-    ],
-    [
-      "haferflocken",
-      "honig"
-    ],
-    [
-      "banane"
-    ],
-    [
-      "naturjoghurt-3-5",
-      "honig"
-    ],
-    [
-      "schlagsahne-30"
-    ],
-    [
-      "leinsamen-geschrotet"
-    ],
-    [
-      "datteln"
-    ]
-  ],
-  "belegt": {
-    "vollmilch-3-5": {
-      "quelle": "rezepte",
-      "menge": 250,
-      "einheit": "ml",
-      "rezepte": [
-        "nuss-honig-shake",
-        "schoko-erdnuss-shake",
-        "mango-mandel-shake",
-        "beeren-quark-shake",
-        "xxl-nuss-shake",
-        "orientalischer-dattel-erdnuss-shake",
-        "schoko-avocado-shake",
-        "bananenbrot-shake",
-        "mango-joghurt-shake",
-        "beeren-quark-shake-mit-sahne",
-        "vanille-bananen-shake",
-        "dattel-zimt-shake"
-      ]
-    },
-    "naturjoghurt-3-5": {
-      "quelle": "rezepte",
-      "menge": 40,
-      "einheit": "g",
-      "rezepte": [
-        "mango-mandel-shake",
-        "orientalischer-dattel-erdnuss-shake"
-      ]
-    },
-    "joghurt-10": {
-      "quelle": "rezepte",
-      "menge": 80,
-      "einheit": "g",
-      "rezepte": [
-        "mango-joghurt-shake",
-        "dattel-zimt-shake"
-      ]
-    },
-    "speisequark-20": {
-      "quelle": "rezepte",
-      "menge": 60,
-      "einheit": "g",
-      "rezepte": [
-        "beeren-quark-shake",
-        "beeren-quark-shake-mit-sahne"
-      ]
-    },
-    "schlagsahne-30": {
-      "quelle": "rezepte",
-      "menge": 30,
-      "einheit": "g",
-      "rezepte": [
-        "schoko-avocado-shake",
-        "bananenbrot-shake",
-        "mango-joghurt-shake",
-        "beeren-quark-shake-mit-sahne",
-        "vanille-bananen-shake",
-        "dattel-zimt-shake"
-      ]
-    },
-    "vanilleeis": {
-      "quelle": "rezepte",
-      "menge": 100,
-      "einheit": "g",
-      "rezepte": [
-        "vanille-bananen-shake"
-      ]
-    },
-    "banane": {
-      "quelle": "rezepte",
-      "menge": 60,
-      "einheit": "g",
-      "rezepte": [
-        "nuss-honig-shake",
-        "schoko-erdnuss-shake",
-        "xxl-nuss-shake",
-        "schoko-avocado-shake",
-        "bananenbrot-shake",
-        "vanille-bananen-shake"
-      ]
-    },
-    "mango": {
-      "quelle": "rezepte",
-      "menge": 70,
-      "einheit": "g",
-      "rezepte": [
-        "mango-mandel-shake",
-        "mango-joghurt-shake"
-      ]
-    },
-    "beeren": {
-      "quelle": "rezepte",
-      "menge": 50,
-      "einheit": "g",
-      "rezepte": [
-        "beeren-quark-shake",
-        "beeren-quark-shake-mit-sahne"
-      ]
-    },
-    "avocado": {
-      "quelle": "rezepte",
-      "menge": 80,
-      "einheit": "g",
-      "rezepte": [
-        "schoko-avocado-shake"
-      ]
-    },
-    "datteln": {
-      "quelle": "rezepte",
-      "menge": 20,
-      "einheit": "g",
-      "rezepte": [
-        "orientalischer-dattel-erdnuss-shake",
-        "bananenbrot-shake",
-        "mango-joghurt-shake",
-        "beeren-quark-shake-mit-sahne",
-        "dattel-zimt-shake"
-      ]
-    },
-    "walnuesse": {
-      "quelle": "rezepte",
-      "menge": 15,
-      "einheit": "g",
-      "rezepte": [
-        "nuss-honig-shake",
-        "beeren-quark-shake",
-        "xxl-nuss-shake",
-        "orientalischer-dattel-erdnuss-shake"
-      ]
-    },
-    "haselnuesse": {
-      "quelle": "rezepte",
-      "menge": 15,
-      "einheit": "g",
-      "rezepte": [
-        "nuss-honig-shake",
-        "xxl-nuss-shake"
-      ]
-    },
-    "mandeln-gemahlen": {
-      "quelle": "rezepte",
-      "menge": 15,
-      "einheit": "g",
-      "rezepte": [
-        "mango-mandel-shake",
-        "beeren-quark-shake",
-        "xxl-nuss-shake"
-      ]
-    },
-    "erdnussmus": {
-      "quelle": "rezepte",
-      "menge": 25,
-      "einheit": "g",
-      "rezepte": [
-        "schoko-erdnuss-shake",
-        "orientalischer-dattel-erdnuss-shake"
-      ]
-    },
-    "haferflocken": {
-      "quelle": "rezepte",
-      "menge": 25,
-      "einheit": "g",
-      "rezepte": [
-        "nuss-honig-shake",
-        "schoko-erdnuss-shake",
-        "mango-mandel-shake",
-        "beeren-quark-shake",
-        "xxl-nuss-shake",
-        "orientalischer-dattel-erdnuss-shake",
-        "schoko-avocado-shake",
-        "bananenbrot-shake"
-      ]
-    },
-    "leinsamen-geschrotet": {
-      "quelle": "rezepte",
-      "menge": 5,
-      "einheit": "g",
-      "rezepte": [
-        "schoko-erdnuss-shake",
-        "mango-mandel-shake",
-        "orientalischer-dattel-erdnuss-shake",
-        "schoko-avocado-shake",
-        "bananenbrot-shake",
-        "vanille-bananen-shake",
-        "dattel-zimt-shake"
-      ]
-    },
-    "backkakao": {
-      "quelle": "rezepte",
-      "menge": 10,
-      "einheit": "g",
-      "rezepte": [
-        "schoko-erdnuss-shake",
-        "schoko-avocado-shake"
-      ]
-    },
-    "honig": {
-      "quelle": "rezepte",
-      "menge": 15,
-      "einheit": "g",
-      "rezepte": [
-        "nuss-honig-shake",
-        "schoko-erdnuss-shake",
-        "mango-mandel-shake",
-        "beeren-quark-shake",
-        "xxl-nuss-shake",
-        "schoko-avocado-shake",
-        "bananenbrot-shake",
-        "mango-joghurt-shake",
-        "beeren-quark-shake-mit-sahne",
-        "vanille-bananen-shake"
-      ]
-    },
-    "rapsoel": {
-      "quelle": "rezepte",
-      "menge": 18,
-      "einheit": "g",
-      "rezepte": [
-        "mango-joghurt-shake",
-        "beeren-quark-shake-mit-sahne"
-      ]
-    },
-    "zimt-gemahlen": {
-      "quelle": "rezepte",
-      "menge": 1,
-      "einheit": "g",
-      "rezepte": [
-        "bananenbrot-shake",
-        "dattel-zimt-shake"
-      ]
-    }
-  },
   "zubereitung": {
     "einweichen": "Datteln 5 Minuten in warmem Wasser einweichen, dann abgießen.",
+    "einweichenTrocken": "{liste} bei Bedarf in warmem Wasser einweichen, dann abgießen.",
+    "moehre": "Möhre vorher fein zerkleinern.",
+    "abkuehlen": "Tee und Kaffee vorher abkühlen lassen.",
     "mixen1": "{liste} mit {fluessig} 45 Sekunden fein mixen.",
     "mixen2": "{liste} dazugeben und 30 Sekunden mixen.",
+    "bitter": {
+      "zutaten": [
+        "gurke",
+        "zucchini",
+        "kuerbis-gekocht",
+        "wassermelone",
+        "honigmelone"
+      ],
+      "text": "Schmeckt es bitter, nicht verwenden."
+    },
     "glas": "Ins Glas gießen und gleich trinken.",
-    "ohneBeleg": "Für {liste} kennt die App keine belegte Menge und keine belegte Zubereitung. Gib sie nach Geschmack zu den übrigen Zutaten und mixe wie beschrieben.",
-    "quelle": "Schritte und Zeiten (45 und 30 Sekunden, Datteln einweichen) wie in den 12 Rezepten."
+    "quelle": "Schritte und Zeiten (45 und 30 Sekunden, Datteln einweichen) wie in den 12 Rezepten; die übrigen Hinweise aus der Vorlagenliste."
   }
 }

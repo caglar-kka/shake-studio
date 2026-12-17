@@ -124,7 +124,7 @@
     "getrocknete-feigen": { "code": "F505400", "name": "Feige getrocknet", "je100g": { "kcal": 276, "protein": 3.54, "fat": 1.28, "carbs": 55.17, "fiber": 13, "omega3": 0.0175 } },
     "rosinen": { "code": "F840100", "name": "Rosine/Sultanine (Weinbeere getrocknet)", "je100g": { "kcal": 288, "protein": 2.7, "fat": 1, "carbs": 61.8, "fiber": 5.4, "omega3": 0.1 } },
     "trockenpflaumen": { "code": "F220400", "name": "Pflaume getrocknet", "je100g": { "kcal": 205, "protein": 2.29, "fat": null, "carbs": 44.2, "fiber": 6.12, "omega3": 0 } },
-    "getrocknete-cranberries": { "code": "F414400", "name": "Cranberries getrocknet, gezuckert", "je100g": { "kcal": 287, "protein": 0.53, "fat": 0.34, "carbs": 68.61, "fiber": 3.9, "omega3": 0.104 } },
+    "getrocknete-cranberries": { "code": "F414400", "name": "Cranberries getrocknet, gezuckert", "je100g": { "kcal": 287, "protein": 0.53, "fat": 0.34, "carbs": 68.61, "fiber": 3.9, "omega3": 0.104 }, "annahme": "Gezuckerte getrocknete Cranberries (BLS F414400), nicht ungezuckerte.", "anzeige": "Getrocknete Cranberries: gezuckert gerechnet (Annahme)." },
     "gruenkohl": { "code": "G322100", "name": "Grünkohl roh", "je100g": { "kcal": 53, "protein": 4.16, "fat": 0.67, "carbs": 3.32, "fiber": 8.39, "omega3": 0.3 } },
     "feldsalat": { "code": "G104100", "name": "Feldsalat/Rapunzel, roh", "je100g": { "kcal": 18, "protein": 1.9, "fat": 0.36, "carbs": 0.808, "fiber": 1.8, "omega3": 0.145 } },
     "rote-bete-gekocht": { "code": "G613132", "name": "Rote Rübe/Rote Bete, gekocht", "je100g": { "kcal": 58, "protein": 1.6, "fat": 0.3, "carbs": 11, "fiber": 2.6, "omega3": 0.004 } },

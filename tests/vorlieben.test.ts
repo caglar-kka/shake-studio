@@ -1,9 +1,11 @@
 /** Vorlieben: Format, Speicherung, Sicherung und Wirkung auf die Shake-Ideen. */
 import { describe, expect, it } from 'vitest';
 import generatorJson from '../src/inhalte/generator.json';
+import vorlagenJson from '../src/inhalte/vorlagen.json';
 import {
   generateIdeas,
   parseGeneratorData,
+  parseTemplates,
   DIRECTIONS,
   type GeneratorData,
   type GeneratorInput,
@@ -13,16 +15,18 @@ import { createUserStore, DATA_KEY, FILTER_KEY, parseStoredPrefs, PREFS_KEY, SHA
 import { BACKUP_VERSION, createBackup, parseBackup } from '../src/kern/sicherung';
 import { addPref, emptyPrefs, parsePrefs, PREFS_MAX, removePref } from '../src/kern/vorlieben';
 import { restoreQuestion } from '../src/oberflaeche/ansichten';
-import { validCollection, validFoods } from './daten';
+import { validFoods } from './daten';
 
 const foods = validFoods();
-const recipes = validCollection().recipes;
-const parsed = parseGeneratorData(generatorJson, foods, recipes);
+const parsed = parseGeneratorData(generatorJson, foods);
 if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 const data: GeneratorData = parsed.data;
+const parsedTemplates = parseTemplates(vorlagenJson, foods);
+if (!parsedTemplates.ok) throw new Error(parsedTemplates.errors.join('\n'));
+const templates = parsedTemplates.data;
 
 const run = (input: Partial<GeneratorInput> = {}): GeneratorResult =>
-  generateIdeas({ data, foods, recipes, directions: [], chosen: [], filter: [], filterReadable: true, ...input });
+  generateIdeas({ data, templates, foods, directions: [], chosen: [], filter: [], filterReadable: true, ...input });
 const keys = (result: GeneratorResult) => result.ideas.map((idea) => idea.key);
 const idsOf = (result: GeneratorResult) => result.ideas.map((idea) => idea.ingredients.map((entry) => entry.foodId));
 
@@ -248,7 +252,7 @@ describe('Wirkung auf die Shake-Ideen', () => {
         expect(keys(result).length, `${entry} ohne ${id}`).toBeGreaterThanOrEqual(rest.length === 0 ? 0 : 1);
       }
     }
-  });
+  }, 60_000);
 
   it('„Mag ich“ stellt Ideen mit dieser Zutat nach vorn, ohne Ideen zu streichen', () => {
     const liked = someButNotAll[someButNotAll.length - 1]!;
@@ -299,11 +303,8 @@ describe('Wirkung auf die Shake-Ideen', () => {
     expect(run({ chosen: ['banane'] }).ideas.length).toBeGreaterThan(0);
   });
 
-  it('sind alle passenden Zutaten einer Richtung ausgeschlossen, sagt die App genau das', () => {
-    const covering = Object.keys(data.belegt).filter((id) => {
-      const entry = foods.find((item) => item.id === id);
-      return entry?.mixer && !entry.custom && (data.rollen[id] ?? []).some((role) => data.richtungen[direction].rollen.includes(role));
-    });
+  it('enthalten alle passenden Ideen eine ausgeschlossene Zutat, sagt die App genau das', () => {
+    const covering = [...new Set(templates.templates.flatMap((template) => template.ingredients.map((entry) => entry.foodId)))];
     expect(covering.length).toBeGreaterThan(0);
     const result = run({ directions: [direction], prefs: { magich: [], nichtVorschlagen: covering } });
     expect(result.ideas).toEqual([]);

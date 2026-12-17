@@ -124,7 +124,8 @@ test('Eine Vorliebe, die der Filter jetzt trifft, bleibt eingetragen und gekennz
   await page.locator('[data-richtung="cremig"]').click();
   await zeigen(page);
   await expect(page.locator('[data-idee-zutat="vollmilch-3-5"]')).toHaveCount(0);
-  await expect(page.locator('[data-ideen-problem="alle-ausgeschlossen"]')).toBeVisible();
+  await expect(karten(page).first()).toBeVisible();
+  await expect(page.locator('[data-ideen-ausgeschlossen]')).toBeVisible();
 });
 
 test('„Nicht vorschlagen“ kommt in keiner Idee vor, „Mag ich“ steht vorn, und Ideen zeigt, dass Vorlieben aktiv sind', async ({ page }) => {
@@ -132,8 +133,8 @@ test('„Nicht vorschlagen“ kommt in keiner Idee vor, „Mag ich“ steht vorn
   await page.locator('[data-richtung="fruchtig"]').click();
   await zeigen(page);
   await expect(karten(page)).toHaveCount(3);
-  // Eine ergänzte Zutat der ersten Idee.
-  const ergaenzt = await karten(page).first().locator('.ideen-zeile:has(.ideen-kommtdazu)').first().getAttribute('data-idee-zutat');
+  // Die zweite Zutat der ersten Idee.
+  const ergaenzt = await karten(page).first().locator('.ideen-zeile').nth(1).getAttribute('data-idee-zutat');
   expect(ergaenzt).not.toBeNull();
 
   await page.evaluate((id) => localStorage.setItem('shake-studio:vorlieben', JSON.stringify({ schemaVersion: 1, magich: [], nichtVorschlagen: [id] })), ergaenzt);

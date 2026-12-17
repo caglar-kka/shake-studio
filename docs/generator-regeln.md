@@ -1,57 +1,38 @@
-# Automatische Shake-Ideen: Regeln
+# Shake-Ideen aus festen Vorlagen: Regeln
 
-Stand: 17.12.2026. Kern in `src/kern/generator.ts`, Daten in `src/inhalte/generator.json`. Nichts davon ist erprobt oder fachlich geprüft. Die Ideen sind keine Rezepte und gehören nicht zu den 12 Rezepten.
+Stand: 17.12.2026. Kern in `src/kern/generator.ts`, Vorlagen in `src/inhalte/vorlagen.json`, Rollen, Regeln, Grenzen, Koffein und Zubereitungstexte in `src/inhalte/generator.json`. Nichts davon ist erprobt oder fachlich geprüft. Die Ideen sind keine Rezepte und gehören nicht zu den 12 Rezepten.
 
 ## Grundsätze
 
 - Kein Zufall, keine KI, keine Anfragen im Betrieb: Gleiche Eingabe ergibt die gleichen Ideen in der gleichen Reihenfolge.
-- Der Allergenfilter hat Vorrang. „Enthält“, mögliche Spuren und „unbekannt“ schließen eine Idee aus; ist der gespeicherte Filter nicht lesbar, gibt es keine Ideen. Die Zahl der ausgeschlossenen Ideen wird genannt, bei leerem Ergebnis auch der Grund.
+- Die App setzt keine Ideen mehr zusammen. Jede Idee ist eine feste Vorlage aus der freigegebenen Vorlagenliste (148 Vorlagen, 68 davon „ohne Milch“, 29 mit einem Austausch). Die Mengen sind fest; eine Mindestmenge für Flüssigkeit gibt es nicht mehr.
+- Der Allergenfilter hat Vorrang. „Enthält“, mögliche Spuren und „unbekannt“ schließen eine Variante aus; ist der gespeicherte Filter nicht lesbar, gibt es keine Ideen. Die Zahl der ausgeschlossenen Ideen wird genannt, bei leerem Ergebnis auch der Grund.
 - Die App sagt nirgends „sicher“, „frei von“ oder „fachlich geprüft“.
 - Im Mixer wird nichts zusätzlich gesperrt; die vorhandenen Höchstmengen gelten unverändert.
+- Eigene Zutaten kommen in keiner Vorlage vor.
 
-## Was die App selbst vorschlägt (belegt)
+## Vorlagen
 
-Eine Zutat schlägt die App nur selbst vor, wenn Menge und Zubereitung belegt sind:
+Je Vorlage: Nummer, Name (ohne den Zusatz „(ohne Milch)“), Richtung (Abschnitt der Liste), Zutaten mit Menge und höchstens ein Austausch (eine Zutat gegen eine andere mit eigener Menge). Die Einheit kommt aus `lebensmittel.json`: Nur Vollmilch und Wasser zählen in ml, alle anderen Zutaten in g; steht in der Liste „ml“ bei einer g-Zutat, gilt dieselbe Zahl als g. Getrocknete Cranberries sind gezuckert gerechnet (BLS F414400), die Anzeige sagt das. Chiasamen sind fest 5 g.
 
-1. durch die 12 Rezepte (Menge = kleinste Menge, in der die Zutat dort vorkommt), oder
-2. durch eine amtliche Quelle (BfR, EFSA) mit Link und Abrufdatum. Der Prüfer in `parseGeneratorData` lehnt Einträge ohne beides ab. Zurzeit gibt es keinen solchen Eintrag.
+Je Vorlage gibt es höchstens eine Variante: die Grundform, wenn sie der Filter, „ohne …“ und „Nicht vorschlagen“ erlauben und sie die Wahl erfüllt, sonst der Austausch.
 
-Das sind 21 Zutaten. Alle anderen 113 Zutaten kann die Person selbst wählen; dann steht „Menge nach Geschmack“ (im Mixer eine Schrittweite), und die Zubereitung sagt ausdrücklich, dass es dafür keine belegte Menge gibt. Eigene Zutaten werden nie vorgeschlagen.
+## Auswahl
 
-Höchstens je Shake, wenn die App selbst vorschlägt: 1 g Zimt und 15 g geschrotete Leinsamen (in den Rezepten 1 g und 5 bis 8 g). Die feste Obergrenze von 20 g Leinsamen im Mixer bleibt unverändert.
-
-## Richtungen
-
-Schokoladig, Fruchtig, Beerig, Tropisch, Nussig, Cremig, Frisch, Kaffee, Grün. Jede Zutat hat eine oder mehrere Rollen (zum Beispiel `schoko`, `beere`, `cremig`). Eine Richtung steckt in einer Idee, wenn mindestens eine Zutat eine Rolle der Richtung hat. Jede gewählte Richtung steckt in jeder Idee.
-
-Belegt erzeugbar sind Schokoladig, Fruchtig, Beerig, Tropisch, Nussig und Cremig. Für Frisch, Kaffee und Grün gibt es unter den belegten Zutaten keine; die App sagt das und schätzt nichts. Wählt die Person selbst eine passende Zutat (zum Beispiel Spinat), entstehen Ideen.
-
-Aus freiem Text erkennt die App Richtungen an einer Wortliste. „ohne …“ (auch als Aufzählung, bis „mit“, „aber“ oder die nächste Richtung) hat Vorrang vor allem anderen; schließt „ohne“ eine ganze Richtung aus, sagt die App das.
-
-## Gewählte Zutaten und Regeln
-
-Jede gewählte Zutat steckt in jeder Idee. Passt sie nach den Regeln in `generator.json` nicht zu etwas anderem in der Idee, bleibt sie drin, und die Idee trägt den Hinweis „ungewöhnliche Kombination“ mit dem Regeltext. Zwei von der App ergänzte Zutaten dürfen nie gegen eine Regel verstoßen; solche Ideen entstehen nicht.
-
-## Flüssigkeit passt sich an
-
-Flüssigkeit ist die Vollmilch (wie in allen 12 Rezepten). Menge: der kleinere Wert aus 250 ml und (größte Gesamtmenge der 12 Rezepte minus alle übrigen Zutaten), abgerundet auf die Schrittweite der Milch im Mixer. Bleiben weniger als 150 ml, gibt es keine Idee dazu. Die 150 ml sind eine eigene Festlegung und nicht belegt. Wählt die Person selbst eine Flüssigkeit, wird keine Milch ergänzt.
+- Eine Vorlage passt zu einer Richtung, wenn es ihr Abschnitt ist oder die gezeigte Variante eine Zutat mit passender Rolle enthält. Bei mehreren Richtungen müssen alle passen.
+- Gewählte Zutaten müssen alle in der Variante stehen (der Austausch zählt mit). Gibt es keine solche Vorlage, auch bei eigenen Zutaten, sagt die App das und bietet „Im Mixer mischen“ mit genau diesen Zutaten an (je eine Schrittweite).
+- Reihenfolge: „Mag ich“ zuerst, dann Vorlagen aus dem gewählten Abschnitt, sonst die Reihenfolge der Liste. Ohne gewählte Richtung wechseln sich die Abschnitte ab.
+- Seiten zu höchstens drei Ideen. Vorlagen, die die Liste als „nie gleichzeitig“ oder als Fast-Doppelung führt, stehen nie auf derselben Seite. Ist wegen eines Filters nur eine davon möglich, wird diese gezeigt. Nach der letzten Seite beginnt es von vorn.
+- Aus freiem Text erkennt die App Richtungen an einer Wortliste. „ohne …“ (auch als Aufzählung) hat Vorrang vor allem anderen.
 
 ## Zubereitung
 
-Wie in den Rezepten: Datteln 5 Minuten einweichen; feste Zutaten mit der Flüssigkeit 45 Sekunden mixen; Früchte und Eis danach 30 Sekunden; ins Glas gießen. Für nicht belegte Zutaten steht ein Hinweis statt einer erfundenen Zeit.
+Die vorhandenen Texte der Rezepte: Datteln 5 Minuten einweichen; feste Zutaten mit der Flüssigkeit 45 Sekunden mixen; Früchte und Eis danach 30 Sekunden; ins Glas gießen. Dazu je nach Zutat: andere Trockenfrüchte bei Bedarf einweichen, Möhre fein zerkleinern, Tee und Kaffee abkühlen lassen, bei Gurke, Zucchini, Kürbis und Melone „Schmeckt es bitter, nicht verwenden.“
 
 ## Koffein
 
-Koffein aller Zutaten wird zusammengerechnet, aber nur aus belegten Werten (`koffein.werte` mit Quelle, Link, Abrufdatum). Fehlt bei einer koffeinhaltigen Zutat der Wert, lautet die Antwort „unbekannt“, nie 0. Zurzeit gibt es einen belegten Wert, nur für Backkakao: 230 mg je 100 g (USDA FoodData Central, SR Legacy, NDB 19165, FDC-ID 169593, „Cocoa, dry powder, unsweetened“, abgerufen am 2026-12-17). Für Koffeinwerte ist USDA als Quelle zugelassen, für Mengen („belegt“) nicht. Der Wert gilt nur für Backkakao und wird nicht auf Schokolade, Schokoladeneis, Nuss-Nougat-Creme oder andere Produkte übertragen. Die Anzeige sagt „geschätzt“, nie Höchstwert, und weist darauf hin, dass Kakaosorten abweichen. Ob der USDA-Eintrag nicht alkalisiert ist, nennt der Eintrag selbst nicht; die App behauptet es daher nicht.
+Koffein aller Zutaten wird zusammengerechnet, aber nur aus belegten Werten (`koffein.werte` mit Quelle, Link, Abrufdatum). Fehlt bei einer koffeinhaltigen Zutat der Wert, lautet die Antwort „unbekannt“, nie 0. Zurzeit gibt es einen Wert, nur für Backkakao: 230 mg je 100 g (USDA FoodData Central, SR Legacy, NDB 19165, FDC-ID 169593, abgerufen am 2026-12-17). Der Wert gilt nur für Backkakao. Die Anzeige sagt „geschätzt“, nie Höchstwert.
 
-## Gesperrte Richtungen
+## Prüfung
 
-Richtungen, für die keine belegte, im Mixer wählbare Zutat die passende Rolle hat (zurzeit Frisch, Kaffee, Grün), werden aus den Daten abgeleitet (`unavailableDirections`) und in „Nach Geschmack“ ausgeblendet, ohne Erklärsatz (Entscheidung des Auftraggebers). „Nach Zutaten“ bleibt unverändert; dort ist alles wählbar.
-
-## Seiten
-
-Höchstens drei Ideen je Seite, keine werden erzwungen. Erst werden alle verschiedenen Ideen gezeigt, danach beginnt die Liste von vorn.
-
-## Prüfkatalog (`tests/generator.test.ts`)
-
-Alle 9 Richtungen einzeln, alle 36 Richtungspaare und jede der 134 Zutaten einzeln, dazu alle 14 Allergengruppen: Jede Idee enthält die gewählten Richtungen und Zutaten, ergänzt nur belegte Zutaten, hält die Höchstmengen, die Flüssigkeitsregel und alle Regeln (sonst mit Hinweis) und enthält nie, was der Filter trifft.
+`tests/vorlagen.test.ts` prüft alle Vorlagen und Austausche: Anzahl, 3 bis 6 bekannte Zutaten, Höchstmenge im Mixer, Flüssigkeit vorhanden, `grenzen` und `regeln` aus `generator.json`, nie Kiwi oder Ananas mit Soja, nie Ananas, Kiwi, Papaya mit Milch, „ohne Milch“ ohne Milch. `tests/generator.test.ts` prüft Auswahl, Filter, Seiten und Koffein.

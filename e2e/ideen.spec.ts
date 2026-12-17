@@ -17,11 +17,11 @@ async function waehle(page: Page, id: string): Promise<void> {
 const zeigen = (page: Page) => page.locator('[data-ideen-zeigen]').click();
 const karten = (page: Page) => page.locator('[data-idee]');
 
-test('Über die untere Navigation zu den Ideen: Richtung wählen, höchstens drei Ideen, Ergänztes ist markiert', async ({ page }) => {
+test('Über die untere Navigation zu den Ideen: Richtung wählen, höchstens drei Ideen, Name als Überschrift', async ({ page }) => {
   await starte(page, '#/mixer');
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Ideen' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Shake-Ideen' })).toBeVisible();
-  await expect(page.getByText('Automatische Idee, nicht erprobt').first()).toBeVisible();
+  await expect(page.getByText('Idee, nicht erprobt').first()).toBeVisible();
 
   await page.locator('[data-richtung="schokoladig"]').click();
   await page.locator('[data-richtung="nussig"]').click();
@@ -29,11 +29,10 @@ test('Über die untere Navigation zu den Ideen: Richtung wählen, höchstens dre
   await expect(karten(page)).toHaveCount(3);
   await expect(page.locator('[data-ideen-anzahl]')).toContainText('verschiedene Ideen');
   for (const karte of await karten(page).all()) {
-    await expect(karte.getByText('kommt dazu').first()).toBeVisible();
+    await expect(karte.getByRole('heading', { level: 2 })).toBeVisible();
     await expect(karte.getByRole('heading', { name: 'Zubereitung' })).toBeVisible();
     await expect(karte.getByRole('heading', { name: 'Nährwerte' })).toBeVisible();
     await expect(karte.getByRole('button', { name: 'Im Mixer anpassen' })).toBeVisible();
-    await expect(karte).toContainText('Backkakao');
     await expect(karte).not.toContainText(/sicher|frei von/i);
   }
   // Die gleichen drei bleiben, bis „Andere Ideen“ gewählt wird; danach kommen andere.
@@ -79,31 +78,26 @@ test('„ohne …“ hat Vorrang und wird erklärt', async ({ page }) => {
   await expect(page.locator('[data-idee-zutat="honig"]')).toHaveCount(0);
 });
 
-test('Richtungen ohne eigene Zutat sind ausgeblendet, samt Erklärsatz', async ({ page }) => {
+test('Alle neun Richtungen sind wählbar, auch Frisch, Kaffee und Grün', async ({ page }) => {
   await starte(page, '#/ideen');
-  for (const id of ['frisch', 'kaffee', 'gruen']) {
-    await expect(page.locator(`[data-richtung="${id}"]`)).toHaveCount(0);
-  }
-  await expect(page.getByText('Noch nicht verfügbar')).toHaveCount(0);
-  await expect(page.getByText('noch nicht verfügbar')).toHaveCount(0);
-  // Ohne Auswahl keine Idee und keine Schätzung.
+  // Ohne Auswahl keine Idee.
   await zeigen(page);
   await expect(page.locator('[data-ideen-problem="keine-auswahl"]')).toBeVisible();
   await expect(karten(page)).toHaveCount(0);
-  // Alle anderen Richtungen bleiben wählbar.
-  for (const id of ['schokoladig', 'fruchtig', 'beerig', 'tropisch', 'nussig', 'cremig']) {
+  for (const id of ['schokoladig', 'fruchtig', 'beerig', 'tropisch', 'nussig', 'cremig', 'frisch', 'kaffee', 'gruen']) {
     const chip = page.locator(`[data-richtung="${id}"]`);
-    await expect(chip).not.toHaveAttribute('aria-disabled', /.*/);
+    await expect(chip).toHaveCount(1);
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await chip.click();
   }
-  // „Nach Zutaten“ bleibt unverändert: Kaffee ist dort als eigene Zutat wählbar.
-  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
-  await waehle(page, 'kaffee-aufgebrueht');
-  await zeigen(page);
-  await expect(karten(page).first()).toBeVisible();
+  for (const id of ['gruen', 'kaffee', 'frisch']) {
+    await page.locator(`[data-richtung="${id}"]`).click();
+    await zeigen(page);
+    await expect(karten(page).first()).toBeVisible();
+    await page.locator(`[data-richtung="${id}"]`).click();
+  }
 });
-
 test('Nach Zutaten: Komma-Liste, Rückfrage bei Tippfehler, Wahl aus der Liste', async ({ page }) => {
   await starte(page, '#/ideen');
   await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
@@ -123,30 +117,37 @@ test('Nach Zutaten: Komma-Liste, Rückfrage bei Tippfehler, Wahl aus der Liste',
   await expect(karten(page).first()).toBeVisible();
   for (const karte of await karten(page).all()) {
     await expect(karte.locator('[data-idee-zutat="banane"]')).toHaveCount(1);
-    await expect(karte.locator('[data-idee-zutat="banane"] .ideen-kommtdazu')).toHaveCount(0);
   }
   await expect(page.locator('[data-ideen-gewaehlt]')).toContainText('Banane');
 });
 
-test('Gewählte, nicht belegte Zutat: Menge nach Geschmack, Koffein unbekannt, Hinweis bei unpassender Kombination', async ({ page }) => {
+test('Keine Vorlage mit allen gewählten Zutaten: Meldung und „Im Mixer mischen“ mit genau diesen Zutaten', async ({ page }) => {
   await starte(page, '#/ideen');
   await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
   await waehle(page, 'ananas');
   await waehle(page, 'backkakao');
   await waehle(page, 'kaffee-aufgebrueht');
   await zeigen(page);
-  const karte = karten(page).first();
-  await expect(karte.locator('[data-idee-zutat="ananas"]')).toContainText('Menge nach Geschmack');
-  // Backkakao hat einen Wert, der Kaffee nicht; Koffein: also unbekannt, nie 0 und nie nur die Kakao-Summe.
-  await expect(karte.locator('[data-koffein="unbekannt"]')).toBeVisible();
-  await expect(karte.locator('[data-koffein="unbekannt"]')).toContainText('Kaffee');
-  await expect(karte.locator('[data-koffein="unbekannt"]')).not.toContainText('Backkakao');
-  await expect(karte.locator('[data-koffein="summe"]')).toHaveCount(0);
-  await expect(karte.locator('[data-ungewoehnlich]')).toBeVisible();
-  await expect(karte.getByText('Ungewöhnliche Kombination')).toBeVisible();
-  await expect(karte.getByText('kennt die App keine belegte Menge').first()).toBeVisible();
+  await expect(karten(page)).toHaveCount(0);
+  await expect(page.locator('[data-ideen-problem="keine-vorlage"]')).toHaveText('Dafür gibt es noch keine Idee mit allen gewählten Zutaten.');
+  await page.locator('[data-ideen-mischen]').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Shake-Mixer' })).toBeVisible();
+  for (const id of ['ananas', 'backkakao', 'kaffee-aufgebrueht']) await expect(page.locator(`[data-chip="${id}"]`)).toBeVisible();
+  await expect(page.locator('.mixer-chip:visible')).toHaveCount(3);
 });
 
+test('Koffein: Kakao und Kaffee in einer Idee ergeben „unbekannt“, nie 0', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'backkakao');
+  await waehle(page, 'espresso-aufgebrueht');
+  await zeigen(page);
+  const karte = karten(page).first();
+  await expect(karte.locator('[data-koffein="unbekannt"]')).toContainText('Espresso');
+  await expect(karte.locator('[data-koffein="unbekannt"]')).not.toContainText('Backkakao');
+  await expect(karte.locator('[data-koffein="summe"]')).toHaveCount(0);
+  await expect(karte.getByText('Tee und Kaffee vorher abkühlen lassen.')).toBeVisible();
+});
 test('Koffein nur aus Kakao: geschätzte Summe, kein Höchstwert', async ({ page }) => {
   await starte(page, '#/ideen');
   await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
@@ -166,11 +167,12 @@ test('Hinweise folgen den Zutaten: Tiefkühlbeeren und Leinsamen', async ({ page
   await starte(page, '#/ideen');
   await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
   await waehle(page, 'beeren');
+  await zeigen(page);
+  await expect(karten(page).first().getByText('Bei Tiefkühlbeeren').first()).toBeVisible();
+  await page.locator('[data-zutat="beeren"]').uncheck();
   await waehle(page, 'leinsamen-geschrotet');
   await zeigen(page);
-  const karte = karten(page).first();
-  await expect(karte.getByText('Bei Tiefkühlbeeren').first()).toBeVisible();
-  await expect(karte.getByText('Leinsamen', { exact: false }).first()).toBeVisible();
+  await expect(karten(page).first().getByText('Leinsamen', { exact: false }).first()).toBeVisible();
 });
 
 for (const zutat of ['erdbeeren', 'himbeeren'] as const) {
@@ -229,14 +231,14 @@ test('Ideen sagen bei Leinsamen und Zimt nicht „Rezept“', async ({ page }) =
   await expect(karte).not.toContainText('Rezeptportionen');
 });
 
-test('Allergenfilter hat Vorrang: Ausgeschlossenes wird gezählt, bei leerem Ergebnis steht der Grund', async ({ page }) => {
+test('Allergenfilter hat Vorrang: Mit Filter Milch erscheinen Ideen ohne Milch, Ausgeschlossenes wird gezählt', async ({ page }) => {
   await filterSetzen(page, JSON.stringify({ schemaVersion: 1, gruppen: ['milch'] }));
   await starte(page, '#/ideen');
   await page.locator('[data-richtung="cremig"]').click();
   await zeigen(page);
-  await expect(karten(page)).toHaveCount(0);
+  await expect(karten(page).first()).toBeVisible();
   await expect(page.locator('[data-ideen-ausgeschlossen]')).toBeVisible();
-  await expect(page.locator('[data-ideen-problem="alle-ausgeschlossen"]')).toBeVisible();
+  for (const karte of await karten(page).all()) await expect(karte.locator('[data-idee-zutat="vollmilch-3-5"]')).toHaveCount(0);
   // Ausgeblendete Zutaten stehen nicht in der Liste.
   await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
   await expect(page.locator('[data-zutat="vollmilch-3-5"]')).toHaveCount(0);
@@ -245,6 +247,14 @@ test('Allergenfilter hat Vorrang: Ausgeschlossenes wird gezählt, bei leerem Erg
   await expect(page.locator('[data-ideen-klaeren]')).toContainText('ausgeblendet');
 });
 
+test('Allergenfilter: Wenn alles ausgeschlossen ist, steht der Grund da', async ({ page }) => {
+  await filterSetzen(page, JSON.stringify({ schemaVersion: 1, gruppen: ['milch', 'soja', 'gluten', 'schalenfruechte', 'sesam', 'erdnuesse', 'sulfite'] }));
+  await starte(page, '#/ideen');
+  await page.locator('[data-richtung="kaffee"]').click();
+  await zeigen(page);
+  await expect(karten(page)).toHaveCount(0);
+  await expect(page.locator('[data-ideen-problem="alle-ausgeschlossen"]')).toBeVisible();
+});
 test('Nicht lesbarer Filter: keine Ideen', async ({ page }) => {
   await filterSetzen(page, 'kaputt');
   await starte(page, '#/ideen');

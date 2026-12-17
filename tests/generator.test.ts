@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import generatorJson from '../src/inhalte/generator.json';
-import texte from '../src/inhalte/texte.de.json';
+import vorlagenJson from '../src/inhalte/vorlagen.json';
 import { filterStatus, ingredientFoods, statusLevel } from '../src/kern/allergenfilter';
 import {
   caffeine,
@@ -8,34 +8,43 @@ import {
   generateIdeas,
   ideasPage,
   pageCount,
+  paginate,
   parseGeneratorData,
+  parseTemplates,
   parseWish,
   PAGE_SIZE,
-  unavailableDirections,
+  startAmounts,
   type Direction,
   type GeneratorData,
   type GeneratorInput,
   type GeneratorResult,
   type Idea,
+  type TemplateData,
 } from '../src/kern/generator';
 import { EU_GROUPS, type Food } from '../src/kern/lebensmittel';
-import { validCollection, validFoods } from './daten';
+import { validFoods } from './daten';
 
 const foods = validFoods();
-const recipes = validCollection().recipes;
-const parsed = parseGeneratorData(generatorJson, foods, recipes);
+const parsed = parseGeneratorData(generatorJson, foods);
 if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 const data: GeneratorData = parsed.data;
-const maxTotal = Math.max(...recipes.map((recipe) => recipe.ingredients.reduce((sum, { amount }) => sum + amount, 0)));
+const parsedTemplates = parseTemplates(vorlagenJson, foods);
+if (!parsedTemplates.ok) throw new Error(parsedTemplates.errors.join('\n'));
+const templates: TemplateData = parsedTemplates.data;
 
 const run = (input: Partial<GeneratorInput> = {}): GeneratorResult =>
-  generateIdeas({ data, foods, recipes, directions: [], chosen: [], filter: [], filterReadable: true, ...input });
+  generateIdeas({ data, templates, foods, directions: [], chosen: [], filter: [], filterReadable: true, ...input });
 const food = (id: string) => foods.find((entry) => entry.id === id) as Food;
 const rolesOf = (id: string) => data.rollen[id] ?? [];
 const withClone = (change: (copy: Record<string, any>) => void) => {
   const copy = JSON.parse(JSON.stringify(generatorJson)) as Record<string, any>;
   change(copy);
-  return parseGeneratorData(copy, foods, recipes);
+  return parseGeneratorData(copy, foods);
+};
+const templatesWith = (change: (copy: Record<string, any>) => void) => {
+  const copy = JSON.parse(JSON.stringify(vorlagenJson)) as Record<string, any>;
+  change(copy);
+  return parseTemplates(copy, foods);
 };
 
 /** Alles, was für jede Idee gelten muss, egal welche Eingabe. */
@@ -45,7 +54,7 @@ function checkIdea(idea: Idea, input: Partial<GeneratorInput>, label: string) {
   for (const id of input.chosen ?? []) expect(ids, `${label}: gewählte Zutat ${id}`).toContain(id);
   for (const direction of input.directions ?? []) {
     expect(
-      ids.some((id) => rolesOf(id).some((role) => data.richtungen[direction].rollen.includes(role))),
+      idea.direction === direction || ids.some((id) => rolesOf(id).some((role) => data.richtungen[direction].rollen.includes(role))),
       `${label}: Richtung ${direction}`,
     ).toBe(true);
   }
@@ -54,81 +63,19 @@ function checkIdea(idea: Idea, input: Partial<GeneratorInput>, label: string) {
     expect(entry.amount, `${label}: ${entry.foodId}`).toBeGreaterThan(0);
     expect(entry.amount).toBeLessThanOrEqual(entryFood.mixer!.max);
     expect(entry.unit).toBe(entryFood.mixer!.unit);
-    // Selbst ergänzt wird nur, was belegt ist.
-    if (entry.added) {
-      expect(data.belegt[entry.foodId], `${label}: ${entry.foodId} ist nicht belegt`).toBeDefined();
-      expect(entry.evidenced).toBe(true);
-    }
-    expect(entry.evidenced).toBe(data.belegt[entry.foodId] !== undefined);
+    expect(entry.foodId.startsWith('eigen:')).toBe(false);
   }
-  expect(idea.ingredients.find((entry) => entry.foodId === 'zimt-gemahlen')?.amount ?? 0).toBeLessThanOrEqual(1);
-  expect(idea.ingredients.find((entry) => entry.foodId === 'leinsamen-geschrotet')?.amount ?? 0).toBeLessThanOrEqual(15);
-  const milk = idea.ingredients.find((entry) => entry.foodId === data.fluessigkeit.zutat);
-  if (milk) {
-    expect(milk.amount).toBeLessThanOrEqual(250);
-    expect(milk.amount).toBeGreaterThanOrEqual(data.fluessigkeit.mindestens);
-    expect(idea.ingredients.reduce((sum, entry) => sum + entry.amount, 0)).toBeLessThanOrEqual(maxTotal);
-  }
-  // Keine Regel zwischen zwei ergänzten Zutaten; sonst nur mit Hinweis.
-  const chosen = new Set(input.chosen ?? []);
-  const used = ids.map(food);
-  let violated = 0;
-  for (const rule of data.regeln) {
-    for (const x of used) {
-      for (const y of used) {
-        if (x.id === y.id) continue;
-        const hit = (side: (typeof rule)['a'], f: Food) =>
-          (side.rollen?.some((role) => rolesOf(f.id).includes(role)) ?? false) ||
-          (side.zutaten?.includes(f.id) ?? false) ||
-          (side.allergene?.some((kind) => f.allergens.contains.includes(kind) || f.allergens.mayContain.includes(kind)) ?? false) ||
-          (side.tags?.some((tag) => f.tags.includes(tag)) ?? false);
-        const excluded = (side: (typeof rule)['a'], f: Food) => side.ausser?.includes(f.id) ?? false;
-        if (hit(rule.a, x) && !excluded(rule.a, x) && hit(rule.b, y) && !excluded(rule.b, y)) {
-          violated += 1;
-          expect(chosen.has(x.id) || chosen.has(y.id), `${label}: Regel ${rule.id} zwischen ergänzten Zutaten`).toBe(true);
-          expect(idea.unusual, label).toContain(rule.text);
-        }
-      }
-    }
-  }
-  if (violated === 0) expect(idea.unusual, label).toEqual([]);
   expect(idea.steps.length).toBeGreaterThanOrEqual(2);
   expect(idea.steps.at(-1)).toBe(data.zubereitung.glas);
-  // Der Allergenfilter wird in checkFilter geprüft.
   expect(JSON.stringify(idea)).not.toMatch(/sicher|frei von|fachlich geprüft/i);
 }
 
 describe('Daten', () => {
-  it('sind gültig: Rollen für alle Zutaten, belegt sind genau die 21 Zutaten der Rezepte', () => {
+  it('sind gültig: Rollen für alle Zutaten', () => {
     expect(Object.keys(data.rollen)).toHaveLength(foods.length);
-    expect(Object.keys(data.belegt)).toHaveLength(21);
-    for (const entry of Object.values(data.belegt)) expect(entry.quelle).toBe('rezepte');
   });
-
-  it('belegen jede Menge mit der kleinsten Menge aus den Rezepten', () => {
-    expect(data.belegt['banane']?.menge).toBe(60);
-    expect(data.belegt['mango']?.menge).toBe(70);
-    expect(data.belegt['vollmilch-3-5']?.menge).toBe(250);
-  });
-
   it('lehnen eine fehlende Rolle ab', () => {
     expect(withClone((copy) => delete copy.rollen['banane']).ok).toBe(false);
-  });
-  it('lehnen eine erfundene Menge ab', () => {
-    expect(withClone((copy) => (copy.belegt['mango'].menge = 100)).ok).toBe(false);
-  });
-  it('lehnen eine belegte Zutat ohne Beleg ab', () => {
-    expect(withClone((copy) => delete copy.belegt['honig']).ok).toBe(false);
-  });
-  it('lehnen eine amtliche Quelle ohne Link und Abrufdatum ab', () => {
-    const result = withClone((copy) => (copy.belegt['ingwer'] = { quelle: 'amtlich', menge: 5, einheit: 'g', url: 'http://example.org', abruf: 'gestern' }));
-    expect(result.ok).toBe(false);
-  });
-  it('akzeptieren eine amtliche Quelle mit Link und Datum', () => {
-    const result = withClone(
-      (copy) => (copy.belegt['ingwer'] = { quelle: 'amtlich', menge: 5, einheit: 'g', url: 'https://www.bfr.bund.de/x', abruf: '2026-12-17' }),
-    );
-    expect(result.ok).toBe(true);
   });
   it('lehnen mehr als 1 g Zimt oder 15 g Leinsamen ab', () => {
     expect(withClone((copy) => (copy.grenzen['zimt-gemahlen'].hoechstens = 2)).ok).toBe(false);
@@ -140,6 +87,13 @@ describe('Daten', () => {
   });
   it('lehnen einen Koffeinwert ohne Quelle ab', () => {
     expect(withClone((copy) => (copy.koffein.werte['backkakao'] = { mgJe100: 5 })).ok).toBe(false);
+  });
+  it('lehnen fehlerhafte Vorlagen ab', () => {
+    expect(templatesWith((copy) => (copy.vorlagen[0].zutaten[0].id = 'gibtsnicht')).ok).toBe(false);
+    expect(templatesWith((copy) => (copy.vorlagen[0].name = 'Schoko (ohne Milch)')).ok).toBe(false);
+    expect(templatesWith((copy) => (copy.vorlagen[1].nr = copy.vorlagen[0].nr)).ok).toBe(false);
+    expect(templatesWith((copy) => (copy.vorlagen[0].austausch.von = 'honig')).ok).toBe(false);
+    expect(templatesWith((copy) => (copy.nieGleichzeitig[0] = [1, 9999])).ok).toBe(false);
   });
 });
 
@@ -169,20 +123,37 @@ describe('Wunschtext', () => {
 
 describe('Ideen', () => {
   it('geben ohne Auswahl nichts aus und nennen den Grund', () => {
-    expect(run()).toEqual({ ideas: [], excluded: 0, problems: [{ code: 'keine-auswahl' }] });
+    expect(run()).toEqual({ ideas: [], pages: [], excluded: 0, problems: [{ code: 'keine-auswahl' }] });
   });
 
-  it('stecken in jeder Idee bei jeder Richtung und jeder gewählten Zutat', () => {
+  it('enthalten bei jeder Richtung und jeder gewählten Zutat beides', () => {
     const input = { directions: ['schokoladig'] as Direction[], chosen: ['banane'] };
     const result = run(input);
     expect(result.ideas.length).toBeGreaterThan(0);
     for (const idea of result.ideas) checkIdea(idea, input, idea.key);
   });
 
-  it('markieren Ergänztes mit „kommt dazu“ und Gewähltes nicht', () => {
-    const [idea] = run({ chosen: ['mango'] }).ideas;
-    expect(idea?.ingredients.find((entry) => entry.foodId === 'mango')?.added).toBe(false);
-    expect(idea?.ingredients.find((entry) => entry.foodId === data.fluessigkeit.zutat)?.added).toBe(true);
+  it('nehmen Mengen und Namen fest aus der Vorlage', () => {
+    const idea = run({ directions: ['schokoladig'] }).ideas.find((entry) => entry.nr === 1)!;
+    expect(idea.name).toBe('Schoko-Banane');
+    expect(idea.ingredients).toEqual([
+      { foodId: 'vollmilch-3-5', amount: 250, unit: 'ml' },
+      { foodId: 'banane', amount: 60, unit: 'g' },
+      { foodId: 'haferflocken', amount: 25, unit: 'g' },
+      { foodId: 'backkakao', amount: 10, unit: 'g' },
+      { foodId: 'erdnussmus', amount: 25, unit: 'g' },
+    ]);
+    expect(idea.swapped).toBe(false);
+  });
+
+  it('zeigen je Vorlage höchstens eine Variante: Grundform, sonst der Austausch', () => {
+    const all = run({ directions: ['schokoladig'] }).ideas;
+    expect(new Set(all.map((idea) => idea.nr)).size).toBe(all.length);
+    const swapped = run({ chosen: ['haselnussmus'] }).ideas.find((idea) => idea.nr === 1)!;
+    expect(swapped.swapped).toBe(true);
+    expect(swapped.key).toBe('1b');
+    expect(swapped.ingredients.find((entry) => entry.foodId === 'haselnussmus')?.amount).toBe(15);
+    expect(swapped.ingredients.map((entry) => entry.foodId)).not.toContain('erdnussmus');
   });
 
   it('geben bei gleicher Eingabe gleiche Ideen in gleicher Reihenfolge', () => {
@@ -191,64 +162,61 @@ describe('Ideen', () => {
     expect(run({ ...input, directions: ['cremig', 'nussig'] })).toEqual(run(input));
   });
 
-  it('haben nie doppelte Ideen', () => {
-    const { ideas } = run({ directions: ['fruchtig'] });
-    expect(new Set(ideas.map((idea) => idea.key)).size).toBe(ideas.length);
+  it('stellen Vorlagen aus dem gewählten Abschnitt zuerst', () => {
+    const { ideas } = run({ directions: ['kaffee'] });
+    const own = ideas.filter((idea) => idea.direction === 'kaffee').length;
+    expect(own).toBeGreaterThan(0);
+    expect(ideas.slice(0, own).every((idea) => idea.direction === 'kaffee')).toBe(true);
   });
 
-  it('nennen für nicht belegte Richtungen eine Meldung statt zu schätzen', () => {
-    for (const direction of ['frisch', 'kaffee', 'gruen'] as const) {
-      expect(run({ directions: [direction] })).toEqual({
-        ideas: [],
-        excluded: 0,
-        problems: [{ code: 'richtung-nicht-belegt', directions: [direction] }],
-      });
+  it('mischen ohne Richtung die Abschnitte', () => {
+    const first = run({ chosen: ['banane'] }).pages[0]!;
+    expect(new Set(first.map((idea) => idea.direction)).size).toBeGreaterThan(1);
+  });
+
+  it('zeigen alle neun Richtungen mit Ideen, auch Frisch, Kaffee und Grün', () => {
+    for (const direction of DIRECTIONS) {
+      const input = { directions: [direction] };
+      const result = run(input);
+      expect(result.ideas.length, direction).toBeGreaterThan(0);
+      for (const idea of result.ideas) checkIdea(idea, input, `${direction} ${idea.key}`);
     }
   });
 
-  it('erlauben die nicht belegte Richtung, wenn die Zutat selbst gewählt ist', () => {
-    const input = { directions: ['gruen'] as Direction[], chosen: ['spinat'] };
-    const { ideas } = run(input);
-    expect(ideas.length).toBeGreaterThan(0);
-    for (const idea of ideas) checkIdea(idea, input, idea.key);
+  it('nennen ohne Vorlage mit allen gewählten Zutaten den Grund', () => {
+    const chosen = ['ananas', 'backkakao', 'kaffee-aufgebrueht'];
+    expect(run({ chosen })).toEqual({ ideas: [], pages: [], excluded: 0, problems: [{ code: 'keine-vorlage', ids: chosen }] });
+    expect(startAmounts(chosen, foods)).toEqual([
+      { foodId: 'ananas', amount: 50 },
+      { foodId: 'backkakao', amount: 5 },
+      { foodId: 'kaffee-aufgebrueht', amount: 50 },
+    ]);
   });
 
-  it('geben gewählten, nicht belegten Zutaten eine Menge „nach Geschmack“', () => {
-    const [idea] = run({ chosen: ['spinat'] }).ideas;
-    const spinach = idea?.ingredients.find((entry) => entry.foodId === 'spinat');
-    expect(spinach).toMatchObject({ amount: food('spinat').mixer!.step, evidenced: false, added: false });
-    expect(idea?.steps.join(' ')).toContain('Spinat');
-    expect(idea?.steps.join(' ')).toContain('keine belegte Menge');
-  });
-
-  it('weisen bei unpassender gewählter Zutat auf die ungewöhnliche Kombination hin, statt sie wegzulassen', () => {
-    const input = { chosen: ['ananas'] };
-    const { ideas } = run(input);
-    expect(ideas.length).toBeGreaterThan(0);
-    expect(ideas.some((idea) => idea.unusual.length > 0)).toBe(true);
-    for (const idea of ideas) {
-      expect(idea.ingredients.some((entry) => entry.foodId === 'ananas')).toBe(true);
-      checkIdea(idea, input, idea.key);
-    }
-  });
-
-  it('schlägt nie selbst eine Zutat mit Regelverstoß vor', () => {
-    for (const idea of run({ directions: ['schokoladig', 'tropisch'] }).ideas) expect(idea.unusual).toEqual([]);
-  });
-
-  it('nimmt eigene Zutaten nur, wenn sie gewählt sind', () => {
+  it('schlagen eigene Zutaten nie vor und melden sie gewählt als „keine Vorlage“', () => {
     const own: Food = { ...food('banane'), id: 'eigen:x1', name: { de: 'Meine Creme' }, custom: true };
     const withOwn = [...foods, own];
-    expect(generateIdeas({ data, foods: withOwn, recipes, directions: ['cremig'], chosen: [], filter: [], filterReadable: true }).ideas.every(
-      (idea) => !idea.ingredients.some((entry) => entry.foodId === 'eigen:x1'),
-    )).toBe(true);
-    const { ideas } = generateIdeas({ data, foods: withOwn, recipes, directions: [], chosen: ['eigen:x1'], filter: [], filterReadable: true });
-    expect(ideas.length).toBeGreaterThan(0);
-    expect(ideas[0]?.ingredients.find((entry) => entry.foodId === 'eigen:x1')).toMatchObject({ evidenced: false, added: false });
+    const all = generateIdeas({ data, templates, foods: withOwn, directions: ['cremig'], chosen: [], filter: [], filterReadable: true });
+    expect(all.ideas.every((idea) => !idea.ingredients.some((entry) => entry.foodId === 'eigen:x1'))).toBe(true);
+    const chosen = generateIdeas({ data, templates, foods: withOwn, directions: [], chosen: ['eigen:x1'], filter: [], filterReadable: true });
+    expect(chosen.problems).toEqual([{ code: 'keine-vorlage', ids: ['eigen:x1'] }]);
   });
 
   it('melden unbekannte gewählte Zutaten', () => {
     expect(run({ chosen: ['eigen:weg'] }).problems).toEqual([{ code: 'unbekannte-zutat', ids: ['eigen:weg'] }]);
+  });
+
+  it('enthalten bei Möhre, Tee, Kaffee, Trockenfrüchten und Gurke die zugehörigen Hinweise', () => {
+    const steps = (id: string) => run({ chosen: [id] }).ideas.map((idea) => idea.steps.join(' | '));
+    expect(steps('moehre').every((text) => text.includes(data.zubereitung.moehre))).toBe(true);
+    expect(steps('espresso-aufgebrueht').every((text) => text.includes(data.zubereitung.abkuehlen))).toBe(true);
+    expect(steps('gruener-tee-aufgebrueht').every((text) => text.includes(data.zubereitung.abkuehlen))).toBe(true);
+    expect(steps('gurke').every((text) => text.includes('Schmeckt es bitter, nicht verwenden.'))).toBe(true);
+    expect(steps('getrocknete-feigen').every((text) => text.includes('einweichen'))).toBe(true);
+    for (const idea of run({ chosen: ['banane'] }).ideas) {
+      const bitterFood = idea.ingredients.some((entry) => data.zubereitung.bitter.zutaten.includes(entry.foodId));
+      expect(idea.steps.join(' ').includes('bitter'), idea.key).toBe(bitterFood);
+    }
   });
 });
 
@@ -262,21 +230,21 @@ describe('„ohne …“ hat Vorrang', () => {
     for (const idea of run({ directions: ['cremig'], without: ['nüsse'] }).ideas) {
       for (const entry of idea.ingredients) expect(rolesOf(entry.foodId)).not.toContain('nuss');
     }
-    for (const idea of run({ directions: ['cremig'], without: ['milch'] }).ideas) {
+    const result = run({ directions: ['cremig'], without: ['milch'] });
+    expect(result.ideas.length).toBeGreaterThan(0);
+    for (const idea of result.ideas) {
       for (const entry of idea.ingredients) expect(food(entry.foodId).allergens.contains).not.toContain('milch');
     }
   });
-  it('schlägt eine Richtung nicht vor, wenn „ohne“ sie ausschließt, und sagt es', () => {
-    expect(run({ directions: ['nussig'], without: ['nüsse'] })).toEqual({
-      ideas: [],
-      excluded: 0,
-      problems: [{ code: 'richtung-ausgeschlossen', directions: ['nussig'] }],
-    });
+  it('sagt es, wenn „ohne“ alle passenden Ideen ausschließt', () => {
+    const result = run({ directions: ['nussig'], without: ['nüsse'] });
+    expect(result).toEqual({ ideas: [], pages: [], excluded: 0, problems: [{ code: 'richtung-ausgeschlossen', directions: ['nussig'] }] });
     expect(run({ directions: ['schokoladig'], without: ['kakao'] }).problems[0]?.code).toBe('richtung-ausgeschlossen');
   });
   it('nimmt eine gewählte Zutat nicht, die ausgeschlossen ist', () => {
     expect(run({ chosen: ['honig'], without: ['honig'] })).toEqual({
       ideas: [],
+      pages: [],
       excluded: 0,
       problems: [{ code: 'gewaehlt-ausgeschlossen', ids: ['honig'] }],
     });
@@ -284,54 +252,38 @@ describe('„ohne …“ hat Vorrang', () => {
 });
 
 describe('Seiten', () => {
-  const list = [1, 2, 3, 4, 5, 6, 7];
+  const list = [1, 2, 3, 4, 5, 6, 7].map((nr) => ({ nr }));
   it('zeigen höchstens drei und erst alle verschiedenen, dann von vorn', () => {
-    expect(ideasPage(list, 0)).toEqual([1, 2, 3]);
-    expect(ideasPage(list, 1)).toEqual([4, 5, 6]);
-    expect(ideasPage(list, 2)).toEqual([7, 1, 2]);
-    expect(pageCount(list.length)).toBe(3);
-  });
-  it('erzwingen keine drei, wenn es weniger gibt', () => {
-    expect(ideasPage([1, 2], 0)).toEqual([1, 2]);
-    expect([...ideasPage([1, 2], 5)].sort()).toEqual([1, 2]);
-    expect(ideasPage([1], 3)).toEqual([1]);
+    const pages = paginate(list, []);
+    expect(ideasPage(pages, 0).map((e) => e.nr)).toEqual([1, 2, 3]);
+    expect(ideasPage(pages, 1).map((e) => e.nr)).toEqual([4, 5, 6]);
+    expect(ideasPage(pages, 2).map((e) => e.nr)).toEqual([7]);
+    expect(ideasPage(pages, 3).map((e) => e.nr)).toEqual([1, 2, 3]);
+    expect(pageCount(pages)).toBe(3);
     expect(ideasPage([], 0)).toEqual([]);
   });
-  it('zeigen nie dieselbe Idee zweimal auf einer Seite', () => {
-    for (let count = 1; count <= 10; count += 1) {
-      const items = Array.from({ length: count }, (_, index) => index);
-      for (let page = 0; page < 12; page += 1) {
-        const shown = ideasPage(items, page);
-        expect(new Set(shown).size).toBe(shown.length);
-        expect(shown.length).toBeLessThanOrEqual(PAGE_SIZE);
+  it('trennen Fast-Doppelungen auf verschiedene Seiten und verlieren keine Idee', () => {
+    const pages = paginate(list, [[1, 2], [2, 3]]);
+    for (const page of pages) {
+      expect(page.length).toBeLessThanOrEqual(PAGE_SIZE);
+      expect(page.some((e) => e.nr === 1) && page.some((e) => e.nr === 2)).toBe(false);
+      expect(page.some((e) => e.nr === 2) && page.some((e) => e.nr === 3)).toBe(false);
+    }
+    expect(pages.flat().map((e) => e.nr).sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+  it('halten in allen echten Ergebnissen die Trennung ein', () => {
+    for (const direction of DIRECTIONS) {
+      for (const page of run({ directions: [direction] }).pages) {
+        expect(page.length).toBeLessThanOrEqual(PAGE_SIZE);
+        for (const group of templates.apart) expect(page.filter((idea) => group.includes(idea.nr)).length, `${direction} ${group}`).toBeLessThanOrEqual(1);
       }
     }
   });
-});
-
-describe('Flüssigkeit passt sich an', () => {
-  it('bleibt bei 250 ml, solange die übrigen Zutaten nicht zu viel sind', () => {
-    const { ideas } = run({ directions: ['schokoladig'] });
-    expect(ideas[0]?.ingredients.find((entry) => entry.foodId === 'vollmilch-3-5')?.amount).toBe(250);
-  });
-  it('sinkt auf die Schrittweite der Milch, wenn viel anderes dabei ist, und die Gesamtmenge bleibt unter dem Höchstwert der Rezepte', () => {
-    const chosen = ['banane', 'avocado', 'datteln', 'haferflocken', 'honig', 'schlagsahne-30'];
-    const { ideas } = run({ chosen });
-    expect(ideas.length).toBeGreaterThan(0);
-    for (const idea of ideas) {
-      checkIdea(idea, { chosen }, idea.key);
-      expect(idea.ingredients.find((entry) => entry.foodId === 'vollmilch-3-5')!.amount % 50).toBe(0);
-    }
-    expect(ideas.some((idea) => idea.ingredients.find((entry) => entry.foodId === 'vollmilch-3-5')!.amount < 250)).toBe(true);
-  });
-  it('gibt keine Idee, wenn weniger als die Mindestmenge Flüssigkeit bliebe, und sagt es', () => {
-    const chosen = ['banane', 'avocado', 'mango', 'beeren', 'datteln', 'haferflocken', 'walnuesse', 'erdnussmus', 'honig'];
-    expect(run({ chosen })).toEqual({ ideas: [], excluded: 0, problems: [{ code: 'zu-viele-zutaten' }] });
-  });
-  it('lässt die Milch weg, wenn eine andere Flüssigkeit gewählt ist', () => {
-    const { ideas } = run({ chosen: ['haferdrink'] });
-    expect(ideas.length).toBeGreaterThan(0);
-    for (const idea of ideas) expect(idea.ingredients.map((entry) => entry.foodId)).not.toContain('vollmilch-3-5');
+  it('führen bei Filter, in dem nur eine Doppelung möglich ist, diese eine', () => {
+    const result = run({ directions: ['schokoladig'], without: ['milch'] });
+    const nrs = result.ideas.map((idea) => idea.nr);
+    expect(nrs).toContain(3);
+    expect(nrs).toContain(107);
   });
 });
 
@@ -342,7 +294,7 @@ describe('Allergenfilter hat Vorrang', () => {
   };
 
   it('zeigt bei nicht lesbarem Filter keine Idee', () => {
-    expect(run({ directions: ['nussig'], filterReadable: false })).toEqual({ ideas: [], excluded: 0, problems: [{ code: 'filter-defekt' }] });
+    expect(run({ directions: ['nussig'], filterReadable: false })).toEqual({ ideas: [], pages: [], excluded: 0, problems: [{ code: 'filter-defekt' }] });
   });
 
   it.each(EU_GROUPS)('lässt bei Filter %s keine Idee durch, die ihn trifft (enthält, Spuren, unbekannt)', (group) => {
@@ -353,8 +305,14 @@ describe('Allergenfilter hat Vorrang', () => {
     }
   });
 
-  it('zählt Ausgeschlossenes und nennt den Grund, wenn nichts bleibt', () => {
+  it('zeigt mit Filter Milch Ideen ohne Milch', () => {
     const result = run({ directions: ['cremig'], filter: ['milch'] });
+    expect(result.ideas.length).toBeGreaterThan(0);
+    expect(result.excluded).toBeGreaterThan(0);
+  });
+
+  it('zählt Ausgeschlossenes und nennt den Grund, wenn nichts bleibt', () => {
+    const result = run({ directions: ['kaffee'], filter: ['milch', 'soja', 'gluten', 'schalenfruechte', 'sesam', 'erdnuesse', 'sulfite', 'gluten'] });
     expect(result.ideas).toEqual([]);
     expect(result.excluded).toBeGreaterThan(0);
     expect(result.problems).toEqual([{ code: 'alle-ausgeschlossen' }]);
@@ -381,14 +339,7 @@ describe('Prüfkatalog', () => {
     expect(pairs).toHaveLength(36);
   });
 
-  it.each(DIRECTIONS)('Richtung %s einzeln: keine Regel verletzt, Richtung in jeder Idee', (direction) => {
-    const input = { directions: [direction] };
-    const result = run(input);
-    expect(result.ideas.length > 0 || result.problems.length > 0).toBe(true);
-    for (const idea of result.ideas) checkIdea(idea, input, `${direction} ${idea.key}`);
-  });
-
-  it('alle Richtungspaare: jede Idee hält beide Richtungen und alle Regeln, sonst gibt es eine Meldung', () => {
+  it('alle Richtungspaare: jede Idee hält beide Richtungen, sonst gibt es eine Meldung', () => {
     let withIdeas = 0;
     for (const [a, b] of pairs) {
       const input = { directions: [a, b] };
@@ -400,7 +351,7 @@ describe('Prüfkatalog', () => {
     expect(withIdeas).toBeGreaterThan(0);
   });
 
-  it('jede der 134 Zutaten einzeln gewählt: steckt in jeder Idee, Regeln und Grenzen halten', () => {
+  it('jede der Zutaten einzeln gewählt: steckt in jeder Idee, sonst gibt es eine Meldung', () => {
     for (const entry of foods) {
       const input = { chosen: [entry.id] };
       const result = run(input);
@@ -409,7 +360,7 @@ describe('Prüfkatalog', () => {
     }
   });
 
-  it('jede Zutat mit jeder Richtung und jedem der 14 Filter: nie eine gesperrte Zutat', () => {
+  it('jede Zutat mit jedem der 14 Filter: nie eine gesperrte Zutat', () => {
     for (const group of EU_GROUPS) {
       for (const entry of foods) {
         const result = run({ chosen: [entry.id], filter: [group] });
@@ -417,14 +368,6 @@ describe('Prüfkatalog', () => {
           const { foods: used, incomplete } = ingredientFoods(idea.ingredients, foods);
           expect(statusLevel(filterStatus(used, [group], incomplete)), `${entry.id} ${group}`).toBeNull();
         }
-      }
-    }
-  });
-
-  it('keine Idee nennt Mengen für nicht belegte Zutaten als belegt', () => {
-    for (const entry of foods) {
-      for (const idea of run({ chosen: [entry.id] }).ideas) {
-        for (const item of idea.ingredients) expect(item.evidenced).toBe(data.belegt[item.foodId] !== undefined);
       }
     }
   });
@@ -469,9 +412,6 @@ describe('Koffein', () => {
     expect(withClone((copy) => (copy.koffein.werte['backkakao'].url = usda)).ok).toBe(true);
     expect(withClone((copy) => (copy.koffein.werte['backkakao'].url = 'https://example.com/x')).ok).toBe(false);
     expect(withClone((copy) => (copy.koffein.werte['backkakao'].abruf = 'gestern')).ok).toBe(false);
-    expect(
-      withClone((copy) => (copy.belegt['ingwer'] = { quelle: 'amtlich', menge: 5, einheit: 'g', url: usda, abruf: '2026-12-17' })).ok,
-    ).toBe(false);
   });
   it('rechnet nur mit belegten Werten zusammen', () => {
     const withValues: GeneratorData = {
@@ -491,29 +431,8 @@ describe('Koffein', () => {
   });
 });
 
-describe('Richtungen ohne eigene Zutat', () => {
-  it('werden aus den Daten abgeleitet: Frisch, Kaffee und Grün', () => {
-    expect(unavailableDirections(data, foods)).toEqual(['frisch', 'kaffee', 'gruen']);
-  });
-  it('jede nicht gesperrte Richtung liefert Ideen, jede gesperrte keine', () => {
-    const locked = unavailableDirections(data, foods);
-    for (const direction of DIRECTIONS) {
-      const result = run({ directions: [direction] });
-      if (locked.includes(direction)) {
-        expect(result.ideas, direction).toHaveLength(0);
-        expect(result.problems[0]?.code).toBe('richtung-nicht-belegt');
-      } else expect(result.ideas.length, direction).toBeGreaterThan(0);
-    }
-  });
-  it('die gesperrte Richtung wird frei, sobald eine belegte Zutat die Rolle hat', () => {
-    const open: GeneratorData = { ...data, belegt: { ...data.belegt, 'kaffee-aufgebrueht': { quelle: 'amtlich', menge: 50, einheit: 'g', url: 'https://www.bfr.bund.de/x', abruf: '2026-12-17' } } };
-    expect(unavailableDirections(open, foods)).toEqual(['frisch', 'gruen']);
-  });
-});
-
 describe('Texte', () => {
   it('der Hinweis zur Anzeige der Ideen sagt nicht „sicher“ oder „frei von“', () => {
-    expect(JSON.stringify(data.zubereitung) + JSON.stringify(data.fluessigkeit) + JSON.stringify(data.koffein)).not.toMatch(/sicher|frei von/i);
-    expect(typeof texte).toBe('object');
+    expect(JSON.stringify(data.zubereitung) + JSON.stringify(data.koffein)).not.toMatch(/sicher|frei von/i);
   });
 });

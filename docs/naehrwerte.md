@@ -58,3 +58,5 @@ Zur Einordnung: Nach der [Kakaoverordnung, Anlage 1](https://www.gesetze-im-inte
 
 - Info → Quellen nennt Max Rubner-Institut, BLS 4.0, DOI, Lizenz CC BY 4.0 und dass ein Auszug verwendet und daraus gerechnet wird; außerdem USDA FoodData Central.
 - Beim Rezept stehen unter „Nährwerte“ die Annahmen (Datteln getrocknet, Backkakao stark entölt, Beerenmischung, Zimt aus USDA, Honig ohne Ballaststoffangabe). Die Texte stehen als `anzeige` in `src/inhalte/naehrwerte-bls.json`.
+
+- Getrocknete Cranberries: BLS F414400, gezuckert gerechnet (Annahme, Anzeigetext in src/inhalte/naehrwerte-bls.json).

@@ -11,17 +11,17 @@ import {
   PAGE_SIZE,
   pageCount,
   parseWish,
-  unavailableDirections,
+  startAmounts,
   type Direction,
   type GeneratorData,
   type GeneratorResult,
   type Idea,
   type Problem,
+  type TemplateData,
 } from '../kern/generator';
 import { needsHeating, safetyHints } from '../kern/hinweise';
 import { MIXER_GROUPS, type EuGroup, type Food } from '../kern/lebensmittel';
 import { mixIngredients } from '../kern/mixer';
-import type { Recipe } from '../kern/rezepte';
 import type { Prefs } from '../kern/vorlieben';
 import { CANDIDATES_MAX, resolveToken, splitTokens } from '../kern/zutatensuche';
 import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
@@ -35,8 +35,8 @@ import { assumptions, kcalText, nutritionOf } from './werte';
 
 export interface IdeasOptions {
   data: GeneratorData;
+  templates: TemplateData;
   foods: readonly Food[];
-  recipes: readonly Recipe[];
   filter: readonly EuGroup[];
   /** false: Der gespeicherte Allergenfilter ist nicht lesbar. */
   filterReadable: boolean;
@@ -82,15 +82,9 @@ function ideaCard(idea: Idea, position: number, options: IdeasOptions): HTMLElem
   const { data, foods } = options;
   const byId = new Map(foods.map((food) => [food.id, food]));
   const scaled = mixIngredients(idea.ingredients, foods);
-  const evidenced = new Map(idea.ingredients.map((entry) => [entry.foodId, entry.evidenced]));
-  // Mengen nach Geschmack zählen nicht als 0: Die Summen sind dann unvollständig („mind.“).
-  const sums = nutritionOf([
-    ...scaled.filter(({ foodId }) => evidenced.get(foodId)),
-    ...scaled
-      .filter(({ foodId }) => !evidenced.get(foodId))
-      .map(({ foodId, amount, unit }) => ({ foodId: `offen:${foodId}`, amount, unit })),
-  ]);
-  const assumed = assumptions(scaled.filter(({ foodId }) => evidenced.get(foodId)));
+  // Unbekannte Nährwerte zählen nie als 0: Die Summen sind dann unvollständig („mind.“).
+  const sums = nutritionOf(scaled);
+  const assumed = assumptions(scaled);
   const allergy = ingredientFoods(idea.ingredients, foods);
   // Beeren mit Tiefkühl-Schalter: Die Idee legt nicht fest, ob sie gefroren sind, daher „Falls tiefgekühlt“.
   const heated = scaled.some(needsHeating);
@@ -101,36 +95,22 @@ function ideaCard(idea: Idea, position: number, options: IdeasOptions): HTMLElem
 
   const row = (entry: Idea['ingredients'][number]) => {
     const food = byId.get(entry.foodId);
-    const amount = entry.evidenced ? `${formatNumber(entry.amount)} ${entry.unit}` : t('ideen.menge.offen');
     return el(
       'li',
       { class: 'ideen-zeile', 'data-idee-zutat': entry.foodId },
-      el('span', {}, `${amount} ${food ? shortName(food) : entry.foodId}`),
-      ...(entry.added ? [el('span', { class: 'ideen-kommtdazu' }, t('ideen.kommtdazu'))] : []),
+      el('span', {}, `${formatNumber(entry.amount)} ${entry.unit} ${food ? shortName(food) : entry.foodId}`),
     );
   };
 
   const adjust = el('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-idee-anpassen': idea.key }, icon('blender'), t('ideen.anpassen'));
   adjust.addEventListener('click', () => options.adjust(idea.ingredients.map(({ foodId, amount }) => ({ foodId, amount }))));
 
-  const heading = el('h2', {}, t('ideen.idee', position));
+  const heading = el('h2', { tabindex: '-1' }, idea.name);
   return el(
     'article',
     { class: 'card stack ideen-karte', 'data-idee': idea.key, 'aria-labelledby': `idee-${position}` },
     el('div', { class: 'ideen-kopf' }, Object.assign(heading, { id: `idee-${position}` }), el('span', { class: 'draft-mark' }, t('ideen.kennzeichen'))),
-    ...(idea.unusual.length > 0
-      ? [
-          el(
-            'div',
-            { class: 'mix-limit', role: 'note', 'data-ungewoehnlich': '' },
-            el('strong', {}, t('ideen.ungewoehnlich')),
-            el('p', {}, t('ideen.ungewoehnlich.text')),
-            el('ul', {}, ...idea.unusual.map((text) => el('li', {}, text))),
-          ),
-        ]
-      : []),
     el('ul', { class: 'mix-zutaten', 'aria-label': t('tab.zutaten') }, ...idea.ingredients.map(row)),
-    ...(idea.ingredients.some((entry) => !entry.evidenced) ? [el('p', { class: 'muted' }, t('ideen.menge.offen.hinweis'))] : []),
     el('p', { class: 'mix-summe' }, kcalText(sums.kcal)),
     el('h3', {}, t('tab.zubereitung')),
     el('ol', { class: 'bullets ideen-schritte' }, ...steps.map((step) => el('li', {}, step))),
@@ -155,11 +135,7 @@ export function ideasView(options: IdeasOptions): Node[] {
   const results = el('div', { class: 'stack', 'aria-live': 'polite', 'data-ideen-ergebnis': '' });
 
   /* ---------- Nach Geschmack ---------- */
-  const locked = unavailableDirections(data, foods);
-  // Richtungen, die die App von sich aus nicht vorschlagen kann, werden nicht gezeigt (Entscheidung des Auftraggebers);
-  // über „Nach Zutaten“ bleibt jede Zutat wählbar.
-  for (const direction of locked) state.directions.delete(direction);
-  const chips = DIRECTIONS.filter((direction) => !locked.includes(direction)).map((direction) => {
+  const chips = DIRECTIONS.map((direction) => {
     const name = data.richtungen[direction].name;
     const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(state.directions.has(direction)), 'data-richtung': direction }, name);
     chip.addEventListener('click', () => {
@@ -265,17 +241,25 @@ export function ideasView(options: IdeasOptions): Node[] {
       return;
     }
     const total = result.ideas.length;
-    const shown = ideasPage(result.ideas, state.page);
+    const shown = ideasPage(result.pages, state.page);
     const lines: Node[] = [];
     if (total > 0) {
       lines.push(el('p', { role: 'status', 'data-ideen-anzahl': '' }, total === 1 ? t('ideen.anzahl.eine') : t('ideen.anzahl', total)));
     }
     if (result.excluded > 0) lines.push(el('p', { class: 'mix-limit', 'data-ideen-ausgeschlossen': '' }, t('ideen.ausgeschlossen', result.excluded)));
-    for (const problem of result.problems) lines.push(el('p', { class: 'mix-limit', role: 'alert', 'data-ideen-problem': problem.code }, problemText(problem, data, foods)));
+    for (const problem of result.problems) {
+      lines.push(el('p', { class: 'mix-limit', role: 'alert', 'data-ideen-problem': problem.code }, problemText(problem, data, foods)));
+      // Keine Vorlage mit allen gewählten Zutaten: Die Person kann genau diese Zutaten im Mixer mischen.
+      if (problem.code === 'keine-vorlage' && (problem.ids ?? []).length > 0) {
+        const mix = el('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-ideen-mischen': '' }, icon('blender'), t('ideen.mischen'));
+        mix.addEventListener('click', () => options.adjust(startAmounts(problem.ids ?? [], foods)));
+        lines.push(mix);
+      }
+    }
     if (total === 0 && result.problems.length === 0) lines.push(el('p', { class: 'mix-limit', role: 'alert' }, t('ideen.problem.leer')));
     lines.push(...shown.map((idea, index) => ideaCard(idea, index + 1, options)));
-    if (total > PAGE_SIZE) {
-      if (state.page >= pageCount(total)) lines.push(el('p', { class: 'muted' }, t('ideen.wiederholt')));
+    if (total > PAGE_SIZE || result.pages.length > 1) {
+      if (state.page >= pageCount(result.pages)) lines.push(el('p', { class: 'muted' }, t('ideen.wiederholt')));
       const more = el('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-ideen-weitere': '' }, t('ideen.weitere'));
       more.addEventListener('click', () => {
         state.page += 1;
@@ -303,8 +287,8 @@ export function ideasView(options: IdeasOptions): Node[] {
     const directions = byTaste ? DIRECTIONS.filter((direction) => state.directions.has(direction) || wish?.directions.includes(direction)) : [];
     state.result = generateIdeas({
       data,
+      templates: options.templates,
       foods,
-      recipes: options.recipes,
       directions,
       chosen,
       without: wish?.without ?? [],

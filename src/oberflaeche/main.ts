@@ -41,7 +41,8 @@ import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerVi
 import { confirmCustomDelete, confirmDelete, confirmPhotoDelete, confirmPrefsReset, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import { customFormView, customListView } from './eigene-zutaten';
 import generatorJson from '../inhalte/generator.json';
-import { parseGeneratorData, type GeneratorData } from '../kern/generator';
+import templatesJson from '../inhalte/vorlagen.json';
+import { parseGeneratorData, parseTemplates, type GeneratorData, type TemplateData } from '../kern/generator';
 import { ideasView, resetIdeas } from './ideen';
 import { registerCustomNutrition } from './werte';
 import type { Photo, PhotoEntry } from '../kern/foto';
@@ -604,13 +605,15 @@ async function renderCustoms(initial: boolean, notice?: string): Promise<void> {
   if (!initial) focusHeading();
 }
 
-/** Daten der Shake-Ideen; einmal geprüft, bei Fehlern gibt es keine Ideen statt falscher. */
-let generatorData: GeneratorData | null | undefined;
-function ideaData(): GeneratorData | null {
+/** Daten und Vorlagen der Shake-Ideen; einmal geprüft, bei Fehlern gibt es keine Ideen statt falscher. */
+let generatorData: { data: GeneratorData; templates: TemplateData } | null | undefined;
+function ideaData(): { data: GeneratorData; templates: TemplateData } | null {
   if (generatorData !== undefined || !data) return generatorData ?? null;
-  const parsed = parseGeneratorData(generatorJson, data.foods, data.collection.recipes);
+  const parsed = parseGeneratorData(generatorJson, data.foods);
+  const templates = parseTemplates(templatesJson, data.foods);
   if (!parsed.ok) console.error('Generatordaten ungültig:', parsed.errors);
-  generatorData = parsed.ok ? parsed.data : null;
+  if (!templates.ok) console.error('Vorlagen ungültig:', templates.errors);
+  generatorData = parsed.ok && templates.ok ? { data: parsed.data, templates: templates.data } : null;
   return generatorData;
 }
 
@@ -628,9 +631,9 @@ async function renderIdeas(initial: boolean): Promise<void> {
   }
   main.replaceChildren(
     ...ideasView({
-      data: generator,
+      data: generator.data,
+      templates: generator.templates,
       foods: mixFoods(),
-      recipes: data.collection.recipes,
       filter: allergenFilter.gruppen,
       filterReadable: allergenFilter.status === 'ok',
       prefs: prefs.prefs,
