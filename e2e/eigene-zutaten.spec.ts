@@ -1,6 +1,6 @@
 /** Zutatensuche mit „Meintest du …?“ und eigene Zutaten: anlegen, Duplikate, Allergenfilter, Löschen. */
 import { expect, test, type Page } from '@playwright/test';
-import { gespeicherteShakes, mixe, speichereShake, starte } from './helfer';
+import { gespeicherteShakes, speichereShake, starte } from './helfer';
 
 const eigene = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('shake-studio:eigene-zutaten') ?? '{"zutaten":[]}').zutaten as { id: string; name: string }[]);
@@ -28,9 +28,9 @@ test('Unbekanntes wird erst nach ausdrücklicher Bestätigung angelegt', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Shake-Mixer' })).toBeVisible();
   expect(await eigene(page)).toHaveLength(1);
 
-  // Sie erscheint im Mixer nur auf Wunsch und wird nicht vorgeschlagen.
-  await mixe(page, 'Drachenfrucht');
+  // Die neu angelegte Zutat ist gleich im Mixer ausgewählt.
   const id = (await eigene(page))[0]!.id;
+  await expect(page.locator(`[data-chip="${id}"]`)).toHaveCount(1);
   await expect(page.locator(`[data-chip="${id}"]`)).toContainText('Drachenfrucht');
 });
 

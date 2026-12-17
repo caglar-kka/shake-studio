@@ -7,9 +7,10 @@ import { isBlocked } from '../kern/allergenfilter';
 import type { EuGroup, Food } from '../kern/lebensmittel';
 import type { PrefsResult } from '../kern/nutzerdaten';
 import type { PrefList, Prefs } from '../kern/vorlieben';
-import { CANDIDATES_MAX, resolveToken } from '../kern/zutatensuche';
+import { CANDIDATES_MAX, resolveToken, suggestFoods } from '../kern/zutatensuche';
 import { el } from './dom';
 import { t, type TextKey } from './texte';
+import { suggestionList } from './vorschlagsliste';
 
 export interface PrefsViewOptions {
   /** Zutaten der App, die die Ideen kennen (ohne eigene Zutaten). */
@@ -131,10 +132,17 @@ export function prefsView(options: PrefsViewOptions): Node[] {
       else clarify.append(el('p', { class: 'mix-limit', role: 'alert' }, t('vorlieben.unbekannt', query)));
     };
 
+    const suggestions = suggestionList(input, {
+      id: `vorlieben-${list}`,
+      query: () => input.value,
+      find: (text) => suggestFoods(foods, text, filter),
+      label: (food) => food.name.de,
+      pick: take,
+    });
     const form = el(
       'form',
       { class: 'stack', novalidate: '' },
-      el('div', { class: 'field' }, el('label', { class: 'field__label', for: `vorlieben-feld-${list}` }, t(config.field)), input, el('p', { class: 'field__hint', id: `vorlieben-hinweis-${list}` }, t('vorlieben.feld.hinweis'))),
+      el('div', { class: 'field' }, el('label', { class: 'field__label', for: `vorlieben-feld-${list}` }, t(config.field)), input, el('p', { class: 'field__hint', id: `vorlieben-hinweis-${list}` }, t('vorlieben.feld.hinweis')), suggestions),
       el('button', { class: 'btn btn--secondary btn--block', type: 'submit', 'data-vorlieben-hinzufuegen': list }, t('vorlieben.hinzufuegen')),
       clarify,
     );
@@ -143,11 +151,25 @@ export function prefsView(options: PrefsViewOptions): Node[] {
       submit();
     });
 
-    const section = el('section', { class: 'card stack', 'data-vorlieben-liste': list }, el('h2', { id: `vorlieben-${list}` }, t(config.title)), el('p', { class: 'muted' }, t(config.hint)), listBox, form);
+    const section = el('section', { class: 'card stack', 'data-vorlieben-liste': list }, el('h2', { id: `vorlieben-${list}`, tabindex: '-1' }, t(config.title)), el('p', { class: 'muted' }, t(config.hint)), listBox, form);
     return { section, paint };
   });
 
-  const repaint = (): void => sections.forEach(({ paint }) => paint());
+  // Oben beide Listen mit Anzahl: „Nicht vorschlagen“ wurde sonst unter der ersten Liste übersehen.
+  const jumps = (['magich', 'nichtVorschlagen'] as const).map((list, index) => {
+    const button = el('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-vorlieben-sprung': list });
+    button.addEventListener('click', () => {
+      const section = sections[index]?.section;
+      section?.scrollIntoView?.({ block: 'start' });
+      section?.querySelector<HTMLElement>('h2')?.focus?.();
+    });
+    return { list, button };
+  });
+  const overview = el('div', { class: 'stack', 'data-vorlieben-uebersicht': '' }, ...jumps.map(({ button }) => button));
+  const repaint = (): void => {
+    sections.forEach(({ paint }) => paint());
+    for (const { list, button } of jumps) button.textContent = `${t(LISTS[list].title)}: ${prefs[list].length}`;
+  };
   repaint();
 
   const resetButton = el('button', { class: 'btn btn--danger-outline btn--block', type: 'button', 'data-vorlieben-zuruecksetzen': '' }, t('vorlieben.zuruecksetzen'));
@@ -166,6 +188,7 @@ export function prefsView(options: PrefsViewOptions): Node[] {
     el('p', {}, t('vorlieben.einleitung')),
     el('p', { class: 'vorlieben-satz', role: 'note', 'data-vorlieben-satz': '' }, t('vorlieben.satz')),
     el('p', { class: 'muted' }, t('vorlieben.wirkung')),
+    ...(readable ? [overview] : []),
     ...(readable ? sections.map(({ section }) => section) : [el('p', { class: 'mix-limit', role: 'alert', 'data-vorlieben-defekt': '' }, t('vorlieben.defekt'))]),
     message,
     resetButton,

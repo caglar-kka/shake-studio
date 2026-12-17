@@ -25,6 +25,19 @@ export function searchFoods(
   return { hits, hidden: all.length - hits.length };
 }
 
+/** Vorschläge beim Tippen: ab 2 Buchstaben, höchstens 5. */
+export const SUGGEST_MIN = 2;
+export const SUGGEST_MAX = 5;
+
+/** Echte Treffer (kein Tippfehler-Treffer) für die Vorschlagsliste; der Allergenfilter blendet aus. */
+export function suggestFoods(foods: readonly Food[], query: string, filter: readonly EuGroup[] = []): Food[] {
+  if (query.trim().length < SUGGEST_MIN) return [];
+  return ranked(foods, query)
+    .filter(({ entry, rank }) => rank < TYPO_RANK && !isBlocked(entry, filter))
+    .slice(0, SUGGEST_MAX)
+    .map(({ entry }) => entry);
+}
+
 /** Höchstens so viele Vorschläge bei „Meintest du …?“. */
 export const SUGGESTION_MAX = 3;
 

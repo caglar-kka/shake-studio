@@ -8,7 +8,7 @@ import type { Food } from './lebensmittel';
 import type { Recipe } from './rezepte';
 import type { SavedShake } from './shakes';
 import { searchRank, TYPO_RANK } from './suche';
-import { SUGGESTION_MAX } from './zutatensuche';
+import { SUGGEST_MAX, SUGGEST_MIN, SUGGESTION_MAX } from './zutatensuche';
 
 const SYNONYMS: Record<string, string[] | undefined> = synonyme;
 
@@ -47,6 +47,25 @@ function candidate<T>(entry: T, name: string, ingredients: readonly { foodId: st
 }
 
 const byRank = <T>(a: Candidate<T>, b: Candidate<T>) => a.rank * 2 + a.order - (b.rank * 2 + b.order);
+
+/** Vorschläge beim Tippen: Namen und Zutaten, die zum Text passen; ab 2 Buchstaben, höchstens 5, ohne Tippfehler-Treffer. */
+export function suggestStart(
+  recipes: readonly Recipe[],
+  shakes: readonly SavedShake[],
+  foods: readonly Food[],
+  query: string,
+): string[] {
+  const wanted = query.trim();
+  if ([...wanted].length < SUGGEST_MIN) return [];
+  const known = new Map(foods.map((food) => [food.id, food]));
+  const all: Candidate<unknown>[] = [
+    ...recipes.flatMap((recipe) => candidate<unknown>(recipe, recipe.title.de, recipe.ingredients, known, wanted) ?? []),
+    ...[...shakes].reverse().flatMap((shake) => candidate<unknown>(shake, shake.name, shake.ingredients, known, wanted) ?? []),
+  ]
+    .filter(({ rank }) => rank < TYPO_RANK)
+    .sort(byRank);
+  return [...new Set(all.map(({ term }) => term))].slice(0, SUGGEST_MAX);
+}
 
 /**
  * `shakes` in der Reihenfolge des Speichers (älteste zuerst); bei gleichem Rang steht der

@@ -23,13 +23,14 @@ import { needsHeating, safetyHints } from '../kern/hinweise';
 import { MIXER_GROUPS, type EuGroup, type Food } from '../kern/lebensmittel';
 import { mixIngredients } from '../kern/mixer';
 import type { Prefs } from '../kern/vorlieben';
-import { CANDIDATES_MAX, resolveToken, splitTokens } from '../kern/zutatensuche';
+import { CANDIDATES_MAX, resolveToken, splitTokens, suggestFoods } from '../kern/zutatensuche';
 import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon } from './dom';
 import { infoLink } from './info-knopf';
 import { CUSTOM_HREF, PREFS_HREF } from './routen';
 import { tabs } from './tabs';
 import { formatNumber, t, type TextKey } from './texte';
+import { suggestionList } from './vorschlagsliste';
 import { activeSummary } from './vorlieben';
 import { assumptions, kcalText, nutritionOf } from './werte';
 
@@ -167,6 +168,22 @@ export function ideasView(options: IdeasOptions): Node[] {
   const textInput = el('input', { class: 'field__input', id: 'ideen-zutaten', type: 'text', autocomplete: 'off', 'aria-describedby': 'ideen-zutaten-hinweis' });
   textInput.value = state.text;
   textInput.addEventListener('input', () => (state.text = textInput.value));
+  // Vorschläge zum Antippen für den Begriff nach dem letzten Komma; gewählt wird gleich die Zutat.
+  const suggestions = suggestionList(textInput, {
+    id: 'ideen',
+    query: () => textInput.value.split(/[,;\n]/).pop() ?? '',
+    find: (text) => suggestFoods(foods, text, filter),
+    label: shortName,
+    pick: (food) => {
+      state.chosen.add(food.id);
+      const parts = textInput.value.split(/[,;\n]/);
+      parts.pop();
+      textInput.value = parts.map((part) => part.trim()).filter(Boolean).join(', ');
+      state.text = textInput.value;
+      showChosen();
+      textInput.focus();
+    },
+  });
   const chosenLine = el('p', { class: 'muted', 'aria-live': 'polite', 'data-ideen-gewaehlt': '' });
   const clarify = el('div', { class: 'stack', 'data-ideen-klaeren': '' });
   const boxes = new Map<string, HTMLInputElement>();
@@ -319,7 +336,7 @@ export function ideasView(options: IdeasOptions): Node[] {
     el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'ideen-wunsch' }, t('ideen.freitext')), wishInput, el('p', { class: 'field__hint', id: 'ideen-wunsch-hinweis' }, t('ideen.freitext.hinweis')), recognised),
   ];
   const byIngredients = [
-    el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'ideen-zutaten' }, t('ideen.zutaten.feld')), textInput, el('p', { class: 'field__hint', id: 'ideen-zutaten-hinweis' }, t('ideen.zutaten.hinweis'))),
+    el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'ideen-zutaten' }, t('ideen.zutaten.feld')), textInput, el('p', { class: 'field__hint', id: 'ideen-zutaten-hinweis' }, t('ideen.zutaten.hinweis')), suggestions),
     clarify,
     chosenLine,
     el('h2', {}, t('ideen.zutaten.liste')),

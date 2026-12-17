@@ -86,13 +86,13 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .photo__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /*
  * KI-Kennzeichen: klein, auf allen Bildern einheitlich in der Ecke unten rechts, mit gleichem Abstand
- * zu beiden Rändern. Heller, durchscheinender Grund mit dunkler Schrift: lesbar auf jedem Bild.
+ * zu beiden Rändern. Dunkler, durchscheinender Grund mit weißer Schrift: lesbar auf jedem Bild.
  */
 .photo__label--ai { z-index: 1; max-width: calc(100% - var(--space-2) * 2); line-height: 1.25; text-align: left; white-space: nowrap; }
 .photo .photo__label--ai {
   position: absolute; right: var(--space-2); bottom: var(--space-2);
   padding: 0 var(--space-1); border-radius: var(--space-1);
-  background: var(--color-overlay-label); color: var(--color-text);
+  background: var(--color-overlay-label); color: var(--color-overlay-label-text);
   font-size: 0.625rem; font-weight: var(--font-weight-medium);
 }
 /* Rezeptansicht: Das Bild läuft unten ins Helle aus. Deckenderer Grund und feiner Rand halten „KI“ sichtbar, ohne es zu vergrößern. */
@@ -491,3 +491,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 .ideen-vorlieben { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .ideen-vorlieben__text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .field__input::placeholder { font-size: min(1em, 6vw); }
+
+/* Vorschlagsliste unter Textfeldern: antippbare Zeilen, mindestens Berührhöhe. */
+.vorschlaege-box[hidden] { display: none; }
+.vorschlaege { list-style: none; margin: 0; padding: 0; border: var(--border-width-control) solid var(--color-border-control); border-radius: var(--radius-small); background: var(--color-surface); overflow: hidden; }
+.vorschlag { display: flex; align-items: center; min-height: var(--touch-min); padding: var(--space-1) var(--space-3); cursor: pointer; overflow-wrap: anywhere; }
+.vorschlag + .vorschlag { border-top: var(--border-width-control) solid var(--color-border); }
+.vorschlag--aktiv, .vorschlag:hover { outline: 2px solid var(--color-focus); outline-offset: -2px; }

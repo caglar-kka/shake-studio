@@ -214,6 +214,7 @@ export function infoView(name: string, actions: InfoActions): Node[] {
       bullets('sicherheit.satz', 'info.sicherheit.rezept', 'info.sicherheit.werte', 'allergen.pflicht', 'info.sicherheit.arzt'),
     ),
     infoCard('cup-soda', 'info.aufbewahrung.titel', el('p', {}, t('info.aufbewahrung.text'))),
+    infoCard('hard-drive', 'info.offline.titel', el('p', {}, t('info.offline.text'))),
     infoCard('image', 'info.bilder.titel', el('p', {}, t('info.bilder.text'))),
     foldedCard('file-text', 'info.quellen.titel', sources()),
     ...legalCards(legal),

@@ -119,8 +119,8 @@ test('Eigene Zutat wird als „Eigene Angabe, nicht aus der App“ gekennzeichne
   await page.locator('[data-eigen-anlegen]').click();
   await page.getByLabel('Energie (kcal)').fill('60');
   await page.getByRole('button', { name: 'Ja, als eigene Zutat anlegen' }).click();
-  await page.goto('/#/mixer');
-  await speichereShake(page, 'Drachen-Shake', 'Drachenfrucht');
+  // Die neu angelegte Zutat ist im Mixer schon ausgewählt.
+  await speichereShake(page, 'Drachen-Shake');
   await page.goto('/#/meine-shakes');
   await page.locator('.shake-card__name', { hasText: 'Drachen-Shake' }).click();
   await page.locator('[data-teilen-knopf]').click();

@@ -30,7 +30,7 @@ html { scroll-padding-bottom: 9rem; }
 
 /* Suchfeld der Startseite: schmal, aber mit voller Berührhöhe. */
 .suche-start { min-height: var(--touch-min); }
-.suche-start-zeile { display: flex; }
+.suche-start-zeile { display: flex; flex-direction: column; gap: var(--space-2); }
 .suche-start-zeile .suche-start { flex: 1 1 auto; min-width: 0; }
 .suche-treffer { min-width: 0; }
 

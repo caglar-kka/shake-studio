@@ -89,9 +89,10 @@
   --palette-hero-scrim: rgb(27 11 45 / 54%);
   --palette-clear: rgb(251 246 253 / 0%);
   --palette-overlay-button: rgb(255 255 255 / 92%);
-  --palette-overlay-label: rgb(255 255 255 / 82%);
-  --palette-overlay-label-strong: rgb(255 255 255 / 94%);
-  --palette-overlay-label-edge: rgb(0 0 0 / 28%);
+  --palette-overlay-label: rgb(0 0 0 / 72%);
+  --palette-overlay-label-strong: rgb(0 0 0 / 84%);
+  --palette-overlay-label-edge: rgb(255 255 255 / 40%);
+  --palette-overlay-label-text: rgb(255 255 255);
   --palette-dialog-scrim: rgb(23 19 32 / 58%);
 
   /* Platzhalterbilder ("Foto folgt"): nur Verläufe, keine Motive.
@@ -202,6 +203,7 @@
   --color-overlay-label: var(--palette-overlay-label);
   --color-overlay-label-strong: var(--palette-overlay-label-strong);
   --color-overlay-label-edge: var(--palette-overlay-label-edge);
+  --color-overlay-label-text: var(--palette-overlay-label-text);
   --color-dialog-scrim: var(--palette-dialog-scrim);
 
   /* Verläufe */

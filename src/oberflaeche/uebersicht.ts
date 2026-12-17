@@ -3,13 +3,14 @@ import { filterRecipes, type Selection } from '../kern/filter';
 import type { Food } from '../kern/lebensmittel';
 import type { Collection, Recipe } from '../kern/rezepte';
 import type { SavedShake } from '../kern/shakes';
-import { searchStart } from '../kern/startsuche';
+import { searchStart, suggestStart } from '../kern/startsuche';
 import { photo } from './bild';
 import { el, icon, type IconName } from './dom';
 import { heart } from './herz';
 import { filterNote, recipeMark } from './markierung';
 import { IDEAS_HREF, MIXER_HREF, recipeHref } from './routen';
 import { t } from './texte';
+import { suggestionList } from './vorschlagsliste';
 import { kcalEstimate, nutritionOf } from './werte';
 
 
@@ -238,6 +239,18 @@ export function overview(collection: Collection, foods: readonly Food[], source:
     ensureOwn();
   };
 
+  // Vorschläge zum Antippen: Namen und Zutaten, ab 2 Buchstaben, höchstens 5.
+  const suggestions = suggestionList(input, {
+    id: 'start',
+    query: () => input.value ?? '',
+    find: (text) => suggestStart(collection.recipes, own?.readable ? own.shakes : [], own?.foods ?? foods, text),
+    label: (term) => term,
+    pick: (term) => {
+      input.value = term;
+      ensureOwn();
+      drawSearch();
+    },
+  });
   input.addEventListener('input', () => {
     ensureOwn();
     drawSearch();
@@ -297,7 +310,7 @@ export function overview(collection: Collection, foods: readonly Food[], source:
   update();
 
   return {
-    nodes: [hero(), ...(KATEGORIEN_ANZEIGEN ? [categories] : []), el('div', { class: 'suche-start-zeile' }, input), results, sections],
+    nodes: [hero(), ...(KATEGORIEN_ANZEIGEN ? [categories] : []), el('div', { class: 'suche-start-zeile' }, input, suggestions), results, sections],
     refreshOwn: () => {
       stale = true;
       ensureOwn();

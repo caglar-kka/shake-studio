@@ -576,6 +576,15 @@ async function renderCustoms(initial: boolean, notice?: string): Promise<void> {
           const backToMixer = pendingCustomName !== null;
           pendingCustomName = null;
           await loadCustoms();
+          // Eine neu angelegte Zutat ist gleich im Mixer ausgewählt (eine Schrittweite).
+          if (backToMixer && 'custom' in result) {
+            const created = customToFood(result.custom);
+            if (created.mixer) {
+              draft.mix = changeAmount(draft.mix, created, 1, mixFoods());
+              if (draft.mix.has(created.id)) rememberFood(created.id);
+              keepDraft();
+            }
+          }
           history.replaceState(null, '', backToMixer ? MIXER_HREF : CUSTOM_HREF);
           render();
           announce('eigen.gespeichert');
@@ -679,7 +688,7 @@ async function renderPrefs(initial: boolean): Promise<void> {
     },
   });
   const info = prefsReturn === INFO_HREF;
-  const back = el('a', { class: 'btn btn--ghost btn--small', href: prefsReturn }, icon('arrow-left'), t(info ? 'zurueck.info' : 'vorlieben.zurueck.ideen'));
+  const back = el('a', { class: 'btn btn--primary btn--block', href: prefsReturn, 'data-vorlieben-zurueck': '' }, icon('arrow-left'), t(info ? 'zurueck.info' : 'vorlieben.zurueck.ideen'));
   stepBack(back, 'prefsFrom', prefsReturn);
   main.replaceChildren(page(back, ...view));
   setTitle(t('vorlieben.titel'));

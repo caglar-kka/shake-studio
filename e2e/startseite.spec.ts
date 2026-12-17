@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { speichereShake, starte } from './helfer';
 import { grosseSchrift, maengel, skaliere, type Art } from './schrift';
 
-const suche = (page: Page) => page.getByRole('searchbox', { name: 'Shake oder Zutat suchen' });
+const suche = (page: Page) => page.getByRole('combobox', { name: 'Shake oder Zutat suchen' });
 const knopf = (page: Page, name: string) => page.getByRole('group', { name: 'Nach Zutat filtern' }).getByRole('button', { name, exact: true });
 const karten = (page: Page) => page.locator('.recipe-card:visible');
 const meineKarten = (page: Page) => page.locator('main .shake-card:visible');
