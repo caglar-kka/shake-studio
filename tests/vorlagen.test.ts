@@ -109,6 +109,32 @@ describe('Vorlagen', () => {
     }
   });
 
+  it('tragen „ohne Milch“ nur, wenn der Milch-Status jeder Zutat belegt „nicht enthalten“ ist (auch nicht „unbekannt“)', () => {
+    const offen: string[] = [];
+    for (const template of templates.filter((entry: Template) => entry.noMilk)) {
+      for (const swapped of template.swap ? [false, true] : [false]) {
+        for (const entry of templateIngredients(template, swapped)) {
+          const { contains, unknown } = byId.get(entry.foodId)!.allergens;
+          if (contains.includes('milch') || unknown.includes('milch')) offen.push(`${template.nr} ${template.name}: ${entry.foodId}${swapped ? ' (Austausch)' : ''}`);
+        }
+      }
+    }
+    expect(offen).toEqual([]);
+  });
+
+  it('haben keinen Namen doppelt, auch nicht bei anderer Groß- und Kleinschreibung, und keinen Zusatz „(ohne Milch)“ im Namen', () => {
+    const names = templates.map((template) => template.name.toLocaleLowerCase('de'));
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+    expect(templates.filter((template) => /\(ohne Milch\)/i.test(template.name))).toEqual([]);
+  });
+
+  it('Vorlage 86 „Zitronen-Sorbet-Kiwi“: Milch bei Zitronensorbet ist unbekannt, deshalb nicht als „ohne Milch“ geführt', () => {
+    const template = templates.find((entry) => entry.nr === 86)!;
+    expect(template.name).toBe('Zitronen-Sorbet-Kiwi');
+    expect(byId.get('zitronensorbet')!.allergens.unknown).toContain('milch');
+    expect(template.noMilk).toBeFalsy();
+  });
+
   it('nennen in den Gruppen „nie zusammen“ nur vorhandene Nummern', () => {
     const numbers = new Set(templates.map((template) => template.nr));
     expect(apart.length).toBe(24);
