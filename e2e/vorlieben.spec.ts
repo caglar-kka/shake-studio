@@ -1,5 +1,4 @@
 /** Vorlieben: Bedienung, Wirkung auf die Ideen, Allergenfilter, Sicherung, Löschen, 320 px bei 200 % Schrift. */
-import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { starte } from './helfer';
 import { grosseSchrift, maengel, skaliere, type Art } from './schrift';
@@ -199,8 +198,13 @@ test('Sicherung enthält die Vorlieben, Wiederherstellen bringt sie zurück, „
   await starte(page, '#/info');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Daten sichern' }).click();
-  const datei = (await (await download).path())!;
-  const inhalt = JSON.parse(await readFile(datei, 'utf8')) as Record<string, unknown>;
+  const heruntergeladen = await download;
+  const datei = (await heruntergeladen.path())!;
+  let text = '';
+  const strom = (await heruntergeladen.createReadStream()) as unknown as AsyncIterable<Uint8Array>;
+  const leser = new TextDecoder();
+  for await (const stueck of strom) text += leser.decode(stueck, { stream: true });
+  const inhalt = JSON.parse(text) as Record<string, unknown>;
   expect(inhalt.version).toBe(6);
   expect(inhalt.vorlieben).toEqual({ magich: ['mango'], nichtVorschlagen: ['honig'] });
 

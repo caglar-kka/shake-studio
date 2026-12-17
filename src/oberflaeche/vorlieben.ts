@@ -43,7 +43,9 @@ export function prefsView(options: PrefsViewOptions): Node[] {
   let prefs = options.prefs;
   const byId = new Map(foods.map((food) => [food.id, food]));
   const message = el('p', { role: 'status', 'aria-live': 'polite', 'data-vorlieben-meldung': '' });
-  const say = (text: string) => (message.textContent = text);
+  const say = (text: string): void => {
+    message.textContent = text;
+  };
   const failure = (result: Extract<PrefsResult, { ok: false }>, list: PrefList, name: string): string => {
     if (result.reason === 'andere') return t(LISTS[list].clash, name);
     if (result.reason === 'voll') return t('vorlieben.voll');
