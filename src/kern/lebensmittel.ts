@@ -118,6 +118,8 @@ export interface Food {
   frozenSwitch?: boolean;
   /** Code des Zutatenbilds; fehlt: Farbkreis mit Anfangsbuchstaben. */
   image?: string;
+  /** Nur bei eigenen Zutaten der Person (nie in den mitgelieferten Daten): ungeprüft. */
+  custom?: true;
 }
 
 export function parseFoods(input: unknown): ParseResult<Food[]> {

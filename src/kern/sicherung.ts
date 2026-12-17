@@ -1,4 +1,5 @@
 import { parseGroups } from './allergenfilter';
+import { parseCustomFoods, type CustomFood } from './eigene-zutaten';
 import { fromBase64, isStorablePhoto, PHOTO_MAX_BYTES, PHOTO_TYPE, toBase64, type PhotoEntry } from './foto';
 import type { EuGroup } from './lebensmittel';
 import { cleanName } from './name';
@@ -13,8 +14,10 @@ export const BACKUP_FORMAT = 'shake-studio-sicherung';
  * 1: Name und Favoriten. 2: zusätzlich die selbst gemixten Shakes.
  * 3: zusätzlich der Schalter „tiefgekühlt“ je Zutat und der Allergenfilter.
  * 4: zusätzlich die Fotos der Shakes (JPEG, Base64).
+ * 5: zusätzlich die eigenen Zutaten; wird nur geschrieben, wenn es welche gibt. `fotos` darf fehlen,
+ * wenn die Fotos beim Sichern nicht lesbar waren. Die Formate 1 bis 4 bleiben lesbar.
  */
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 /** Reicht für 100 Shakes mit allen Zutaten und je einem Foto; Größeres ist keine Sicherung. */
 export const BACKUP_MAX_BYTES = 2_000_000 + SHAKES_MAX * Math.ceil(PHOTO_MAX_BYTES / 3) * 4;
 
@@ -24,7 +27,15 @@ const KEYS_V1 = ['erstellt', 'favorites', 'format', 'name', 'version'];
 const KEYS_V2 = [...KEYS_V1, 'shakes'].sort();
 const KEYS_V3 = [...KEYS_V2, 'allergenfilter'].sort();
 const KEYS_V4 = [...KEYS_V3, 'fotos'].sort();
-const KEYS: Record<number, string[]> = { 1: KEYS_V1, 2: KEYS_V2, 3: KEYS_V3, 4: KEYS_V4 };
+const KEYS_V5_OHNE_FOTOS = [...KEYS_V3, 'eigeneZutaten'].sort();
+const KEYS_V5 = [...KEYS_V4, 'eigeneZutaten'].sort();
+const KEYS: Record<number, string[][]> = {
+  1: [KEYS_V1],
+  2: [KEYS_V2],
+  3: [KEYS_V3],
+  4: [KEYS_V4],
+  5: [KEYS_V5, KEYS_V5_OHNE_FOTOS],
+};
 
 export interface Backup {
   /** Zeitpunkt der Sicherung (ISO 8601). */
@@ -35,8 +46,10 @@ export interface Backup {
   shakes?: SavedShake[];
   /** Fehlt bei Sicherungen im Format 1 und 2. */
   allergenfilter?: EuGroup[];
-  /** Fehlt bei Sicherungen im Format 1 bis 3. */
+  /** Fehlt bei Sicherungen im Format 1 bis 3 und, wenn die Fotos nicht lesbar waren, im Format 5. */
   fotos?: PhotoEntry[];
+  /** Fehlt bei Sicherungen im Format 1 bis 4: Dann bleiben die eigenen Zutaten des Geräts stehen. */
+  eigeneZutaten?: CustomFood[];
 }
 
 export type BackupResult =
@@ -51,10 +64,12 @@ export function createBackup(
   filter: readonly EuGroup[] = [],
   /** null: Fotos nicht lesbar. Dann Format 3, damit das Zurückspielen keine Fotos löscht. */
   photos: readonly PhotoEntry[] | null = [],
+  /** Ohne eigene Zutaten bleibt das Format wie bisher, damit ältere App-Versionen die Datei lesen. */
+  customs: readonly CustomFood[] = [],
 ): string {
   const file = {
     format: BACKUP_FORMAT,
-    version: photos ? BACKUP_VERSION : 3,
+    version: customs.length > 0 ? BACKUP_VERSION : photos ? 4 : 3,
     erstellt: now.toISOString(),
     name: data.name,
     favorites: data.favorites,
@@ -68,6 +83,7 @@ export function createBackup(
             .map(([id, photo]) => ({ shake: id, typ: photo.typ, daten: toBase64(photo.daten) })),
         }
       : {}),
+    ...(customs.length > 0 ? { eigeneZutaten: customs } : {}),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -110,8 +126,9 @@ export function parseBackup(text: string): BackupResult {
   const { version, erstellt, name, favorites } = value;
   // Vor den Feldern prüfen: Eine neuere Version darf andere Felder haben.
   if (typeof version === 'number' && Number.isInteger(version) && version > BACKUP_VERSION) return fail('neuer');
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4) return fail('kaputt');
-  if (Object.keys(value).sort().join() !== KEYS[version]!.join()) return fail('kaputt');
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) return fail('kaputt');
+  const keys = Object.keys(value).sort().join();
+  if (!KEYS[version]!.some((allowed) => allowed.join() === keys)) return fail('kaputt');
   if (typeof erstellt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(erstellt) || Number.isNaN(Date.parse(erstellt))) {
     return fail('kaputt');
   }
@@ -126,6 +143,10 @@ export function parseBackup(text: string): BackupResult {
   const allergenfilter = parseGroups(value.allergenfilter);
   if (!allergenfilter) return fail('kaputt');
   if (version === 3) return { ok: true, backup: { ...backup, shakes, allergenfilter } };
-  const fotos = parsePhotos(value.fotos, shakes);
-  return fotos ? { ok: true, backup: { ...backup, shakes, allergenfilter, fotos } } : fail('kaputt');
+  const fotos = value.fotos === undefined ? undefined : parsePhotos(value.fotos, shakes);
+  if (fotos === null) return fail('kaputt');
+  const base = { ...backup, shakes, allergenfilter, ...(fotos ? { fotos } : {}) };
+  if (version === 4) return { ok: true, backup: base };
+  const eigeneZutaten = parseCustomFoods(value.eigeneZutaten);
+  return eigeneZutaten ? { ok: true, backup: { ...base, eigeneZutaten } } : fail('kaputt');
 }

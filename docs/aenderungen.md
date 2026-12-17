@@ -1,3 +1,17 @@
+# Noch ohne neue Versionsnummer: Eigene Zutaten (Teil 2)
+
+Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Alle Angaben der Person sind ungeprüft.
+
+- Mixer → „Eigene Zutaten“ (`#/zutaten`): anlegen, bearbeiten, löschen. Wird in der Mixer-Suche etwas nicht gefunden, führt eine Taste zum Formular; angelegt wird erst nach „Ja, als eigene Zutat anlegen“.
+- Name wird beim Anlegen und Umbenennen gegen alle 134 und die eigenen Zutaten geprüft („Meintest du …?“). Bei einem Treffer: vorhandene Zutat nehmen oder ausdrücklich trotzdem neu anlegen.
+- Nährwerte freiwillig (je 100 g bzw. 100 ml, keine Umrechnung dazwischen). Leer heißt unbekannt, nie 0.
+- Allergene: nur „enthält“ markierbar. Alles andere bleibt für jede der 14 Gruppen unbekannt, also blendet jeder Allergenfilter eine eigene Zutat aus. Nicht markierbar sind die Gruppen ohne eigene Art in der App (Krebstiere, Fische, Senf, Sulfite, Lupinen, Weichtiere).
+- Mixer-Angaben fest: Gruppe „Extras und Eis“, Schritt 10, höchstens 500 g bzw. ml. Eigene Zutaten werden nie vorgeschlagen.
+- Speicher: `shake-studio:eigene-zutaten` (eigener Eintrag, Schema 1, strenge Prüfung, höchstens 100). Bestehende Einträge bleiben unverändert; eine Migration gibt es nicht.
+- Löschen einer benutzten Zutat: Die Rückfrage nennt die Zahl der betroffenen Shakes. Gespeicherte Shakes werden nie verändert; die Zutat gilt dort danach als unbekannt.
+- Sicherungsdatei Format 5 (`eigeneZutaten`), nur wenn es eigene Zutaten gibt. Format 1 bis 4 bleiben lesbar und lassen die eigenen Zutaten des Geräts stehen. Ältere App-Versionen melden Format 5 als „neuer“.
+- Texte und Datenschutz-Entwurf nennen die eigenen Zutaten.
+
 # Noch ohne neue Versionsnummer: Gemeinsame Zutatensuche (Teil 1)
 
 Stand: 17.12.2026. Nur lokal committet, nicht gepusht.

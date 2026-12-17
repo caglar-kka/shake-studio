@@ -1,4 +1,5 @@
 import { parseGroups } from './allergenfilter';
+import { checkCustomInput, CUSTOM_ID_PREFIX, CUSTOM_MAX, parseCustomFoods, type CustomFood, type CustomInput } from './eigene-zutaten';
 import { parseDraft, serializeDraft, type DraftState } from './entwurf';
 import { noPhotos, type Photo, type PhotoEntry, type PhotoStore } from './foto';
 import type { EuGroup, Food } from './lebensmittel';
@@ -21,6 +22,9 @@ export const FILTER_KEY = `${NAMESPACE}allergenfilter`;
 export const RECENT_KEY = `${NAMESPACE}zuletzt`;
 export const RECENT_MAX = 8;
 export const DRAFT_KEY = `${NAMESPACE}entwurf`;
+/** Eigene Zutaten: ebenfalls ein eigener Eintrag; die bisherigen Einträge bleiben unverändert. */
+export const CUSTOM_KEY = `${NAMESPACE}eigene-zutaten`;
+export const CUSTOM_SCHEMA_VERSION = 1;
 export const SCHEMA_VERSION = 1;
 export const SHAKES_SCHEMA_VERSION = 1;
 export const FILTER_SCHEMA_VERSION = 1;
@@ -99,6 +103,30 @@ export function parseStoredShakes(raw: string | null): ShakesLoad {
 const serializeShakes = (shakes: readonly SavedShake[]) =>
   JSON.stringify({ schemaVersion: SHAKES_SCHEMA_VERSION, shakes });
 
+export type CustomsLoad = { status: 'ok' | 'defekt'; customs: CustomFood[] };
+
+export type CustomResult =
+  | { ok: true; custom: CustomFood }
+  /** ungueltig: Die Eingabe stimmt nicht. fehlt: gelöscht. voll: Höchstzahl erreicht. */
+  | { ok: false; reason: 'defekt' | 'speicher' | 'voll' | 'ungueltig' | 'fehlt' };
+
+export function parseStoredCustoms(raw: string | null): CustomsLoad {
+  if (raw === null) return { status: 'ok', customs: [] };
+  const broken: CustomsLoad = { status: 'defekt', customs: [] };
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return broken;
+  }
+  if (!isObject(value) || value.schemaVersion !== CUSTOM_SCHEMA_VERSION) return broken;
+  const customs = parseCustomFoods(value.zutaten);
+  return customs ? { status: 'ok', customs } : broken;
+}
+
+const serializeCustoms = (customs: readonly CustomFood[]) =>
+  JSON.stringify({ schemaVersion: CUSTOM_SCHEMA_VERSION, zutaten: customs });
+
 /** defekt: Es ist ein Filter gespeichert, aber nicht lesbar. Das muss sichtbar werden. */
 export type FilterLoad = { status: 'ok' | 'defekt'; gruppen: EuGroup[] };
 
@@ -174,6 +202,25 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
     }
   };
 
+  const loadCustoms = async (): Promise<CustomsLoad> => {
+    try {
+      return parseStoredCustoms(await store.get(CUSTOM_KEY));
+    } catch {
+      return { status: 'defekt', customs: [] };
+    }
+  };
+
+  /** Schreibt die Liste nur, wenn sie beim nächsten Lesen wieder gültig wäre. */
+  const writeCustoms = async (customs: CustomFood[]): Promise<boolean> => {
+    if (!parseCustomFoods(customs)) return false;
+    try {
+      await store.set(CUSTOM_KEY, serializeCustoms(customs));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const loadFilter = async (): Promise<FilterLoad> => {
     try {
       return parseStoredFilter(await store.get(FILTER_KEY));
@@ -220,6 +267,48 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
   return {
     load,
     loadShakes,
+    loadCustoms,
+    /** Legt eine eigene Zutat an. Dass die Person es ausdrücklich will, klärt die Ansicht davor. */
+    addCustom: (input: CustomInput, now = new Date()): Promise<CustomResult> =>
+      enqueue(async () => {
+        const checked = checkCustomInput(input);
+        if (!checked.ok) return { ok: false, reason: 'ungueltig' };
+        const current = await loadCustoms();
+        if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
+        if (current.customs.length >= CUSTOM_MAX) return { ok: false, reason: 'voll' };
+        const custom: CustomFood = {
+          id: `${CUSTOM_ID_PREFIX}${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          created: now.toISOString(),
+          ...checked.value,
+        };
+        return (await writeCustoms([...current.customs, custom])) ? { ok: true, custom } : { ok: false, reason: 'speicher' };
+      }),
+    /** Ändert Name, Einheit, Allergene und Werte; ID und Zeitpunkt bleiben, damit Shakes die Zutat behalten. */
+    updateCustom: (id: string, input: CustomInput): Promise<CustomResult> =>
+      enqueue(async () => {
+        const checked = checkCustomInput(input);
+        if (!checked.ok) return { ok: false, reason: 'ungueltig' };
+        const current = await loadCustoms();
+        if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
+        const stored = current.customs.find((entry) => entry.id === id);
+        if (!stored) return { ok: false, reason: 'fehlt' };
+        const custom: CustomFood = { ...stored, ...checked.value };
+        const next = current.customs.map((entry) => (entry === stored ? custom : entry));
+        return (await writeCustoms(next)) ? { ok: true, custom } : { ok: false, reason: 'speicher' };
+      }),
+    /**
+     * Entfernt nur die Zutat. Gespeicherte Shakes werden nie angefasst; sie führen die Zutat
+     * danach als unbekannt.
+     */
+    deleteCustom: (id: string): Promise<{ ok: true } | { ok: false; reason: 'defekt' | 'speicher' | 'fehlt' }> =>
+      enqueue(async () => {
+        const current = await loadCustoms();
+        if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
+        if (!current.customs.some((entry) => entry.id === id)) return { ok: false, reason: 'fehlt' };
+        return (await writeCustoms(current.customs.filter((entry) => entry.id !== id)))
+          ? { ok: true }
+          : { ok: false, reason: 'speicher' };
+      }),
     cleanupPhotos: (): Promise<void> => enqueue(prunePhotos),
     /** Nur zu einem vorhandenen Shake; er selbst wird dabei nicht angefasst. */
     savePhoto: (id: string, photo: Photo): Promise<PhotoResult> =>
@@ -349,8 +438,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
     setName: (name: string) => change((data) => ({ ...data, name: cleanName(name) })),
     finishWelcome: (name: string) => change((data) => ({ ...data, name: cleanName(name), welcomed: true })),
     /**
-     * Ersetzt Favoriten und Name durch den Stand einer Sicherung, ebenso Shakes und
-     * Allergenfilter, wenn sie welche enthält. Was eine ältere Sicherung nicht kennt, bleibt;
+     * Ersetzt Favoriten und Name durch den Stand einer Sicherung, ebenso Shakes, Allergenfilter
+     * und eigene Zutaten, wenn sie welche enthält. Was eine ältere Sicherung nicht kennt, bleibt;
      * Fotos aber nur bei Shakes, die es danach noch gibt.
      */
     restore: (
@@ -358,14 +447,17 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         shakes?: SavedShake[];
         allergenfilter?: EuGroup[];
         fotos?: PhotoEntry[];
+        eigeneZutaten?: CustomFood[];
       },
     ): Promise<SaveResult> =>
       enqueue(async () => {
         if ((await load()).status === 'defekt') return { ok: false, reason: 'defekt' };
         if (backup.shakes && (await loadShakes()).status === 'defekt') return { ok: false, reason: 'defekt' };
+        if (backup.eigeneZutaten && (await loadCustoms()).status === 'defekt') return { ok: false, reason: 'defekt' };
         const data: UserData = { favorites: [...backup.favorites], name: cleanName(backup.name), welcomed: true };
         const writes: [string, string][] = [
           ...(backup.shakes ? [[SHAKES_KEY, serializeShakes(backup.shakes)] as [string, string]] : []),
+          ...(backup.eigeneZutaten ? [[CUSTOM_KEY, serializeCustoms(backup.eigeneZutaten)] as [string, string]] : []),
           ...(backup.allergenfilter ? [[FILTER_KEY, serializeFilter(backup.allergenfilter)] as [string, string]] : []),
           [DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data })],
         ];

@@ -344,6 +344,19 @@ export function confirmPhotoDelete(): Promise<boolean> {
   return confirmDialog(t('foto.frage'), t('foto.frage.folge'), 'trash', t('shakes.frage.ja'));
 }
 
+/** Nennt, in wie vielen gespeicherten Shakes die Zutat steckt; diese Shakes bleiben unverändert. */
+export function confirmCustomDelete(name: string, usedIn: number): Promise<boolean> {
+  const text =
+    usedIn < 0
+      ? t('eigen.loeschfolge.unbekannt')
+      : usedIn === 0
+        ? t('eigen.loeschfolge.keine')
+        : usedIn === 1
+          ? t('eigen.loeschfolge.eins')
+          : t('eigen.loeschfolge.mehrere', usedIn);
+  return confirmDialog(t('eigen.loeschfrage', name), text, 'trash', t('shakes.frage.ja'));
+}
+
 export function confirmShakeDelete(name: string): Promise<boolean> {
   return confirmDialog(t('shakes.frage', name), t('shakes.frage.folge'), 'trash', t('shakes.frage.ja'));
 }

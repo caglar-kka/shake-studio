@@ -1,11 +1,22 @@
 /** Berechnete Nährwerte für die Anzeige: immer als Schätzwert oder Untergrenze gekennzeichnet. */
 import tabelle from '../inhalte/naehrwerte-bls.json';
+import { customNutrition, type CustomFood } from '../kern/eigene-zutaten';
 import { roundKcal } from '../kern/hinweise';
 import { computeNutrition, roundSum, type ComputedNutrient, type NutrientTable, type Sum } from '../kern/naehrwerte';
 import type { Ingredient, Nutrient } from '../kern/rezepte';
 import { formatNumber, formatOmega3, t } from './texte';
 
-const table: NutrientTable = tabelle;
+const base: NutrientTable = tabelle;
+let table: NutrientTable = base;
+
+/** Ergänzt die Tabelle um die eigenen Zutaten; ohne Aufruf oder mit leerer Liste gilt nur die BLS-Tabelle. */
+export function registerCustomNutrition(customs: readonly CustomFood[]): void {
+  const own = customNutrition(customs);
+  table = {
+    dichten: { ...base.dichten, ...own.dichten },
+    lebensmittel: { ...base.lebensmittel, ...own.lebensmittel },
+  };
+}
 
 export const nutritionOf = (ingredients: readonly Ingredient[]) => computeNutrition([...ingredients], table);
 

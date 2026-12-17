@@ -13,6 +13,27 @@ export const MIXER_DONE_HREF = '#/mixer/fertig';
 export const MIXER_SAVED_HREF = '#/mixer/gespeichert';
 export const SHAKES_HREF = '#/meine-shakes';
 
+/** Eigene Zutaten und Shake-Ideen gehören zum Bereich „Mixer“. */
+export const CUSTOM_HREF = '#/zutaten';
+export const CUSTOM_NEW_HREF = '#/zutaten/neu';
+export const IDEAS_HREF = '#/ideen';
+
+export const customEditHref = (id: string): string => `${CUSTOM_HREF}/bearbeiten/${encodeURIComponent(id)}`;
+
+/** ID einer eigenen Zutat aus „#/zutaten/bearbeiten/…“, sonst null. */
+export function customIdFromHash(hash: string): string | null {
+  const prefix = `${CUSTOM_HREF}/bearbeiten/`;
+  if (!hash.startsWith(prefix)) return null;
+  try {
+    return decodeURIComponent(hash.slice(prefix.length));
+  } catch {
+    return '';
+  }
+}
+
+export const isCustomHash = (hash: string): boolean =>
+  hash === CUSTOM_HREF || hash === CUSTOM_NEW_HREF || customIdFromHash(hash) !== null;
+
 export type ListPage = 'rezepte' | 'mixer' | 'favoriten' | 'info';
 
 export function shakeHref(id: string): string {
@@ -44,6 +65,6 @@ export function recipeIdFromHash(hash: string): string | null {
 export function pageFromHash(hash: string): ListPage {
   if (hash === FAVORITES_HREF) return 'favoriten';
   if ([MIXER_HREF, MIXER_DONE_HREF, MIXER_SAVED_HREF, SHAKES_HREF].includes(hash)) return 'mixer';
-  if (shakeIdFromHash(hash) !== null) return 'mixer';
+  if (shakeIdFromHash(hash) !== null || isCustomHash(hash) || hash === IDEAS_HREF) return 'mixer';
   return [INFO_HREF, IMPRINT_HREF, PRIVACY_HREF].includes(hash) ? 'info' : 'rezepte';
 }

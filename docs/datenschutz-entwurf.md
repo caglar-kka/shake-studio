@@ -12,7 +12,7 @@ Telefon: [TELEFON]
 
 ## 2. Kurz gesagt
 
-Shake-Studio funktioniert ohne Konto, ohne Werbung und ohne Tracking. Die App setzt keine eigenen Cookies und bindet keine Inhalte fremder Anbieter ein. Name, Favoriten, selbst gemixte Shakes, deine Fotos dazu, der Allergenfilter und der noch nicht gespeicherte Shake im Mixer bleiben auf deinem Gerät. Beim Abruf der App verarbeitet unser Hosting-Anbieter technische Zugriffsdaten.
+Shake-Studio funktioniert ohne Konto, ohne Werbung und ohne Tracking. Die App setzt keine eigenen Cookies und bindet keine Inhalte fremder Anbieter ein. Name, Favoriten, selbst gemixte Shakes, deine Fotos dazu, der Allergenfilter, deine eigenen Zutaten und der noch nicht gespeicherte Shake im Mixer bleiben auf deinem Gerät. Beim Abruf der App verarbeitet unser Hosting-Anbieter technische Zugriffsdaten.
 
 ## 3. Daten auf deinem Gerät
 
@@ -20,16 +20,16 @@ Die App speichert auf drei Arten Informationen in deinem Browser:
 
 | Speicherart | Inhalt | Zweck | Dauer | Grundlage nach § 25 TDDDG |
 | --- | --- | --- | --- | --- |
-| Lokaler Speicher (localStorage, Eintrag `shake-studio:daten`) | Anzeigename (freiwillig, höchstens 30 Zeichen), Favoriten, ob der erste Start abgeschlossen ist, Versionsnummer des Speicherformats; im Eintrag `shake-studio:shakes` deine gespeicherten Shakes (Name, Zutaten, Mengen, „tiefgekühlt“, Zeitpunkt); im Eintrag `shake-studio:allergenfilter` die von dir gewählten Allergengruppen; im Eintrag `shake-studio:zuletzt` die zuletzt benutzten Zutaten | die von dir genutzten Funktionen: Begrüßung, Favoriten, Mixer, Allergenfilter, kein erneuter Willkommensbildschirm | bis du die Daten löschst | Abs. 2 Nr. 2: unbedingt erforderlich für den von dir ausdrücklich gewünschten Dienst |
+| Lokaler Speicher (localStorage, Eintrag `shake-studio:daten`) | Anzeigename (freiwillig, höchstens 30 Zeichen), Favoriten, ob der erste Start abgeschlossen ist, Versionsnummer des Speicherformats; im Eintrag `shake-studio:shakes` deine gespeicherten Shakes (Name, Zutaten, Mengen, „tiefgekühlt“, Zeitpunkt); im Eintrag `shake-studio:allergenfilter` die von dir gewählten Allergengruppen; im Eintrag `shake-studio:zuletzt` die zuletzt benutzten Zutaten; im Eintrag `shake-studio:eigene-zutaten` die von dir selbst angelegten Zutaten (Name, Einheit, freiwillige Nährwerte, von dir markierte Allergene) | die von dir genutzten Funktionen: Begrüßung, Favoriten, Mixer, Allergenfilter, kein erneuter Willkommensbildschirm | bis du die Daten löschst | Abs. 2 Nr. 2: unbedingt erforderlich für den von dir ausdrücklich gewünschten Dienst |
 | Lokaler Speicher (localStorage, Eintrag `shake-studio:entwurf`) | der noch nicht gespeicherte Shake im Mixer: Zutaten, Mengen, „tiefgekühlt“ und Name; beim Bearbeiten auch der bisherige Stand des Shakes; beim Laden aus einem Rezept oder Shake dessen Name und was nicht übernommen wurde, samt Grund (auch betroffene Allergene); kein Foto | damit die angefangene Mischung nach dem Neuladen oder Schließen noch da ist | bis du den Shake speicherst, den Mixer leerst, das Bearbeiten abbrichst, den bearbeiteten Shake löschst, eine Sicherung wiederherstellst oder deine Daten löschst | Abs. 2 Nr. 2 |
 | Datenbank im Browser (IndexedDB, `shake-studio:fotos`) | Fotos, die du freiwillig zu eigenen Shakes speicherst (höchstens eines je Shake, als verkleinertes JPEG ohne Standort- und Kameradaten) | dir dein Foto beim Shake zeigen | bis du das Foto, den Shake oder deine Daten löschst | Abs. 2 Nr. 2 |
 | Zwischenspeicher mit Service Worker (Cache Storage) | Dateien der App: Programm, Bilder, Schriften; keine Angaben über dich | App ohne Internet nutzen, Updates | bis zur nächsten Version oder bis du die Websitedaten löschst | Abs. 2 Nr. 2 |
 
 Ein Foto nimmst du mit der Kamera-App deines Geräts auf oder wählst es aus deiner Galerie. Die App erhält nur dieses eine Bild, verkleinert es auf höchstens 1024 Pixel und speichert es neu, ohne die im Original enthaltenen Angaben wie Standort, Aufnahmezeit oder Gerät. Das Original bleibt unverändert. Was auf dem Bild selbst zu sehen ist, bleibt erkennbar.
 
-Diese Angaben werden nicht an uns oder an Dritte übertragen. Name, Favoriten, Shakes, Fotos, Allergenfilter und den Zwischenstand im Mixer entfernst du unter **Info → Meine Daten löschen** oder durch Löschen der Websitedaten im Browser. „Meine Daten löschen“ entfernt die Programmdateien nicht. Der Browser kann gespeicherte Daten unter Umständen selbst löschen.
+Diese Angaben werden nicht an uns oder an Dritte übertragen. Name, Favoriten, Shakes, Fotos, Allergenfilter, eigene Zutaten und den Zwischenstand im Mixer entfernst du unter **Info → Meine Daten löschen** oder durch Löschen der Websitedaten im Browser. „Meine Daten löschen“ entfernt die Programmdateien nicht. Der Browser kann gespeicherte Daten unter Umständen selbst löschen.
 
-Unter **Info → Daten sichern** kannst du selbst eine Datei mit Anzeigename, Favoriten, selbst gemixten Shakes samt Fotos und Allergenfilter erstellen. Sie ist nicht verschlüsselt. Wohin sie gespeichert oder an wen sie weitergegeben wird, bestimmst du; wir erhalten sie nicht. „Meine Daten löschen“ entfernt diese Datei nicht.
+Unter **Info → Daten sichern** kannst du selbst eine Datei mit Anzeigename, Favoriten, selbst gemixten Shakes samt Fotos, Allergenfilter und eigenen Zutaten erstellen. Sie ist nicht verschlüsselt. Wohin sie gespeichert oder an wen sie weitergegeben wird, bestimmst du; wir erhalten sie nicht. „Meine Daten löschen“ entfernt diese Datei nicht.
 
 ## 4. Hosting bei Netlify
 
@@ -49,7 +49,7 @@ Die App wird bei Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, USA, be
 
 ## 5. Was die App nicht tut
 
-Keine Analyse- oder Werbedienste, keine Profile, keine automatisierten Entscheidungen, keine Push-Benachrichtigungen, keine Weitergabe von Name, Favoriten, Shakes, Fotos, Allergenfilter oder Zwischenstand im Mixer. Allergenangaben in der App beschreiben Zutaten. Wenn du freiwillig einen Allergenfilter wählst, kann das etwas über deine Gesundheit aussagen; die Auswahl wird nur auf deinem Gerät gespeichert und nicht an uns übertragen.
+Keine Analyse- oder Werbedienste, keine Profile, keine automatisierten Entscheidungen, keine Push-Benachrichtigungen, keine Weitergabe von Name, Favoriten, Shakes, Fotos, Allergenfilter, eigenen Zutaten oder Zwischenstand im Mixer. Allergenangaben in der App beschreiben Zutaten. Wenn du freiwillig einen Allergenfilter wählst, kann das etwas über deine Gesundheit aussagen; die Auswahl wird nur auf deinem Gerät gespeichert und nicht an uns übertragen.
 
 ## 6. Deine Rechte
 

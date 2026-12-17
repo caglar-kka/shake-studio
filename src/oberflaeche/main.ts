@@ -15,13 +15,15 @@ import {
   localStorageStore,
   SHAKES_KEY,
   FILTER_KEY,
+  CUSTOM_KEY,
   type FilterLoad,
   type LoadResult,
   type SaveResult,
   type UserData,
 } from '../kern/nutzerdaten';
 import { parseDraft, type DraftState } from '../kern/entwurf';
-import { mixIngredients } from '../kern/mixer';
+import { customToFood, usageCount, type CustomFood, type CustomInput } from '../kern/eigene-zutaten';
+import { changeAmount, mixIngredients } from '../kern/mixer';
 import { copyName } from '../kern/uebernehmen';
 import { parseCollection, type Collection } from '../kern/rezepte';
 import type { SavedShake } from '../kern/shakes';
@@ -31,7 +33,9 @@ import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { watchSpace } from './platz';
 import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
-import { confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import { confirmCustomDelete, confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import { customFormView, customListView } from './eigene-zutaten';
+import { registerCustomNutrition } from './werte';
 import type { Photo, PhotoEntry } from '../kern/foto';
 import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
 import { indexedDbPhotos } from './foto-speicher';
@@ -40,6 +44,10 @@ import { detail } from './detail';
 import { el, icon, type IconName } from './dom';
 import { showFavorites } from './herz';
 import {
+  CUSTOM_HREF,
+  CUSTOM_NEW_HREF,
+  customIdFromHash,
+  isCustomHash,
   FAVORITES_HREF,
   IMPRINT_HREF,
   INFO_HREF,
@@ -166,6 +174,19 @@ function rememberFood(foodId: string): void {
 
 const data = load();
 if (data) registerRecipes(data.collection.recipes, data.foods);
+
+/** Eigene Zutaten der Person; `defekt`: gespeichert, aber nicht lesbar (nichts wird überschrieben). */
+let customs: CustomFood[] = [];
+let customsStatus: 'ok' | 'defekt' = 'ok';
+/** Alle Zutaten des Mixers: die mitgelieferten und die eigenen. */
+const mixFoods = (): Food[] => mixerFoods([...(data?.foods ?? []), ...customs.map(customToFood)]);
+
+async function loadCustoms(): Promise<void> {
+  const loaded = await userStore.loadCustoms();
+  customs = loaded.customs;
+  customsStatus = loaded.status;
+  registerCustomNutrition(customs);
+}
 // Die Übersicht wird nur einmal gebaut, damit Auswahl und Filter beim Zurückgehen erhalten bleiben.
 const overviewPage = el('div', { class: 'page' }, ...(data ? overview(data.collection) : []));
 const overviewView = [header(nameLink()), overviewPage];
@@ -201,6 +222,7 @@ async function deleteData(): Promise<boolean> {
   if (done) {
     showUser(defaultData());
     await loadMixerSettings();
+    await loadCustoms();
     draft = emptyDraft();
     lastSaved = null;
   }
@@ -214,12 +236,15 @@ async function exportData(): Promise<TextKey | null> {
   const own = await userStore.loadShakes();
   // Sonst fehlten die Shakes unbemerkt in der Sicherung.
   const filter = await userStore.loadFilter();
-  if (current.status === 'defekt' || own.status === 'defekt' || filter.status === 'defekt') return 'sicherung.gesperrt';
+  const own2 = await userStore.loadCustoms();
+  if (current.status === 'defekt' || own.status === 'defekt' || filter.status === 'defekt' || own2.status === 'defekt') {
+    return 'sicherung.gesperrt';
+  }
   const now = new Date();
   // Nicht lesbare Fotos halten die übrige Sicherung nicht auf; die Meldung sagt es.
   const photos = await photoStore.entries().catch(() => null);
   try {
-    const text = createBackup(current.data, own.shakes, now, filter.gruppen, photos);
+    const text = createBackup(current.data, own.shakes, now, filter.gruppen, photos, own2.customs);
     const file = new File([text], backupFileName(now), { type: 'application/json' });
     const delivery = await deliver(file, navigator);
     if (delivery === 'abgebrochen') return null;
@@ -236,6 +261,7 @@ async function importData(file: File): Promise<{ message: TextKey | null; name: 
     if (result.ok) {
       showUser(result.data);
       await loadMixerSettings();
+      await loadCustoms();
       // Der Entwurf stammt aus dem Stand vor der Sicherung.
       draft = emptyDraft();
       keepDraft();
@@ -251,7 +277,7 @@ const isLegalHash = (hash: string) => hash === IMPRINT_HREF || hash === PRIVACY_
 
 async function saveShake(): Promise<void> {
   if (!data) return;
-  const foods = mixerFoods(data.foods);
+  const foods = mixFoods();
   if (draft.edit) return saveChanges(draft.edit.original, foods);
   const ingredients = mixIngredients(draftIngredients(draft, foods), foods);
   await addShake(draft.name || t('shakes.standardname'), ingredients);
@@ -302,7 +328,7 @@ async function addShake(name: string, ingredients: Parameters<typeof userStore.a
 /** Kopie des bearbeiteten Standes; das Original bleibt, wie es ist. */
 async function saveCopy(): Promise<void> {
   if (!data || !draft.edit) return;
-  const ingredients = draftIngredients(draft, mixerFoods(data.foods));
+  const ingredients = draftIngredients(draft, mixFoods());
   await addShake(copyName(draft.name, draft.edit.original.name), ingredients);
 }
 
@@ -324,14 +350,14 @@ async function loadToMixer(ingredients: Parameters<typeof loadDraft>[0], source:
   if (!data) return;
   // Frisch lesen: Der Filter kann in einem anderen Tab gesetzt worden sein.
   await loadMixerSettings();
-  await replaceDraft(loadDraft(ingredients, mixerFoods(data.foods), allergenFilter.gruppen, source), MIXER_HREF);
+  await replaceDraft(loadDraft(ingredients, mixFoods(), allergenFilter.gruppen, source), MIXER_HREF);
 }
 
 /** „Bearbeiten“: Läuft die Bearbeitung dieses Shakes schon, geht sie weiter. */
 function startEdit(shake: SavedShake): void {
   if (!data) return;
   if (draft.edit?.original.id === shake.id) location.hash = MIXER_DONE_HREF;
-  else void replaceDraft(editDraft(shake, mixerFoods(data.foods)), MIXER_DONE_HREF);
+  else void replaceDraft(editDraft(shake, mixFoods()), MIXER_DONE_HREF);
 }
 
 async function removeShake(shake: SavedShake): Promise<void> {
@@ -376,10 +402,10 @@ async function loadPhotos(): Promise<{ photos: Map<string, Photo>; failed: boole
 async function renderShakes(id: string | null, initial: boolean): Promise<void> {
   if (!data) return;
   const current = renderCount;
-  const foods = mixerFoods(data.foods);
   main.replaceChildren();
   const own = await userStore.loadShakes();
   await loadMixerSettings();
+  const foods = mixFoods();
   const { photos, failed } = await loadPhotos();
   if (current !== renderCount) return;
   releasePhotoUrls();
@@ -411,7 +437,7 @@ async function renderFavorites(): Promise<boolean> {
   if (current !== renderCount) return false;
   releasePhotoUrls();
   const shakes = own.shakes.filter((shake) => user.favorites.includes(shake.id));
-  const list = shakeList(shakes, mixerFoods(data.foods), allergenFilter.gruppen, photos);
+  const list = shakeList(shakes, mixFoods(), allergenFilter.gruppen, photos);
   const problem = own.status === 'defekt' ? 'shakes.defekt' : undefined;
   main.replaceChildren(page(...favoritesView(favoriteRecipes(), { list, count: shakes.length }, problem)));
   return true;
@@ -425,6 +451,91 @@ function restorePosition(initial: boolean): void {
   openedRecipe = null;
   if (card) card.focus({ preventScroll: true });
   else if (!initial) focusHeading();
+}
+
+/** Der in der Mixer-Suche nicht gefundene Begriff, mit dem das Formular „Neue eigene Zutat“ beginnt. */
+let pendingCustomName: string | null = null;
+
+const CUSTOM_PROBLEMS = {
+  defekt: 'speicher.gesperrt',
+  speicher: 'speicher.fehler',
+  voll: 'eigen.fehler.voll',
+  ungueltig: 'eigen.fehler.ungueltig',
+  fehlt: 'eigen.fehler.fehlt',
+} as const;
+
+/** Eigene Zutaten: Liste, Formular zum Anlegen und Bearbeiten; frisch aus dem Speicher. */
+async function renderCustoms(initial: boolean, notice?: string): Promise<void> {
+  if (!data) return;
+  const current = renderCount;
+  main.replaceChildren();
+  await loadCustoms();
+  const own = await userStore.loadShakes();
+  if (current !== renderCount) return;
+  const hash = location.hash;
+  const editId = customIdFromHash(hash);
+  const existing = editId === null ? undefined : customs.find((entry) => entry.id === editId);
+  const everything = [...data.foods, ...customs.map(customToFood)];
+  if (customsStatus === 'defekt' || (hash !== CUSTOM_HREF && editId !== null && !existing)) {
+    main.replaceChildren(
+      ...customListView(customs, { remove: () => undefined }, customsStatus === 'defekt' ? 'eigen.defekt' : 'eigen.fehler.fehlt'),
+    );
+    setTitle(t('eigen.titel'));
+  } else if (hash === CUSTOM_HREF) {
+    const remove = async (custom: CustomFood): Promise<void> => {
+      // Nicht lesbare Shakes lassen sich nicht zählen; sie werden beim Löschen nie angefasst.
+      const used = own.status === 'defekt' ? -1 : usageCount(custom.id, own.shakes);
+      if (!(await confirmCustomDelete(custom.name, used))) return;
+      const result = await userStore.deleteCustom(custom.id);
+      if (!result.ok) {
+        announce(result.reason === 'fehlt' ? 'eigen.fehler.fehlt' : result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
+        return;
+      }
+      // Der Mixer-Zwischenstand bleibt unberührt: Eine nicht mehr bekannte Zutat wird beim Speichern eines neuen Shakes nicht übernommen, beim Bearbeiten bleibt sie im gespeicherten Shake.
+      await renderCustoms(false, t('eigen.geloescht'));
+    };
+    main.replaceChildren(...customListView(customs, { remove: (custom) => void remove(custom) }, undefined, notice));
+    setTitle(t('eigen.titel'));
+  } else {
+    const fromUnknown = existing === undefined && pendingCustomName !== null;
+    main.replaceChildren(
+      ...customFormView({
+        ...(existing ? { existing } : {}),
+        ...(pendingCustomName !== null ? { name: pendingCustomName, fromUnknown } : {}),
+        foods: everything,
+        save: async (input: CustomInput) => {
+          const result = existing ? await userStore.updateCustom(existing.id, input) : await userStore.addCustom(input);
+          if (!result.ok) return CUSTOM_PROBLEMS[result.reason];
+          const backToMixer = pendingCustomName !== null;
+          pendingCustomName = null;
+          await loadCustoms();
+          history.replaceState(null, '', backToMixer ? MIXER_HREF : CUSTOM_HREF);
+          render();
+          announce('eigen.gespeichert');
+          return null;
+        },
+        useExisting: (food) => {
+          // Die Person nimmt die vorhandene Zutat: Beim Anlegen kommt sie in den Mixer, beim Bearbeiten ändert sich nichts.
+          if (!existing && food.mixer) {
+            draft.mix = changeAmount(draft.mix, food, 1, mixFoods());
+            if (draft.mix.has(food.id)) rememberFood(food.id);
+            keepDraft();
+          }
+          const backToMixer = pendingCustomName !== null || !existing;
+          pendingCustomName = null;
+          location.hash = backToMixer ? MIXER_HREF : CUSTOM_HREF;
+        },
+        cancel: () => {
+          const backToMixer = pendingCustomName !== null;
+          pendingCustomName = null;
+          location.hash = backToMixer ? MIXER_HREF : CUSTOM_HREF;
+        },
+      }),
+    );
+    setTitle(t(existing ? 'eigen.form.bearbeiten' : 'eigen.form.neu'));
+  }
+  window.scrollTo(0, 0);
+  if (!initial) focusHeading();
 }
 
 /** Die Adresse vor dem letzten Wechsel. */
@@ -445,7 +556,7 @@ function keepMixerBelow(): void {
 
 function renderMixer(initial: boolean): void {
   if (!data) return;
-  const foods = mixerFoods(data.foods);
+  const foods = mixFoods();
   const filter = allergenFilter.gruppen;
   const id = shakeIdFromHash(location.hash);
   if (id !== null || location.hash === SHAKES_HREF) {
@@ -471,6 +582,10 @@ function renderMixer(initial: boolean): void {
       onUsed: rememberFood,
       onChange: keepDraft,
       onCancelEdit: cancelEdit,
+      onCreate: (name) => {
+        pendingCustomName = name;
+        location.hash = CUSTOM_NEW_HREF;
+      },
     });
     root!.setAttribute('data-ansicht', 'mixer');
     main.replaceChildren(...content);
@@ -526,6 +641,13 @@ function render(initial = false): void {
     setTitle(t(imprint ? 'impressum.titel' : 'datenschutz.titel'));
     window.scrollTo(0, 0);
     if (!initial) focusHeading();
+    return;
+  }
+
+  if (location.hash !== CUSTOM_NEW_HREF) pendingCustomName = null;
+  if (isCustomHash(location.hash)) {
+    openedRecipe = null;
+    void renderCustoms(initial);
     return;
   }
 
@@ -641,8 +763,10 @@ function showLoadError(): void {
 async function start(initial: boolean): Promise<void> {
   const result: LoadResult = await userStore.load();
   await loadMixerSettings();
+  // Vor dem Zwischenstand: Er kann eigene Zutaten enthalten.
+  await loadCustoms();
   // Nur beim Start: Später gilt, was im Mixer steht.
-  if (initial && data) draft = draftFrom(await userStore.loadDraft(mixerFoods(data.foods)));
+  if (initial && data) draft = draftFrom(await userStore.loadDraft(mixFoods()));
   showUser(result.data);
   if (data && result.status === 'defekt') {
     showLoadError();
@@ -675,8 +799,15 @@ window.addEventListener('storage', (event) => {
   // Es gibt genau einen Entwurf: Was ein anderer Tab ändert oder entfernt, gilt auch hier.
   // Sonst schriebe dieser Tab einen gespeicherten oder gelöschten Stand zurück.
   if (data && (event.key === null || event.key === DRAFT_KEY)) {
-    draft = draftFrom(parseDraft(event.newValue, mixerFoods(data.foods)));
+    draft = draftFrom(parseDraft(event.newValue, mixFoods()));
     if (pageFromHash(location.hash) === 'mixer') render();
+  }
+  // Eigene Zutaten aus einem anderen Tab; ein offenes Formular wird nicht neu gezeichnet.
+  if (event.key === null || event.key === CUSTOM_KEY) {
+    const editing = location.hash === CUSTOM_NEW_HREF || customIdFromHash(location.hash) !== null;
+    void loadCustoms().then(() => {
+      if (!editing && pageFromHash(location.hash) === 'mixer') render();
+    });
   }
   if (event.key !== null && event.key !== DATA_KEY) return;
   void userStore.load().then((result) => showUser(result.data));

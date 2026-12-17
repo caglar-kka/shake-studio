@@ -28,7 +28,7 @@ import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto'
 import { heart } from './herz';
 import { filterNote as listNote, filterWarning, groupNames, statusLines } from './markierung';
 import { mixerGraphic } from './mixer-grafik';
-import { MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
+import { CUSTOM_HREF, MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
 import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 import { picture } from './zutatenbild';
@@ -197,13 +197,15 @@ export interface MixerOptions {
   onUsed?: (foodId: string) => void;
   /** „Abbrechen“ beim Bearbeiten. */
   onCancelEdit?: () => void;
+  /** Die Person will den gesuchten, unbekannten Begriff als eigene Zutat anlegen (erst im Formular bestätigt). */
+  onCreate?: (name: string) => void;
 }
 
 /** Die Zusammenstellung. `bar` steht unten am Bildschirm. */
 export function mixerView(
   draft: Draft,
   foods: readonly Food[],
-  { filter: initialFilter = [], recent = [], onFilter, onUsed, onChange, onCancelEdit }: MixerOptions = {},
+  { filter: initialFilter = [], recent = [], onFilter, onUsed, onChange, onCancelEdit, onCreate }: MixerOptions = {},
 ): { content: Node[]; bar: HTMLElement } {
   let filter = [...initialFilter];
   const graphic = mixerGraphic();
@@ -513,10 +515,16 @@ export function mixerView(
   const hitList = el('ul', { class: 'kacheln' });
   // „Meintest du …?“: nur bei Tippfehlern, nie für etwas, das der Allergenfilter ausblendet.
   const didYouMean = el('div', { class: 'mixer-meintest', role: 'status' });
-  const results = el('div', { class: 'mixer-treffer' }, didYouMean, nothing, hitList, hiddenNote);
+  // Nichts wird still angelegt: Die Taste führt nur zum Formular, das erst noch bestätigt wird.
+  const createOwn = el('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-eigen-anlegen': '' });
+  createOwn.hidden = true;
+  createOwn.addEventListener('click', () => onCreate?.((input.value ?? '').trim()));
+  const results = el('div', { class: 'mixer-treffer' }, didYouMean, nothing, hitList, hiddenNote, createOwn);
   const search = (): void => {
     const query = (input.value ?? '').trim();
     const lookup = lookupFood(foods, query, filter);
+    createOwn.hidden = !onCreate || query === '' || !(lookup.status === 'unbekannt' || lookup.status === 'meintest');
+    createOwn.textContent = t('mixer.suche.eigene', query);
     const hits = lookup.status === 'treffer' ? lookup.hits : [];
     const hidden = lookup.status === 'unbekannt' ? 0 : lookup.hidden;
     hitList.replaceChildren(...hits.flatMap((food) => hitTiles.get(food.id) ?? []));
@@ -613,6 +621,7 @@ export function mixerView(
       draft.edit ? cancel : el('a', { href: SHAKES_HREF }, t('shakes.titel')),
     ),
     el('div', { class: 'mixer-suchfeld' }, input, filterButton),
+    el('p', { class: 'mixer-links' }, el('a', { href: CUSTOM_HREF }, t('eigen.titel'))),
     filterNote,
     notice,
     warning,
