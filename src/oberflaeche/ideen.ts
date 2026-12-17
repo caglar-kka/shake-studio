@@ -22,13 +22,15 @@ import { needsHeating, safetyHints } from '../kern/hinweise';
 import { MIXER_GROUPS, type EuGroup, type Food } from '../kern/lebensmittel';
 import { mixIngredients } from '../kern/mixer';
 import type { Recipe } from '../kern/rezepte';
+import type { Prefs } from '../kern/vorlieben';
 import { CANDIDATES_MAX, resolveToken, splitTokens } from '../kern/zutatensuche';
 import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon } from './dom';
 import { infoLink } from './info-knopf';
-import { CUSTOM_HREF } from './routen';
+import { CUSTOM_HREF, PREFS_HREF } from './routen';
 import { tabs } from './tabs';
 import { formatNumber, t, type TextKey } from './texte';
+import { activeSummary } from './vorlieben';
 import { assumptions, kcalText, nutritionOf } from './werte';
 
 export interface IdeasOptions {
@@ -40,6 +42,9 @@ export interface IdeasOptions {
   filterReadable: boolean;
   /** „Im Mixer anpassen“. */
   adjust(ingredients: { foodId: string; amount: number }[]): void;
+  /** Geschmacksvorlieben; `prefsReadable` false: gespeichert, aber nicht lesbar. */
+  prefs: Prefs;
+  prefsReadable: boolean;
 }
 
 /** Zustand der Ansicht; bleibt beim Wechsel zwischen Seiten erhalten, wird nie gespeichert. */
@@ -312,6 +317,8 @@ export function ideasView(options: IdeasOptions): Node[] {
       without: wish?.without ?? [],
       filter,
       filterReadable: options.filterReadable,
+      prefs: options.prefs,
+      prefsReadable: options.prefsReadable,
     });
     state.page = 0;
     paint();
@@ -368,12 +375,26 @@ export function ideasView(options: IdeasOptions): Node[] {
     infoLink(),
   );
   paint();
+  // Sichtbar, solange Vorlieben wirken: Sonst wundert sich die Person über die Reihenfolge.
+  const summary = options.prefsReadable ? activeSummary(options.prefs) : null;
+  const prefsLink = (label: TextKey, quiet: boolean) =>
+    el('a', { class: `btn ${quiet ? 'btn--ghost' : 'btn--secondary'} btn--small`, href: PREFS_HREF, 'data-ideen-vorlieben-link': '' }, t(label));
+  const prefsBox =
+    summary !== null || !options.prefsReadable
+      ? el(
+          'div',
+          { class: 'ideen-vorlieben', 'data-ideen-vorlieben': options.prefsReadable ? 'aktiv' : 'defekt' },
+          el('span', { class: 'ideen-vorlieben__text', role: 'status' }, options.prefsReadable ? t('vorlieben.aktiv', summary ?? '') : t('vorlieben.defekt')),
+          prefsLink('vorlieben.aendern', false),
+        )
+      : prefsLink('vorlieben.festlegen', true);
   return [
     head,
     el(
       'div',
       { class: 'page page--top mixer-inhalt' },
       el('p', {}, t('ideen.einleitung')),
+      prefsBox,
       tabView,
       showButton,
       results,

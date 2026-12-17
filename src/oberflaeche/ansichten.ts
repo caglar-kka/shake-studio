@@ -8,9 +8,10 @@ import type { Backup } from '../kern/sicherung';
 import { el, icon, type IconName } from './dom';
 import { installGuide, isStandalone } from './installation';
 import { filterNote } from './markierung';
-import { OVERVIEW_HREF } from './routen';
+import { OVERVIEW_HREF, PREFS_HREF } from './routen';
 import { t, type TextKey } from './texte';
 import { card } from './uebersicht';
+import { activeSummary } from './vorlieben';
 
 const draftMark = (key: TextKey) => el('p', { class: 'draft-mark' }, t(key));
 
@@ -204,6 +205,12 @@ export function infoView(name: string, actions: InfoActions): Node[] {
       installGuide('info'),
     ),
     infoCard(
+      'lightbulb',
+      'vorlieben.titel',
+      el('p', {}, t('info.vorlieben.text')),
+      el('a', { class: 'btn btn--secondary btn--block', href: PREFS_HREF, 'data-info-vorlieben': '' }, t('info.vorlieben.oeffnen')),
+    ),
+    infoCard(
       'warning',
       'info.sicherheit.titel',
       draftMark('daten.ungeprueft'),
@@ -331,6 +338,13 @@ export function restoreQuestion(backup: Backup): string {
             ? t('sicherung.frage.filter', backup.allergenfilter.map((group) => t(`gruppe.${group}`)).join(', '))
             : t('sicherung.frage.ohnefilter'),
         ]),
+    ...(backup.vorlieben === undefined
+      ? []
+      : [
+          activeSummary(backup.vorlieben) === null
+            ? t('sicherung.frage.ohnevorlieben')
+            : t('sicherung.frage.vorlieben', activeSummary(backup.vorlieben) ?? ''),
+        ]),
   ].join(' ');
 }
 
@@ -338,6 +352,10 @@ export function restoreQuestion(backup: Backup): string {
 export function confirmReplaceMix(editing?: string): Promise<boolean> {
   const text = editing === undefined ? t('ersetzen.folge') : t('ersetzen.folge.bearbeiten', editing);
   return confirmDialog(t('ersetzen.frage'), text, 'refresh-cw', t('sicherung.frage.ja'));
+}
+
+export function confirmPrefsReset(): Promise<boolean> {
+  return confirmDialog(t('vorlieben.zuruecksetzen.frage'), t('vorlieben.zuruecksetzen.folge'), 'trash', t('vorlieben.zuruecksetzen.ja'));
 }
 
 export function confirmPhotoDelete(): Promise<boolean> {

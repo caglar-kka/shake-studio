@@ -287,11 +287,14 @@ export function parseWish(input: string, data: GeneratorData): Wish {
 
 export type ProblemCode =
   | 'filter-defekt'
+  | 'vorlieben-defekt'
   | 'keine-auswahl'
   | 'unbekannte-zutat'
   | 'richtung-nicht-belegt'
   | 'richtung-ausgeschlossen'
   | 'gewaehlt-ausgeschlossen'
+  | 'gewaehlt-nicht-vorschlagen'
+  | 'richtung-nicht-vorschlagen'
   | 'zu-viele-zutaten'
   | 'alle-ausgeschlossen';
 export interface Problem {
@@ -326,6 +329,13 @@ export interface GeneratorInput {
   without?: readonly string[];
   filter: readonly EuGroup[];
   filterReadable: boolean;
+  /**
+   * Geschmacksvorlieben (Zutaten-IDs). „Nicht vorschlagen“ kommt in keiner Idee vor, die die App ergänzt;
+   * „Mag ich“ stellt Ideen mit diesen Zutaten nach vorn. Das ist keine Allergieangabe: Der Filter gilt davor.
+   */
+  prefs?: { magich: readonly string[]; nichtVorschlagen: readonly string[] };
+  /** false: Die gespeicherten Vorlieben sind nicht lesbar; dann gibt es keine Ideen, statt sie still zu übergehen. */
+  prefsReadable?: boolean;
 }
 export interface GeneratorResult {
   /** Alle verschiedenen Ideen in fester Reihenfolge; Seiten daraus mit `ideasPage`. */
@@ -377,6 +387,7 @@ export function generateIdeas(input: GeneratorInput): GeneratorResult {
   const { data, foods, recipes, filter } = input;
   const none = (...problems: Problem[]): GeneratorResult => ({ ideas: [], excluded: 0, problems });
   if (!input.filterReadable) return none({ code: 'filter-defekt' });
+  if (input.prefsReadable === false) return none({ code: 'vorlieben-defekt' });
   const directions = DIRECTIONS.filter((key) => input.directions.includes(key));
   const chosen = [...new Set(input.chosen)];
   if (directions.length === 0 && chosen.length === 0) return none({ code: 'keine-auswahl' });
@@ -394,8 +405,15 @@ export function generateIdeas(input: GeneratorInput): GeneratorResult {
   const blockedChosen = chosen.filter(isWithout);
   if (blockedChosen.length > 0) return none({ code: 'gewaehlt-ausgeschlossen', ids: blockedChosen });
 
+  // Eine selbst gewählte Zutat, die auf „Nicht vorschlagen“ steht: sagen, nicht still ändern.
+  const disliked = new Set(input.prefs?.nichtVorschlagen ?? []);
+  const blockedByTaste = chosen.filter((id) => disliked.has(id));
+  if (blockedByTaste.length > 0) return none({ code: 'gewaehlt-nicht-vorschlagen', ids: blockedByTaste });
+  const liked = new Set(input.prefs?.magich ?? []);
+
   const evidencedIds = Object.keys(data.belegt).filter((id) => byId.get(id)?.mixer && !byId.get(id)?.custom);
-  const pool = evidencedIds.filter((id) => !isWithout(id));
+  const allowed = evidencedIds.filter((id) => !isWithout(id));
+  const pool = allowed.filter((id) => !disliked.has(id));
   const covers = (direction: Direction, ids: readonly string[]) =>
     ids.some((id) => rolesOf(id).some((role) => data.richtungen[direction].rollen.includes(role)));
   const candidates = (direction: Direction, ids: readonly string[]) => ids.filter((id) => covers(direction, [id]));
@@ -404,7 +422,12 @@ export function generateIdeas(input: GeneratorInput): GeneratorResult {
   for (const direction of directions) {
     if (covers(direction, chosen) || candidates(direction, pool).length > 0) continue;
     problems.push({
-      code: candidates(direction, evidencedIds).length > 0 ? 'richtung-ausgeschlossen' : 'richtung-nicht-belegt',
+      code:
+        candidates(direction, allowed).length > 0
+          ? 'richtung-nicht-vorschlagen'
+          : candidates(direction, evidencedIds).length > 0
+            ? 'richtung-ausgeschlossen'
+            : 'richtung-nicht-belegt',
       directions: [direction],
     });
   }
@@ -466,6 +489,12 @@ export function generateIdeas(input: GeneratorInput): GeneratorResult {
         directions,
       });
     }
+  }
+  if (liked.size > 0) {
+    // „Mag ich“: Ideen mit mehr beliebten Zutaten zuerst. Die Sortierung ist stabil, die übrige Reihenfolge bleibt fest.
+    const score = (idea: Idea) => idea.ingredients.filter(({ foodId }) => liked.has(foodId)).length;
+    const scores = new Map(ideas.map((idea) => [idea.key, score(idea)]));
+    ideas.sort((a, b) => (scores.get(b.key) ?? 0) - (scores.get(a.key) ?? 0));
   }
   if (ideas.length === 0) {
     if (excluded > 0) problems.push({ code: 'alle-ausgeschlossen' });

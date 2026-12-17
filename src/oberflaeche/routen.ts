@@ -17,6 +17,8 @@ export const SHAKES_HREF = '#/meine-shakes';
 export const CUSTOM_HREF = '#/zutaten';
 export const CUSTOM_NEW_HREF = '#/zutaten/neu';
 export const IDEAS_HREF = '#/ideen';
+/** Geschmacksvorlieben für die Shake-Ideen; gehört zu „Ideen“ und ist auch aus „Info“ erreichbar. */
+export const PREFS_HREF = '#/vorlieben';
 
 export const customEditHref = (id: string): string => `${CUSTOM_HREF}/bearbeiten/${encodeURIComponent(id)}`;
 
@@ -65,7 +67,7 @@ export function recipeIdFromHash(hash: string): string | null {
 export function pageFromHash(hash: string): ListPage {
   if (hash === FAVORITES_HREF) return 'favoriten';
   if ([MIXER_HREF, MIXER_DONE_HREF, MIXER_SAVED_HREF, SHAKES_HREF].includes(hash)) return 'mixer';
-  if (hash === IDEAS_HREF) return 'ideen';
+  if (hash === IDEAS_HREF || hash === PREFS_HREF) return 'ideen';
   if (shakeIdFromHash(hash) !== null || isCustomHash(hash)) return 'mixer';
   return [INFO_HREF, IMPRINT_HREF, PRIVACY_HREF].includes(hash) ? 'info' : 'rezepte';
 }

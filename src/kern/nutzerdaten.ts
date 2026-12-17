@@ -6,6 +6,7 @@ import type { EuGroup, Food } from './lebensmittel';
 import { cleanName } from './name';
 import { isObject } from './pruefen';
 import { parseShakes, SHAKES_MAX, type SavedShake, type ShakeIngredient } from './shakes';
+import { addPref, emptyPrefs, parsePrefs, removePref, type PrefList, type Prefs } from './vorlieben';
 
 export { cleanName, NAME_MAX } from './name';
 
@@ -25,6 +26,9 @@ export const DRAFT_KEY = `${NAMESPACE}entwurf`;
 /** Eigene Zutaten: ebenfalls ein eigener Eintrag; die bisherigen Einträge bleiben unverändert. */
 export const CUSTOM_KEY = `${NAMESPACE}eigene-zutaten`;
 export const CUSTOM_SCHEMA_VERSION = 1;
+/** Geschmacksvorlieben für die Shake-Ideen: ebenfalls ein eigener Eintrag. */
+export const PREFS_KEY = `${NAMESPACE}vorlieben`;
+export const PREFS_SCHEMA_VERSION = 1;
 export const SCHEMA_VERSION = 1;
 export const SHAKES_SCHEMA_VERSION = 1;
 export const FILTER_SCHEMA_VERSION = 1;
@@ -147,6 +151,30 @@ export function parseStoredFilter(raw: string | null): FilterLoad {
 const serializeFilter = (gruppen: readonly EuGroup[]) =>
   JSON.stringify({ schemaVersion: FILTER_SCHEMA_VERSION, gruppen });
 
+/** defekt: Es ist etwas gespeichert, aber nicht lesbar. Dann gibt es keine Ideen, statt Vorlieben still zu übergehen. */
+export type PrefsLoad = { status: 'ok' | 'defekt'; prefs: Prefs };
+
+export type PrefsResult =
+  | { ok: true; prefs: Prefs }
+  | { ok: false; reason: 'defekt' | 'speicher' | 'andere' | 'voll' };
+
+export function parseStoredPrefs(raw: string | null): PrefsLoad {
+  if (raw === null) return { status: 'ok', prefs: emptyPrefs() };
+  const broken: PrefsLoad = { status: 'defekt', prefs: emptyPrefs() };
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return broken;
+  }
+  if (!isObject(value) || value.schemaVersion !== PREFS_SCHEMA_VERSION) return broken;
+  if (Object.keys(value).sort().join() !== 'magich,nichtVorschlagen,schemaVersion') return broken;
+  const prefs = parsePrefs({ magich: value.magich, nichtVorschlagen: value.nichtVorschlagen });
+  return prefs ? { status: 'ok', prefs } : broken;
+}
+
+const serializePrefs = (prefs: Prefs) => JSON.stringify({ schemaVersion: PREFS_SCHEMA_VERSION, magich: prefs.magich, nichtVorschlagen: prefs.nichtVorschlagen });
+
 export function parseUserData(raw: string | null): LoadResult {
   if (raw === null) return { status: 'ok', data: defaultData() };
   const broken: LoadResult = { status: 'defekt', data: defaultData() };
@@ -228,6 +256,29 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
       return { status: 'defekt', gruppen: [] };
     }
   };
+
+  const loadPrefs = async (): Promise<PrefsLoad> => {
+    try {
+      return parseStoredPrefs(await store.get(PREFS_KEY));
+    } catch {
+      return { status: 'defekt', prefs: emptyPrefs() };
+    }
+  };
+
+  /** Liest vor jedem Schreiben neu; Nicht-Lesbares bleibt unangetastet, bis die Person es zurücksetzt. */
+  const changePrefs = (apply: (prefs: Prefs) => PrefsResult): Promise<PrefsResult> =>
+    enqueue(async () => {
+      const current = await loadPrefs();
+      if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
+      const result = apply(current.prefs);
+      if (!result.ok) return result;
+      try {
+        await store.set(PREFS_KEY, serializePrefs(result.prefs));
+      } catch {
+        return { ok: false, reason: 'speicher' };
+      }
+      return result;
+    });
 
   /** Nur eine Bequemlichkeit: Nicht Lesbares zählt als leer. */
   const loadRecent = async (): Promise<string[]> => {
@@ -325,6 +376,24 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
       }),
     deletePhoto: (id: string): Promise<boolean> => enqueue(async () => !(await removeOwn(id)).photoLeft),
     loadFilter,
+    loadPrefs,
+    /** Nimmt die Zutat in eine Liste auf; steht sie in der anderen, wird nichts verschoben. */
+    addPref: (list: PrefList, id: string): Promise<PrefsResult> =>
+      changePrefs((prefs) => {
+        const change = addPref(prefs, list, id);
+        return change.ok ? { ok: true, prefs: change.prefs } : change;
+      }),
+    removePref: (list: PrefList, id: string): Promise<PrefsResult> => changePrefs((prefs) => ({ ok: true, prefs: removePref(prefs, list, id) })),
+    /** „Alles zurücksetzen“: entfernt auch einen nicht lesbaren Eintrag. */
+    resetPrefs: (): Promise<boolean> =>
+      enqueue(async () => {
+        try {
+          await store.remove(PREFS_KEY);
+          return true;
+        } catch {
+          return false;
+        }
+      }),
     loadRecent,
     loadDraft: async (foods: readonly Food[]): Promise<DraftState | null> => {
       try {
@@ -448,6 +517,7 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         allergenfilter?: EuGroup[];
         fotos?: PhotoEntry[];
         eigeneZutaten?: CustomFood[];
+        vorlieben?: Prefs;
       },
     ): Promise<SaveResult> =>
       enqueue(async () => {
@@ -458,6 +528,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         const writes: [string, string][] = [
           ...(backup.shakes ? [[SHAKES_KEY, serializeShakes(backup.shakes)] as [string, string]] : []),
           ...(backup.eigeneZutaten ? [[CUSTOM_KEY, serializeCustoms(backup.eigeneZutaten)] as [string, string]] : []),
+          // Ersetzt auch einen nicht lesbaren Eintrag, wie beim Allergenfilter.
+          ...(backup.vorlieben ? [[PREFS_KEY, serializePrefs(backup.vorlieben)] as [string, string]] : []),
           ...(backup.allergenfilter ? [[FILTER_KEY, serializeFilter(backup.allergenfilter)] as [string, string]] : []),
           [DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data })],
         ];

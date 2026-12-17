@@ -16,11 +16,15 @@ import {
   SHAKES_KEY,
   FILTER_KEY,
   CUSTOM_KEY,
+  PREFS_KEY,
   type FilterLoad,
   type LoadResult,
+  type PrefsLoad,
   type SaveResult,
   type UserData,
 } from '../kern/nutzerdaten';
+import { emptyPrefs } from '../kern/vorlieben';
+import { prefsView } from './vorlieben';
 import { parseDraft, type DraftState } from '../kern/entwurf';
 import { customToFood, usageCount, type CustomFood, type CustomInput } from '../kern/eigene-zutaten';
 import { changeAmount, mixIngredients } from '../kern/mixer';
@@ -33,7 +37,7 @@ import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { watchSpace } from './platz';
 import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
-import { confirmCustomDelete, confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
+import { confirmCustomDelete, confirmDelete, confirmPhotoDelete, confirmPrefsReset, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import { customFormView, customListView } from './eigene-zutaten';
 import generatorJson from '../inhalte/generator.json';
 import { parseGeneratorData, type GeneratorData } from '../kern/generator';
@@ -59,6 +63,7 @@ import {
   MIXER_HREF,
   MIXER_SAVED_HREF,
   OVERVIEW_HREF,
+  PREFS_HREF,
   PRIVACY_HREF,
   SHAKES_HREF,
   pageFromHash,
@@ -141,6 +146,12 @@ const userStore = createUserStore(localStorageStore(() => window.localStorage), 
 let user: UserData = defaultData();
 let allergenFilter: FilterLoad = { status: 'ok', gruppen: [] };
 let recentFoodIds: string[] = [];
+/** Geschmacksvorlieben für die Shake-Ideen; `defekt`: gespeichert, aber nicht lesbar. */
+let prefs: PrefsLoad = { status: 'ok', prefs: emptyPrefs() };
+
+async function loadPrefs(): Promise<void> {
+  prefs = await userStore.loadPrefs();
+}
 
 async function loadMixerSettings(): Promise<void> {
   const [filter, recent] = await Promise.all([userStore.loadFilter(), userStore.loadRecent()]);
@@ -247,6 +258,7 @@ async function deleteData(): Promise<boolean> {
     showUser(defaultData());
     await loadMixerSettings();
     await loadCustoms();
+    await loadPrefs();
     draft = emptyDraft();
     lastSaved = null;
     resetIdeas();
@@ -262,14 +274,15 @@ async function exportData(): Promise<TextKey | null> {
   // Sonst fehlten die Shakes unbemerkt in der Sicherung.
   const filter = await userStore.loadFilter();
   const own2 = await userStore.loadCustoms();
-  if (current.status === 'defekt' || own.status === 'defekt' || filter.status === 'defekt' || own2.status === 'defekt') {
+  const tastes = await userStore.loadPrefs();
+  if (current.status === 'defekt' || own.status === 'defekt' || filter.status === 'defekt' || own2.status === 'defekt' || tastes.status === 'defekt') {
     return 'sicherung.gesperrt';
   }
   const now = new Date();
   // Nicht lesbare Fotos halten die übrige Sicherung nicht auf; die Meldung sagt es.
   const photos = await photoStore.entries().catch(() => null);
   try {
-    const text = createBackup(current.data, own.shakes, now, filter.gruppen, photos, own2.customs);
+    const text = createBackup(current.data, own.shakes, now, filter.gruppen, photos, own2.customs, tastes.prefs);
     const file = new File([text], backupFileName(now), { type: 'application/json' });
     const delivery = await deliver(file, navigator);
     if (delivery === 'abgebrochen') return null;
@@ -287,6 +300,7 @@ async function importData(file: File): Promise<{ message: TextKey | null; name: 
       showUser(result.data);
       await loadMixerSettings();
       await loadCustoms();
+      await loadPrefs();
       // Der Entwurf stammt aus dem Stand vor der Sicherung.
       draft = emptyDraft();
       keepDraft();
@@ -581,7 +595,7 @@ async function renderIdeas(initial: boolean): Promise<void> {
   if (!data) return;
   const current = renderCount;
   main.replaceChildren();
-  await Promise.all([loadMixerSettings(), loadCustoms()]);
+  await Promise.all([loadMixerSettings(), loadCustoms(), loadPrefs()]);
   if (current !== renderCount) return;
   const generator = ideaData();
   if (!generator) {
@@ -595,10 +609,53 @@ async function renderIdeas(initial: boolean): Promise<void> {
       recipes: data.collection.recipes,
       filter: allergenFilter.gruppen,
       filterReadable: allergenFilter.status === 'ok',
+      prefs: prefs.prefs,
+      prefsReadable: prefs.status === 'ok',
       adjust: (ingredients) => void loadToMixer(ingredients, { name: t('ideen.mixer.name'), portion: false }),
     }),
   );
   setTitle(t('ideen.titel'));
+  window.scrollTo(0, 0);
+  if (!initial) focusHeading();
+}
+
+/** Wohin „Zurück“ in den Vorlieben führt: zu den Ideen oder zu Info, je nachdem, woher die Person kam. */
+let prefsReturn: string = IDEAS_HREF;
+
+/** Vorlieben für die Shake-Ideen: Allergenfilter und Vorlieben frisch aus dem Speicher. */
+async function renderPrefs(initial: boolean): Promise<void> {
+  if (!data) return;
+  const current = renderCount;
+  main.replaceChildren();
+  await Promise.all([loadMixerSettings(), loadPrefs()]);
+  if (current !== renderCount) return;
+  const view = prefsView({
+    foods: data.foods.filter((food) => food.mixer !== undefined),
+    filter: allergenFilter.gruppen,
+    prefs: prefs.prefs,
+    readable: prefs.status === 'ok',
+    add: async (list, id) => {
+      const result = await userStore.addPref(list, id);
+      if (result.ok) prefs = { status: 'ok', prefs: result.prefs };
+      return result;
+    },
+    remove: async (list, id) => {
+      const result = await userStore.removePref(list, id);
+      if (result.ok) prefs = { status: 'ok', prefs: result.prefs };
+      return result;
+    },
+    reset: async () => {
+      if (!(await confirmPrefsReset())) return null;
+      const done = await userStore.resetPrefs();
+      if (done) prefs = { status: 'ok', prefs: emptyPrefs() };
+      return done;
+    },
+  });
+  const info = prefsReturn === INFO_HREF;
+  const back = el('a', { class: 'btn btn--ghost btn--small', href: prefsReturn }, icon('arrow-left'), t(info ? 'zurueck.info' : 'vorlieben.zurueck.ideen'));
+  stepBack(back, 'prefsFrom', prefsReturn);
+  main.replaceChildren(page(back, ...view));
+  setTitle(t('vorlieben.titel'));
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
 }
@@ -612,7 +669,7 @@ let cameFrom = '';
  * Eintrag trägt eine Marke, wenn die Seite davor sicher aus der App stammt (siehe hashchange).
  * Ohne Marke (direkt geöffnet, neu geladen) ersetzt „Zurück“ den Eintrag durch `fallback`.
  */
-function stepBack(link: HTMLElement, marker: 'infoFrom' | 'legalFrom', fallback: string): void {
+function stepBack(link: HTMLElement, marker: 'infoFrom' | 'legalFrom' | 'prefsFrom', fallback: string): void {
   link.addEventListener('click', (event) => {
     // Neuer Tab, Strg-Klick und Ähnliches bleiben ein gewöhnlicher Link.
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -737,6 +794,11 @@ function render(initial = false): void {
   if (location.hash === IDEAS_HREF) {
     openedRecipe = null;
     void renderIdeas(initial);
+    return;
+  }
+  if (location.hash === PREFS_HREF) {
+    openedRecipe = null;
+    void renderPrefs(initial);
     return;
   }
 
@@ -882,6 +944,11 @@ window.addEventListener('hashchange', (event) => {
     // Marke: Der Eintrag davor ist diese Hauptseite, „Zurück“ darf also einen Schritt zurückgehen.
     if (location.hash === INFO_HREF && MAIN_HREFS.includes(from)) history.replaceState({ ...history.state, infoFrom: from }, '');
   }
+  // Vorlieben, von Ideen oder Info aus geöffnet: „Zurück“ geht dorthin einen Schritt zurück.
+  if (location.hash === PREFS_HREF) {
+    prefsReturn = old === INFO_HREF ? INFO_HREF : IDEAS_HREF;
+    if (old === INFO_HREF || old === IDEAS_HREF) history.replaceState({ ...history.state, prefsFrom: old }, '');
+  }
   // Impressum und Datenschutz, von Info aus geöffnet: „Zurück zu Info“ geht einen Schritt zurück.
   if (isLegalHash(location.hash) && old === INFO_HREF) history.replaceState({ ...history.state, legalFrom: true }, '');
   if (recipeIdFromHash(old) === null && !isLegalHash(old)) scroll[pageFromHash(old)] = window.scrollY;
@@ -907,6 +974,12 @@ window.addEventListener('storage', (event) => {
   if (data && (event.key === null || event.key === DRAFT_KEY)) {
     draft = draftFrom(parseDraft(event.newValue, mixFoods()));
     if (pageFromHash(location.hash) === 'mixer') render();
+  }
+  // Vorlieben aus einem anderen Tab.
+  if (event.key === null || event.key === PREFS_KEY) {
+    void loadPrefs().then(() => {
+      if (pageFromHash(location.hash) === 'ideen') render();
+    });
   }
   // Eigene Zutaten aus einem anderen Tab; ein offenes Formular wird nicht neu gezeichnet.
   if (event.key === null || event.key === CUSTOM_KEY) {

@@ -6,6 +6,7 @@ import { cleanName } from './name';
 import type { UserData } from './nutzerdaten';
 import { isObject } from './pruefen';
 import { parseShakes, SHAKES_MAX, type SavedShake } from './shakes';
+import { emptyPrefs, isEmptyPrefs, parsePrefs, type Prefs } from './vorlieben';
 
 /** Kennung der Datei; alles ohne sie stammt nicht aus dieser App. */
 export const BACKUP_FORMAT = 'shake-studio-sicherung';
@@ -16,8 +17,10 @@ export const BACKUP_FORMAT = 'shake-studio-sicherung';
  * 4: zusätzlich die Fotos der Shakes (JPEG, Base64).
  * 5: zusätzlich die eigenen Zutaten; wird nur geschrieben, wenn es welche gibt. `fotos` darf fehlen,
  * wenn die Fotos beim Sichern nicht lesbar waren. Die Formate 1 bis 4 bleiben lesbar.
+ * 6: zusätzlich die Geschmacksvorlieben für die Shake-Ideen (`vorlieben`); wird nur geschrieben, wenn es
+ * welche gibt. Die Formate 1 bis 5 bleiben lesbar und lassen die Vorlieben des Geräts stehen.
  */
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
 /** Reicht für 100 Shakes mit allen Zutaten und je einem Foto; Größeres ist keine Sicherung. */
 export const BACKUP_MAX_BYTES = 2_000_000 + SHAKES_MAX * Math.ceil(PHOTO_MAX_BYTES / 3) * 4;
 
@@ -29,12 +32,20 @@ const KEYS_V3 = [...KEYS_V2, 'allergenfilter'].sort();
 const KEYS_V4 = [...KEYS_V3, 'fotos'].sort();
 const KEYS_V5_OHNE_FOTOS = [...KEYS_V3, 'eigeneZutaten'].sort();
 const KEYS_V5 = [...KEYS_V4, 'eigeneZutaten'].sort();
+/** Format 6 trägt immer `vorlieben`; Fotos und eigene Zutaten dürfen fehlen. */
+const KEYS_V6 = [
+  [...KEYS_V3, 'vorlieben'],
+  [...KEYS_V4, 'vorlieben'],
+  [...KEYS_V3, 'eigeneZutaten', 'vorlieben'],
+  [...KEYS_V5, 'vorlieben'],
+].map((keys) => keys.sort());
 const KEYS: Record<number, string[][]> = {
   1: [KEYS_V1],
   2: [KEYS_V2],
   3: [KEYS_V3],
   4: [KEYS_V4],
   5: [KEYS_V5, KEYS_V5_OHNE_FOTOS],
+  6: KEYS_V6,
 };
 
 export interface Backup {
@@ -50,6 +61,8 @@ export interface Backup {
   fotos?: PhotoEntry[];
   /** Fehlt bei Sicherungen im Format 1 bis 4: Dann bleiben die eigenen Zutaten des Geräts stehen. */
   eigeneZutaten?: CustomFood[];
+  /** Fehlt bei Sicherungen im Format 1 bis 5: Dann bleiben die Vorlieben des Geräts stehen. */
+  vorlieben?: Prefs;
 }
 
 export type BackupResult =
@@ -66,10 +79,13 @@ export function createBackup(
   photos: readonly PhotoEntry[] | null = [],
   /** Ohne eigene Zutaten bleibt das Format wie bisher, damit ältere App-Versionen die Datei lesen. */
   customs: readonly CustomFood[] = [],
+  /** Ohne Vorlieben bleibt das Format wie bisher. */
+  prefs: Prefs = emptyPrefs(),
 ): string {
+  const withPrefs = !isEmptyPrefs(prefs);
   const file = {
     format: BACKUP_FORMAT,
-    version: customs.length > 0 ? BACKUP_VERSION : photos ? 4 : 3,
+    version: withPrefs ? BACKUP_VERSION : customs.length > 0 ? 5 : photos ? 4 : 3,
     erstellt: now.toISOString(),
     name: data.name,
     favorites: data.favorites,
@@ -84,6 +100,7 @@ export function createBackup(
         }
       : {}),
     ...(customs.length > 0 ? { eigeneZutaten: customs } : {}),
+    ...(withPrefs ? { vorlieben: { magich: prefs.magich, nichtVorschlagen: prefs.nichtVorschlagen } } : {}),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -126,7 +143,7 @@ export function parseBackup(text: string): BackupResult {
   const { version, erstellt, name, favorites } = value;
   // Vor den Feldern prüfen: Eine neuere Version darf andere Felder haben.
   if (typeof version === 'number' && Number.isInteger(version) && version > BACKUP_VERSION) return fail('neuer');
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) return fail('kaputt');
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) return fail('kaputt');
   const keys = Object.keys(value).sort().join();
   if (!KEYS[version]!.some((allowed) => allowed.join() === keys)) return fail('kaputt');
   if (typeof erstellt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(erstellt) || Number.isNaN(Date.parse(erstellt))) {
@@ -147,6 +164,12 @@ export function parseBackup(text: string): BackupResult {
   if (fotos === null) return fail('kaputt');
   const base = { ...backup, shakes, allergenfilter, ...(fotos ? { fotos } : {}) };
   if (version === 4) return { ok: true, backup: base };
-  const eigeneZutaten = parseCustomFoods(value.eigeneZutaten);
-  return eigeneZutaten ? { ok: true, backup: { ...base, eigeneZutaten } } : fail('kaputt');
+  // Ab Format 6 sind die eigenen Zutaten freiwillig; in Format 5 gehören sie dazu.
+  const hasCustoms = version === 5 || value.eigeneZutaten !== undefined;
+  const eigeneZutaten = hasCustoms ? parseCustomFoods(value.eigeneZutaten) : undefined;
+  if (hasCustoms && !eigeneZutaten) return fail('kaputt');
+  const withCustoms = { ...base, ...(eigeneZutaten ? { eigeneZutaten } : {}) };
+  if (version === 5) return { ok: true, backup: withCustoms };
+  const vorlieben = parsePrefs(value.vorlieben);
+  return vorlieben ? { ok: true, backup: { ...withCustoms, vorlieben } } : fail('kaputt');
 }

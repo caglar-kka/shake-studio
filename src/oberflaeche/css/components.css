@@ -481,4 +481,13 @@ h1[tabindex="-1"]:focus { outline: none; }
 .status-line:empty { padding: 0; }
 .teilen-text { min-height: 12rem; max-height: 50vh; resize: vertical; font-size: var(--font-size-caption); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .teilen-dialog { width: min(calc(100% - var(--space-6)), 32rem); }
+
+/* ---------- Vorlieben ---------- */
+.vorlieben-satz, .ideen-vorlieben { padding: var(--space-3); border-radius: var(--radius-small); background: var(--color-info-bg); color: var(--color-info-text); }
+.vorlieben-satz { font-weight: var(--font-weight-semibold); }
+[data-vorlieben-liste] > h2 { font-size: var(--font-size-card-title); }
+.vorlieben-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.vorlieben-zeile__text { display: flex; flex-direction: column; flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.ideen-vorlieben { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ideen-vorlieben__text { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .field__input::placeholder { font-size: min(1em, 6vw); }

@@ -89,8 +89,8 @@ describe('Sicherungsdatei', () => {
   );
 
   it('erkennt eine neuere Dateiversion, auch mit unbekannten Feldern', () => {
-    // 5 ist jetzt das Format mit eigenen Zutaten; die erste unbekannte Version ist 6.
-    expect(parseBackup(withFields({ version: 6, extra: [] }))).toEqual({ ok: false, reason: 'neuer' });
+    // 6 ist jetzt das Format mit Vorlieben; die erste unbekannte Version ist 7.
+    expect(parseBackup(withFields({ version: 7, extra: [] }))).toEqual({ ok: false, reason: 'neuer' });
   });
 });
 
@@ -118,7 +118,7 @@ describe('Wiederherstellen', () => {
   it.each([
     ['{kaputt', 'sicherung.kaputt'],
     ['{"rezepte":[]}', 'sicherung.fremd'],
-    [withFields({ version: 6 }), 'sicherung.neuer'],
+    [withFields({ version: 7 }), 'sicherung.neuer'],
   ])('behält bei %s die Daten und fragt nicht', async (text, expected) => {
     const { message, confirm, stored } = await run(text);
     expect(message).toBe(expected);
