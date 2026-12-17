@@ -117,8 +117,9 @@ const nav = el(
   { class: 'bottom-nav', 'aria-label': t('nav.label') },
   el('ul', { class: 'bottom-nav__list' }, ...navLinks.map(({ link }) => el('li', {}, link))),
 );
+// Eine Fußleiste (Bereich contentinfo): Sicherheitssatz, Mixer-Leiste und Navigation liegen so in einem Bereich der Seite.
 const bottom = el(
-  'div',
+  'footer',
   { class: 'app-bottom' },
   status,
   el('div', { class: 'safety-bar', role: 'note' }, icon('info'), el('span', {}, t('sicherheit.satz'))),

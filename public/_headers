@@ -1,0 +1,13 @@
+# Sicherheitsheader für Netlify (wird mit dem Build nach dist kopiert).
+# Dieselben Header setzt "npm run preview" (siehe vite.config.ts), damit alle Browsertests unter genau
+# dieser Content Security Policy laufen. Belegt in tests/sicherheitsheader.test.ts und e2e/sicherheit.spec.ts.
+# Die App lädt nichts von fremden Adressen: alles kommt von der eigenen Adresse ('self'). Fotos der
+# Shakes werden als blob: angezeigt, kleine Bilder können als data: eingebettet sein. Es gibt keine
+# Inline-Skripte und keine Inline-Stile, daher kein 'unsafe-inline'.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin

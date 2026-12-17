@@ -24,6 +24,7 @@ Stand: 16.12.2026 (Version 0.3.1). Offen oder ungeprüft. Ersetzt keine rechtlic
 - [ ] Speicherfristen und Anschrift von Netlify am Verkaufstag erneut abgleichen.
 - [ ] Bei Netlify Analytics, Real User Metrics, Forms, Identity, Functions und AI-Funktionen ausgeschaltet lassen.
 - [ ] Nach dem ersten Deploy prüfen, ob Cookies gesetzt oder fremde Adressen geladen werden.
+- [ ] Sicherheitsheader am echten Host prüfen (`curl -I` auf die Adresse): Kommen `Content-Security-Policy` und die übrigen Header aus `public/_headers` an, und liefert Netlify `Strict-Transport-Security`? Dann im Browser alle Ansichten öffnen und in der Konsole nach Verstößen gegen die Policy sehen. Siehe `docs/qualitaet.md`.
 - [ ] Art. 13 DSGVO wurde nur an einer Zweitquelle gelesen.
 - [ ] „Stand“ im Entwurf bei jeder Änderung anpassen.
 - [ ] Wird Bezahlung eingebaut, stimmen „kein Konto“ und die Erklärung womöglich nicht mehr: Zahlungsanbieter und Kaufdaten ergänzen.

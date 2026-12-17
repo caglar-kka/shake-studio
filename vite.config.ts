@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { parseProvider, privacyBlocks } from './src/kern/rechtliches.ts';
+import { parseHeadersFile } from './src/kern/sicherheitsheader.ts';
 
 /** Stellt „virtual:rechtliches“ bereit. Wirkt nach dem nächsten Start oder Build. */
 function rechtliches(): Plugin {
@@ -32,7 +33,8 @@ function rechtliches(): Plugin {
 }
 
 export default defineConfig({
-  preview: { allowedHosts: ['.ts.net'] },
+  // Dieselben Sicherheitsheader wie beim Host (public/_headers), damit auch die Browsertests unter der Content Security Policy laufen.
+  preview: { allowedHosts: ['.ts.net'], headers: parseHeadersFile(readFileSync(fileURLToPath(new URL('./public/_headers', import.meta.url)), 'utf8'))['/*'] },
   // Vitest ersetzt CSS sonst durch leeren Text; ein Test liest die Regeln des Mixers.
   // e2e/ gehört Playwright („npm run test:browser“), nicht Vitest.
   test: { include: ['tests/**/*.test.ts'], css: { include: /(mixer|tokens|components)\.css/ } },

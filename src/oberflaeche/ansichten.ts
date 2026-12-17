@@ -34,7 +34,8 @@ export function favoritesView(
       filterNote(),
       ...(recipes.length > 0
         ? [
-            el('div', { class: 'recipe-grid' }, ...recipes.map(card)),
+            // Direkt unter der Seitenüberschrift: Die Titel der Karten sind h2 (keine übersprungene Ebene).
+            el('div', { class: 'recipe-grid' }, ...recipes.map((recipe) => card(recipe, 'h2'))),
             el('p', { class: 'draft-line', role: 'note' }, icon('info', 'icon--sm'), t('daten.hinweis')),
           ]
         : []),

@@ -34,7 +34,8 @@ function cardKcal(recipe: Recipe): string {
   return estimate ? t('rezepte.kcal', `${estimate.prefix} ${estimate.value}`) : t('naehrwert.fehlt');
 }
 
-export function card(recipe: Recipe): HTMLElement {
+/** 	itleTag: Steht die Karte direkt unter der Seitenüberschrift (h1), ist der Titel eine h2, sonst eine h3. */
+export function card(recipe: Recipe, titleTag: 'h2' | 'h3' = 'h3'): HTMLElement {
   return el(
     'article',
     { class: 'recipe-card' },
@@ -43,7 +44,7 @@ export function card(recipe: Recipe): HTMLElement {
     el(
       'div',
       { class: 'recipe-card__body' },
-      el('h3', { class: 'recipe-card__title' }, el('a', { href: recipeHref(recipe.id) }, recipe.title.de)),
+      el(titleTag, { class: 'recipe-card__title' }, el('a', { href: recipeHref(recipe.id) }, recipe.title.de)),
       el('p', { class: 'recipe-card__text' }, recipe.description.de),
       recipeMark(recipe.id),
       el(
@@ -189,7 +190,7 @@ export function overview(collection: Collection, foods: readonly Food[], source:
           ]
         : []),
     );
-    hitGrid.replaceChildren(...hits.recipes.map(card));
+    hitGrid.replaceChildren(...hits.recipes.map((recipe) => card(recipe)));
     hitRecipes.hidden = hits.recipes.length === 0;
     hitOwn.replaceChildren(...(own && hits.shakes.length > 0 ? [own.list(hits.shakes, true)] : []));
     hitShakes.hidden = hits.shakes.length === 0;
@@ -233,7 +234,7 @@ export function overview(collection: Collection, foods: readonly Food[], source:
     count.textContent = showingOwn
       ? ''
       : visible.length === 1 ? t('rezepte.anzahl.eins') : t('rezepte.anzahl.viele', visible.length);
-    grid.replaceChildren(...visible.map(card));
+    grid.replaceChildren(...visible.map((recipe) => card(recipe)));
     empty.hidden = showingOwn || visible.length > 0;
     drawOwn();
     ensureOwn();
