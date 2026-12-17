@@ -13,7 +13,10 @@ const render = (id: string, marked: boolean) =>
 describe('Rezeptbilder', () => {
   it('kennzeichnet die Bilder ohne weitere Angabe als KI-generiert', () => {
     const box = photo('dattel-zimt-shake', 'photo--card', 'Symbolbild: Test', images) as unknown as Element;
-    expect(box.textContent).toBe('KI-generiert');
+    // Sichtbar „KI“, dazu der volle Text für Screenreader.
+    expect(box.textContent).toBe('KIKI-generiert');
+    expect(box.all('span').find((s) => s.attributes['aria-hidden'] === 'true')!.textContent).toBe('KI');
+    expect(box.all('span').find((s) => s.attributes.class === 'visually-hidden')!.textContent).toBe('KI-generiert');
   });
 
   it('ordnet Dateinamen der Rezept-ID zu', () => {
@@ -22,7 +25,7 @@ describe('Rezeptbilder', () => {
 
   it.each([
     ['aus', false, ''],
-    ['an', true, 'KI-generiert'],
+    ['an', true, 'KIKI-generiert'],
   ])('zeigt das Bild mit Alternativtext, Kennzeichen %s', (_, marked, text) => {
     const box = render('dattel-zimt-shake', marked);
     expect(box.all('img')[0]?.attributes).toMatchObject({ src: '/assets/dattel.jpg', alt: 'Symbolbild: Test' });
@@ -35,9 +38,10 @@ describe('Rezeptbilder', () => {
       (photo(id, 'photo--card', 'x', rechts, true) as unknown as Element).all('span').find((s) => s.attributes.class?.includes('photo__label--ai'))!;
     expect(label('start').attributes.class).not.toContain('photo__label--rechts');
     expect(label('nuss-honig-shake').attributes.class).toContain('photo__label--rechts');
-    expect(label('start').textContent).toBe('KI-generiert');
-    // Nicht für Screenreader versteckt.
+    expect(label('start').textContent).toBe('KIKI-generiert');
+    // Der Block ist nicht für Screenreader versteckt; nur die sichtbare Kurzform „KI“.
     expect(label('start').attributes['aria-hidden']).toBeUndefined();
+    expect(label('start').all('span').some((s) => s.attributes.class === 'visually-hidden' && s.textContent === 'KI-generiert')).toBe(true);
     expect(KENNZEICHEN_RECHTS.has('start')).toBe(false);
   });
 

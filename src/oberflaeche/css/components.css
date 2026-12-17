@@ -85,19 +85,19 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 /* Zuschnitt ohne Verzerrung: das Bild füllt die Fläche, Überstand wird abgeschnitten. */
 .photo__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /*
- * KI-Kennzeichen: klein, immer in der Ecke unten links (rechts, wo dort etwas auf dem Bild
- * steht, siehe bild.ts). Heller, durchscheinender Grund mit dunkler Schrift: lesbar auf jedem Bild.
+ * KI-Kennzeichen: klein, immer in der Ecke unten links, mit gleichem Abstand zu beiden Rändern
+ * (rechts, wo dort etwas auf dem Bild steht, siehe bild.ts; beim Startbild immer rechts). Heller, durchscheinender Grund mit dunkler Schrift: lesbar auf jedem Bild.
  */
 .photo__label--ai { z-index: 1; max-width: calc(100% - var(--space-2) * 2); line-height: 1.25; text-align: left; white-space: nowrap; }
 .photo .photo__label--ai {
   position: absolute; left: var(--space-2); bottom: var(--space-2);
-  padding: 1px var(--space-1); border-radius: var(--space-1);
+  padding: 0 var(--space-1); border-radius: var(--space-1);
   background: var(--color-overlay-label); color: var(--color-text);
-  font-size: var(--font-size-key); font-weight: var(--font-weight-medium);
+  font-size: 0.625rem; font-weight: var(--font-weight-medium);
 }
 .photo .photo__label--rechts { left: auto; right: var(--space-2); }
-/* Rezeptansicht: Die Überschrift ragt unten ins Bild; das Kennzeichen sitzt knapp darüber. */
-.photo--hero .photo__label--ai { bottom: calc(var(--space-5) + var(--space-2)); }
+/* Startbild: Das Bild reicht nur über die rechte Hälfte der Karte, links wäre das Kennzeichen mittig. */
+.hero__photo .photo__label--ai { left: auto; right: var(--space-2); }
 
 /* Rezeptkarte */
 .recipe-card {

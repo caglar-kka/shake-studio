@@ -35,7 +35,15 @@ export function photo(
       : [
           el('img', { class: 'photo__img', src: url, alt }),
           ...(marked
-            ? [el('span', { class: `photo__label photo__label--ai${KENNZEICHEN_RECHTS.has(id) ? ' photo__label--rechts' : ''}` }, t('bild.kennzeichnung'))]
+            ? [
+                // Sichtbar nur „KI“; Screenreader lesen den vollen Text.
+                el(
+                  'span',
+                  { class: `photo__label photo__label--ai${KENNZEICHEN_RECHTS.has(id) ? ' photo__label--rechts' : ''}` },
+                  el('span', { 'aria-hidden': 'true' }, t('bild.kennzeichnung.kurz')),
+                  el('span', { class: 'visually-hidden' }, t('bild.kennzeichnung')),
+                ),
+              ]
             : []),
         ];
   return el('div', { class: `photo ${classes}` }, ...content);
