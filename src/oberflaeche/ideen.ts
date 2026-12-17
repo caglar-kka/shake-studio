@@ -25,7 +25,8 @@ import type { Recipe } from '../kern/rezepte';
 import { CANDIDATES_MAX, resolveToken, splitTokens } from '../kern/zutatensuche';
 import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon } from './dom';
-import { CUSTOM_HREF, MIXER_HREF } from './routen';
+import { infoLink } from './info-knopf';
+import { CUSTOM_HREF } from './routen';
 import { tabs } from './tabs';
 import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, kcalText, nutritionOf } from './werte';
@@ -363,8 +364,8 @@ export function ideasView(options: IdeasOptions): Node[] {
   const head = el(
     'div',
     { class: 'mixer-kopf' },
-    el('a', { class: 'icon-btn', href: MIXER_HREF, 'aria-label': t('ideen.zurueck') }, icon('arrow-left')),
     el('div', { class: 'mixer-kopf__text' }, el('h1', { tabindex: '-1' }, t('ideen.titel')), el('p', {}, t('ideen.kennzeichen'))),
+    infoLink(),
   );
   paint();
   return [

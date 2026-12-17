@@ -30,6 +30,8 @@ for (const art of ['browser', 'text', 'normal'] as const) {
     await pruefe(page, art, 'uebersicht');
     await oeffne(page, '#/favoriten');
     await pruefe(page, art, 'favoriten-leer');
+    await oeffne(page, '#/ideen');
+    await pruefe(page, art, 'ideen-kopf');
     await oeffne(page, '#/info');
     for (const titel of await page.locator('summary').all()) await titel.click();
     await pruefe(page, art, 'info');

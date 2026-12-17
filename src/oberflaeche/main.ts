@@ -54,7 +54,6 @@ import {
   FAVORITES_HREF,
   IDEAS_HREF,
   IMPRINT_HREF,
-  INFO_HREF,
   MIXER_DONE_HREF,
   MIXER_HREF,
   MIXER_SAVED_HREF,
@@ -73,6 +72,7 @@ import { deliver, restore } from './sicherung';
 import { requestPersistence } from './speicherschutz';
 import { t, type TextKey } from './texte';
 import { dataError, notFound, overview } from './uebersicht';
+import { infoLink } from './info-knopf';
 
 const root = document.querySelector('#app');
 if (!root) throw new Error('#app fehlt in index.html');
@@ -94,8 +94,8 @@ function load(): { foods: Food[]; collection: Collection } | null {
 const PAGES: { page: ListPage; href: string; icon: IconName; label: TextKey }[] = [
   { page: 'rezepte', href: OVERVIEW_HREF, icon: 'utensils', label: 'nav.rezepte' },
   { page: 'mixer', href: MIXER_HREF, icon: 'blender', label: 'nav.mixer' },
+  { page: 'ideen', href: IDEAS_HREF, icon: 'lightbulb', label: 'nav.ideen' },
   { page: 'favoriten', href: FAVORITES_HREF, icon: 'heart', label: 'nav.favoriten' },
-  { page: 'info', href: INFO_HREF, icon: 'info', label: 'nav.info' },
 ];
 
 const main = el('main', { class: 'app-main' });
@@ -124,8 +124,6 @@ watchSpace(root, bottom);
 
 const header = (...actions: Node[]) =>
   el('header', { class: 'app-header' }, el('span', { class: 'brand' }, icon('cup-soda'), el('span', {}, t('app.name'))), ...actions);
-const nameLink = () =>
-  el('a', { class: 'icon-btn icon-btn--plain', href: INFO_HREF, 'aria-label': t('name.aendern') }, icon('user'));
 const page = (...content: Node[]) => el('div', { class: 'page page--top' }, ...content);
 const setTitle = (title: string) => (document.title = `${title} – ${t('app.name')}`);
 const focusHeading = () => main.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
@@ -193,9 +191,12 @@ async function loadCustoms(): Promise<void> {
 }
 // Die Übersicht wird nur einmal gebaut, damit Auswahl und Filter beim Zurückgehen erhalten bleiben.
 const overviewPage = el('div', { class: 'page' }, ...(data ? overview(data.collection) : []));
-const overviewView = [header(nameLink()), overviewPage];
+const overviewView = [header(infoLink()), overviewPage];
 
-const scroll: Record<ListPage, number> = { rezepte: 0, mixer: 0, favoriten: 0, info: 0 };
+const scroll: Record<ListPage, number> = { rezepte: 0, mixer: 0, ideen: 0, favoriten: 0, info: 0 };
+/** Hauptseiten, von denen aus „Info“ erreichbar ist; dorthin führt „Zurück“ auf der Info-Seite. */
+const MAIN_HREFS: string[] = [OVERVIEW_HREF, MIXER_HREF, IDEAS_HREF, FAVORITES_HREF];
+let infoReturn = OVERVIEW_HREF;
 let list: ListPage = 'rezepte';
 let openedRecipe: string | null = null;
 let fromFavorites = false;
@@ -444,7 +445,10 @@ async function renderFavorites(): Promise<boolean> {
   const shakes = own.shakes.filter((shake) => user.favorites.includes(shake.id));
   const list = shakeList(shakes, mixFoods(), allergenFilter.gruppen, photos);
   const problem = own.status === 'defekt' ? 'shakes.defekt' : undefined;
-  main.replaceChildren(page(...favoritesView(favoriteRecipes(), { list, count: shakes.length }, problem)));
+  main.replaceChildren(
+    header(infoLink()),
+    el('div', { class: 'page' }, ...favoritesView(favoriteRecipes(), { list, count: shakes.length }, problem)),
+  );
   return true;
 }
 
@@ -723,7 +727,8 @@ function render(initial = false): void {
       exportData,
       importData,
     });
-    main.replaceChildren(page(...info));
+    const back = el('a', { class: 'btn btn--ghost btn--small', href: infoReturn }, icon('arrow-left'), t('info.zurueck'));
+    main.replaceChildren(page(back, ...info));
     setTitle(t('info.titel'));
   }
 
@@ -829,6 +834,10 @@ history.scrollRestoration = 'manual';
 window.addEventListener('hashchange', (event) => {
   const old = new URL(event.oldURL).hash;
   cameFrom = old;
+  // Wer „Info“ von einer Hauptseite aus öffnet, kommt mit „Zurück“ dorthin; sonst zu den Rezepten.
+  if (pageFromHash(location.hash) === 'info' && pageFromHash(old) !== 'info') {
+    infoReturn = MAIN_HREFS.includes(old) ? old : OVERVIEW_HREF;
+  }
   if (recipeIdFromHash(old) === null && !isLegalHash(old)) scroll[pageFromHash(old)] = window.scrollY;
   render();
 });
@@ -840,7 +849,7 @@ window.addEventListener('storage', (event) => {
     // Ein in einem anderen Tab gesetzter Filter gilt sofort auch hier.
     void loadMixerSettings().then(() => {
       // Übersicht und Rezept sind schon nachgezogen; die übrigen Ansichten neu zeichnen.
-      if (pageFromHash(location.hash) === 'mixer' || onShakes) render();
+      if (['mixer', 'ideen'].includes(pageFromHash(location.hash)) || onShakes) render();
     });
   }
   // Es gibt genau einen Entwurf: Was ein anderer Tab ändert oder entfernt, gilt auch hier.
@@ -853,7 +862,7 @@ window.addEventListener('storage', (event) => {
   if (event.key === null || event.key === CUSTOM_KEY) {
     const editing = location.hash === CUSTOM_NEW_HREF || customIdFromHash(location.hash) !== null;
     void loadCustoms().then(() => {
-      if (!editing && pageFromHash(location.hash) === 'mixer') render();
+      if (!editing && ['mixer', 'ideen'].includes(pageFromHash(location.hash))) render();
     });
   }
   if (event.key !== null && event.key !== DATA_KEY) return;

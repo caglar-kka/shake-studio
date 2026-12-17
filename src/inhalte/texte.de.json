@@ -174,6 +174,8 @@
   "nav.rezepte": "Rezepte",
   "nav.favoriten": "Favoriten",
   "nav.info": "Info",
+  "nav.ideen": "Ideen",
+  "info.zurueck": "Zurück",
 
   "favorit.hinzufuegen": "{n} zu Favoriten hinzufügen",
   "favorit.entfernen": "{n} aus Favoriten entfernen",
@@ -197,7 +199,6 @@
   "name.hinweis.start": "Der Name wird nur auf diesem Gerät gespeichert und für die Begrüßung verwendet. Du kannst ihn jederzeit unter Info ändern oder entfernen.",
   "name.speichern": "Speichern",
   "name.entfernen": "Name entfernen",
-  "name.aendern": "Anzeigename ändern",
   "name.gespeichert": "Name gespeichert.",
   "name.entfernt": "Name entfernt.",
 
@@ -320,7 +321,6 @@
   "mixer.suche.eigene": "„{n}“ als eigene Zutat anlegen",
   "mixer.links": "Weitere Bereiche des Mixers",
   "ideen.titel": "Shake-Ideen",
-  "ideen.zurueck": "Zurück zum Shake-Mixer",
   "ideen.kennzeichen": "Automatische Idee, nicht erprobt, fachlich nicht geprüft",
   "ideen.einleitung": "Die App stellt Ideen nach festen Regeln zusammen, ohne KI und ohne Internet. Das sind keine Rezepte der Sammlung. Allergenfilter und Hinweise gelten wie im Mixer.",
   "ideen.tabs": "Wie möchtest du suchen?",

@@ -17,9 +17,9 @@ async function waehle(page: Page, id: string): Promise<void> {
 const zeigen = (page: Page) => page.locator('[data-ideen-zeigen]').click();
 const karten = (page: Page) => page.locator('[data-idee]');
 
-test('Vom Mixer zu den Ideen: Richtung wählen, höchstens drei Ideen, Ergänztes ist markiert', async ({ page }) => {
+test('Über die untere Navigation zu den Ideen: Richtung wählen, höchstens drei Ideen, Ergänztes ist markiert', async ({ page }) => {
   await starte(page, '#/mixer');
-  await page.locator('[data-ideen-link]').click();
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Ideen' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Shake-Ideen' })).toBeVisible();
   await expect(page.getByText('Automatische Idee, nicht erprobt, fachlich nicht geprüft').first()).toBeVisible();
 
