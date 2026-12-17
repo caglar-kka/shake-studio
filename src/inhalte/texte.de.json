@@ -310,6 +310,7 @@
   "mixer.ungeprueft": "Berechnete Werte, ungeprüft",
   "mixer.suche": "Zutat suchen",
   "mixer.suche.leer": "Keine Zutat gefunden.",
+  "mixer.suche.meintest": "Meintest du:",
   "mixer.suche.ausgeblendet": "Durch den Allergenfilter ausgeblendete Treffer: {n}",
   "mixer.bild.leer": "Mixer, leer",
   "mixer.bild.voll": "Mixer, etwa zu {n} % gefüllt",

@@ -1,3 +1,11 @@
+# Noch ohne neue Versionsnummer: Gemeinsame Zutatensuche (Teil 1)
+
+Stand: 17.12.2026. Nur lokal committet, nicht gepusht.
+
+- Eine Suche für Mixer, Generator und eigene Zutaten (`src/kern/zutatensuche.ts`): `lookupFood` trennt echte Treffer von Tippfehler-Treffern, `resolveToken` löst einzelne Begriffe („Banane, Erdbeere“) auf, `checkIngredientName` prüft einen neuen oder geänderten Namen gegen alle Zutaten.
+- Mixer-Suche: Bei einem Tippfehler („Bannane“) erscheint „Meintest du: Banane (ohne Schale)“ als Taste statt stiller Treffer. Der Allergenfilter blendet auch Vorschläge aus.
+- Nichts Unbekanntes wird angelegt; das geschieht erst nach ausdrücklicher Bestätigung (Teil 2).
+
 # Noch ohne neue Versionsnummer: Datenschutztexte nennen den Mixer-Zwischenstand
 
 Stand: 17.12.2026. Nur lokal committet, nicht gepusht.

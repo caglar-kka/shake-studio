@@ -21,7 +21,7 @@ import { loadIntoMixer, mergeEdit, type Gap } from '../kern/uebernehmen';
 import { NAME_MAX } from '../kern/name';
 import type { ScaledIngredient } from '../kern/portion';
 import type { SavedShake, ShakeIngredient } from '../kern/shakes';
-import { searchFoods } from '../kern/zutatensuche';
+import { lookupFood } from '../kern/zutatensuche';
 import { hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto';
@@ -511,14 +511,31 @@ export function mixerView(
   const nothing = el('p', { class: 'mixer-treffer__leer', role: 'status' });
   const hiddenNote = el('p', { class: 'mixer-treffer__leer', role: 'status' });
   const hitList = el('ul', { class: 'kacheln' });
-  const results = el('div', { class: 'mixer-treffer' }, nothing, hitList, hiddenNote);
+  // „Meintest du …?“: nur bei Tippfehlern, nie für etwas, das der Allergenfilter ausblendet.
+  const didYouMean = el('div', { class: 'mixer-meintest', role: 'status' });
+  const results = el('div', { class: 'mixer-treffer' }, didYouMean, nothing, hitList, hiddenNote);
   const search = (): void => {
     const query = (input.value ?? '').trim();
-    const { hits, hidden } = searchFoods(foods, query, filter);
+    const lookup = lookupFood(foods, query, filter);
+    const hits = lookup.status === 'treffer' ? lookup.hits : [];
+    const hidden = lookup.status === 'unbekannt' ? 0 : lookup.hidden;
     hitList.replaceChildren(...hits.flatMap((food) => hitTiles.get(food.id) ?? []));
     list.hidden = query !== '';
     results.hidden = query === '';
-    nothing.textContent = query !== '' && hits.length === 0 ? t('mixer.suche.leer') : '';
+    if (query !== '' && lookup.status === 'meintest') {
+      didYouMean.replaceChildren(
+        el('span', {}, t('mixer.suche.meintest')),
+        ...lookup.suggestions.map((food) => {
+          const suggestion = el('button', { class: 'btn btn--secondary btn--small', type: 'button', 'data-meintest': food.id }, food.name.de);
+          suggestion.addEventListener('click', () => {
+            input.value = food.name.de;
+            search();
+          });
+          return suggestion;
+        }),
+      );
+    } else didYouMean.replaceChildren();
+    nothing.textContent = query !== '' && hits.length === 0 && lookup.status !== 'meintest' ? t('mixer.suche.leer') : '';
     hiddenNote.textContent = query !== '' && hidden > 0 ? t('mixer.suche.ausgeblendet', hidden) : '';
   };
   input.addEventListener('input', search);

@@ -63,18 +63,29 @@ export function matchesSearch(name: string, query: string): boolean {
   return searchRank(name, [], query) !== null;
 }
 
-/** Treffer in der Reihenfolge ihres Rangs; gleicher Rang behält die Reihenfolge der Liste. */
-export function searchBy<T>(
+/** Ab diesem Rang (siehe searchRank) ist ein Treffer nur ein Tippfehler-Treffer. */
+export const TYPO_RANK = 6;
+
+/** Wie searchBy, aber mit Rang: Gleicher Rang behält die Reihenfolge der Liste. */
+export function searchRanked<T>(
   entries: readonly T[],
   query: string,
   texts: (entry: T) => { name: string; synonyms: readonly string[] },
-): T[] {
+): { entry: T; rank: number }[] {
   return entries
     .flatMap((entry) => {
       const { name, synonyms } = texts(entry);
       const rank = searchRank(name, synonyms, query);
       return rank === null ? [] : [{ entry, rank }];
     })
-    .sort((a, b) => a.rank - b.rank)
-    .map(({ entry }) => entry);
+    .sort((a, b) => a.rank - b.rank);
+}
+
+/** Treffer in der Reihenfolge ihres Rangs; gleicher Rang behält die Reihenfolge der Liste. */
+export function searchBy<T>(
+  entries: readonly T[],
+  query: string,
+  texts: (entry: T) => { name: string; synonyms: readonly string[] },
+): T[] {
+  return searchRanked(entries, query, texts).map(({ entry }) => entry);
 }
