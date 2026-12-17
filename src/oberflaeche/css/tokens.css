@@ -68,16 +68,16 @@
   --palette-fiber: #287D58;
   --palette-chart-teal: #35B9A5;
 
-  /* Kalorienring: helle Töne; Erkennbarkeit über dunkle Trennlinien, Rand und Kennbuchstaben */
-  --palette-ring-protein: #35B9A5;
-  --palette-ring-fat: #F0507F;
-  --palette-ring-carbs: #F5B83D;
-  --palette-chart-separator: #2B2535;
-
-  /* Kalorienring: helle Töne wie im Mockup; Erkennbarkeit über dunkle Trennlinien und Rand (Kontrastkonflikt siehe docs/08) */
-  --palette-ring-protein: #35B9A5;
-  --palette-ring-fat: #F0507F;
-  --palette-ring-carbs: #F5B83D;
+  /*
+   * Kalorienring: Mitteltöne mit Leuchtdichte zwischen 0,18 und 0,25. Dadurch erreichen die Segmente
+   * mindestens 3:1 zu hellen Flächen (Weiß, Karte) und zu dunklen (die Trennfarbe, Schwarz, abgedunkelte
+   * Seiten von Browsern wie Samsung Internet). Der Kennbuchstabe steht in Schwarz (mindestens 4,5:1).
+   * Nachgerechnet in tests/ring-kontrast.test.ts; Erkennbarkeit zusätzlich über Trennlinien, Rand und Buchstaben.
+   */
+  --palette-ring-protein: #1B8A7B;
+  --palette-ring-fat: #D0446F;
+  --palette-ring-carbs: #B37B00;
+  --palette-ring-letter: #000000;
   --palette-chart-separator: #2B2535;
 
   /* Hintergrund außerhalb der App-Spalte (Tablet/PC) */
@@ -190,12 +190,9 @@
   --color-ring-protein: var(--palette-ring-protein);
   --color-ring-fat: var(--palette-ring-fat);
   --color-ring-carbs: var(--palette-ring-carbs);
+  --color-ring-letter: var(--palette-ring-letter);
   --color-chart-separator: var(--palette-chart-separator);
   --color-chart-teal: var(--palette-chart-teal);
-  --color-ring-protein: var(--palette-ring-protein);
-  --color-ring-fat: var(--palette-ring-fat);
-  --color-ring-carbs: var(--palette-ring-carbs);
-  --color-chart-separator: var(--palette-chart-separator);
   --color-backdrop: var(--palette-backdrop);
 
   /* Overlays */

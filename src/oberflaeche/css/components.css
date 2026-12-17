@@ -286,13 +286,13 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .ring-segment--fat { stroke: var(--color-ring-fat); }
 .ring-segment--carbs { stroke: var(--color-ring-carbs); }
 .nutrient-ring__key circle { fill: var(--dot); stroke: var(--color-chart-separator); stroke-width: var(--border-width-control); }
-.nutrient-ring__key text { fill: var(--color-text); font-family: var(--font-ui); font-size: var(--font-size-key); font-weight: var(--font-weight-bold); }
+.nutrient-ring__key text { fill: var(--color-ring-letter); font-family: var(--font-ui); font-size: var(--font-size-key); font-weight: var(--font-weight-bold); }
 .nutrient-ring__center { position: relative; text-align: center; line-height: 1.1; }
 .nutrient-ring__value { display: block; font-family: var(--font-heading); font-size: var(--font-size-number); font-weight: var(--font-weight-bold); }
 .nutrient-ring__unit { display: block; color: var(--color-text-secondary); font-size: var(--font-size-caption); }
 .ring-key {
   display: inline-grid; place-items: center; flex: none; width: var(--ring-key-size); height: var(--ring-key-size); border-radius: 50%;
-  border: var(--border-width-control) solid var(--color-chart-separator); background: var(--dot); color: var(--color-text);
+  border: var(--border-width-control) solid var(--color-chart-separator); background: var(--dot); color: var(--color-ring-letter);
   font-family: var(--font-ui); font-size: var(--font-size-key); font-weight: var(--font-weight-bold); line-height: 1;
 }
 .ring-key--protein { --dot: var(--color-ring-protein); }
