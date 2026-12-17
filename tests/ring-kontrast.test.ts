@@ -4,13 +4,9 @@
  * Dunkle Hintergründe stehen für abdunkelnde Browser wie Samsung Internet (dort lässt sich die Umrechnung
  * nicht genau vorhersagen, daher mehrere übliche Dunkeltöne und Schwarz).
  */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-
-// Vitest ersetzt CSS-Dateien beim Import durch leeren Text; daher direkt lesen.
-const read = (name: string): string => readFileSync(new URL(`../src/oberflaeche/css/${name}`, import.meta.url), 'utf8');
-const tokens = read('tokens.css');
-const components = read('components.css');
+import components from '../src/oberflaeche/css/components.css?raw';
+import tokens from '../src/oberflaeche/css/tokens.css?raw';
 
 function palette(name: string): string {
   const match = new RegExp(`--palette-${name}:\\s*(#[0-9A-Fa-f]{6})\\s*;`).exec(tokens);

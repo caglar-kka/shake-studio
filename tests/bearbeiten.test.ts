@@ -79,6 +79,27 @@ describe('Shake in den Mixer holen und zurückschreiben', () => {
     expect(copyName('', 'Alt')).toBe('Alt (Kopie)');
     expect(copyName('x'.repeat(30), 'x'.repeat(30))).toBe(`${'x'.repeat(22)} (Kopie)`);
   });
+
+  it('Kopie einer Kopie mit langem Namen hat nie denselben Namen und bleibt in 30 Zeichen', () => {
+    const lang = 'x'.repeat(30);
+    let name = lang;
+    const gesehen = new Set<string>([name]);
+    // Immer wieder die Kopie kopieren (ohne einen neuen Namen zu tippen).
+    for (let i = 0; i < 25; i += 1) {
+      const kopie = copyName('', name);
+      expect(kopie, `Runde ${i}`).not.toBe(name);
+      expect(Array.from(kopie).length).toBeLessThanOrEqual(30);
+      expect(gesehen.has(kopie), `schon vorhanden: ${kopie}`).toBe(false);
+      gesehen.add(kopie);
+      name = kopie;
+    }
+    // Auch wenn der getippte Name dem alten entspricht, und bei kurzen Namen mit Zusatz.
+    const kopie = `${'x'.repeat(22)} (Kopie)`;
+    expect(copyName(kopie, kopie)).toBe(`${'x'.repeat(20)} (Kopie 2)`);
+    expect(copyName('', 'Alt (Kopie)')).toBe('Alt (Kopie 2)');
+    expect(copyName('', 'Alt (Kopie 2)')).toBe('Alt (Kopie 3)');
+    expect(copyName('', 'Ä'.repeat(22) + ' (Kopie)')).toBe(`${'Ä'.repeat(20)} (Kopie 2)`);
+  });
 });
 
 describe('Bearbeiteten Shake speichern', () => {

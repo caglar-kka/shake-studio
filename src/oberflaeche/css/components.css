@@ -409,6 +409,8 @@ h1[tabindex="-1"]:focus { outline: none; }
   background: var(--color-surface); color: var(--color-text); font: inherit;
 }
 .field__input::placeholder { color: var(--color-text-secondary); opacity: 1; }
+/* Shake-Name: mehrzeilig, wächst mit dem Inhalt; ein langer Name bleibt ganz sichtbar (Fallback in mixer.ts). */
+.field__input--name { display: block; resize: none; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.35; field-sizing: content; }
 
 /* ---------- Untere Navigation ---------- */
 .bottom-nav { background: var(--color-nav); box-shadow: var(--shadow-nav); padding-bottom: env(safe-area-inset-bottom); }

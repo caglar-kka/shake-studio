@@ -779,17 +779,29 @@ export function summaryView(
   };
   const change = el('a', { class: 'btn btn--ghost btn--block', href: MIXER_HREF }, t('mixer.aendern'));
   change.addEventListener('click', follow);
-  const input = el('input', {
-    class: 'field__input',
+  // Mehrzeilig statt einzeilig: Ein langer Name bricht um und bleibt ganz lesbar und bearbeitbar (kein Verdecken am Rand).
+  const input = el('textarea', {
+    class: 'field__input field__input--name',
     id: 'shake-name',
-    type: 'text',
+    rows: '1',
     maxlength: String(NAME_MAX),
     autocomplete: 'off',
+    autocapitalize: 'sentences',
+    enterkeyhint: 'done',
+    spellcheck: 'false',
     'aria-describedby': 'shake-name-hinweis shake-name-grenze',
     // Ein leer gelassener Name ändert beim Bearbeiten nichts.
     placeholder: original?.name ?? t('shakes.standardname'),
   });
   input.value = draft.name;
+  // Wächst mit dem Inhalt: per CSS (field-sizing), sonst von Hand.
+  const grow = (): void => {
+    if (globalThis.CSS?.supports?.('field-sizing', 'content')) return;
+    input.style.height = 'auto';
+    if (input.scrollHeight > 0) input.style.height = `${input.scrollHeight + (input.offsetHeight - input.clientHeight)}px`;
+  };
+  globalThis.requestAnimationFrame?.(grow);
+  globalThis.addEventListener?.('resize', grow);
   // Die Grenze steht immer da; erreicht oder überschritten wird sie zusätzlich gemeldet, nie still.
   const limitHint = el('span', { class: 'field__hint', id: 'shake-name-hinweis' }, t('mixer.name.hinweis', NAME_MAX));
   const limitNote = el('span', { class: 'field__hint', id: 'shake-name-grenze', role: 'status', 'data-name-grenze': '' });
@@ -805,9 +817,21 @@ export function summaryView(
     const selected = (input.selectionEnd ?? 0) - (input.selectionStart ?? 0);
     pastedTooLong = input.value.length - selected + pasted.length > NAME_MAX;
   });
+  // Eine Zeilenschaltung ist kein Zeichen des Namens: Eingabe speichert wie im einzeiligen Feld, Eingefügtes wird zum Leerzeichen.
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    (input.form ?? null)?.requestSubmit?.();
+  });
   input.addEventListener('input', () => {
+    if (/[\r\n]/.test(input.value)) {
+      const caret = input.selectionStart;
+      input.value = input.value.replace(/[\r\n]+/g, ' ');
+      if (caret !== null && caret !== undefined) input.setSelectionRange?.(caret, caret);
+    }
     draft.name = input.value;
     showLimit();
+    grow();
     pastedTooLong = false;
     onChange?.();
   });

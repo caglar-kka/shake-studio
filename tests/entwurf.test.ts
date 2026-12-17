@@ -128,7 +128,7 @@ describe('Ansichten melden Änderungen', () => {
     let count = 0;
     const current = { ...emptyDraft(), mix: new Map([['banane', 50]]) };
     const page = wrap(summaryView(current, foods(), async () => {}, [], undefined, () => count++));
-    page.all('input').find((node) => node.attributes.id === 'shake-name')!.fire('input');
+    page.all('textarea').find((node) => node.attributes.id === 'shake-name')!.fire('input');
     expect(count).toBe(1);
   });
 });

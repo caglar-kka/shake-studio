@@ -35,7 +35,7 @@ export default defineConfig({
   preview: { allowedHosts: ['.ts.net'] },
   // Vitest ersetzt CSS sonst durch leeren Text; ein Test liest die Regeln des Mixers.
   // e2e/ gehört Playwright („npm run test:browser“), nicht Vitest.
-  test: { include: ['tests/**/*.test.ts'], css: { include: /mixer\.css/ } },
+  test: { include: ['tests/**/*.test.ts'], css: { include: /(mixer|tokens|components)\.css/ } },
   plugins: [
     rechtliches(),
     VitePWA({

@@ -90,10 +90,33 @@ export function mergeEdit(
 }
 
 const COPY = ' (Kopie)';
+/** „ (Kopie)“ oder „ (Kopie 2)“ am Ende eines Namens. */
+const COPY_SUFFIX = / \(Kopie(?: (\d+))?\)$/;
 
-/** Name einer Kopie: Bleibt er wie beim Original, wäre die Kopie nicht zu unterscheiden. */
+/** Stamm und Zusatz passen zusammen in NAME_MAX Zeichen; gekürzt wird nur der Stamm. */
+function withSuffix(stem: string, suffix: string): string {
+  return cleanName(`${Array.from(stem).slice(0, NAME_MAX - suffix.length).join('').trim()}${suffix}`);
+}
+
+/**
+ * Name einer Kopie: Bleibt er wie beim Original, wäre die Kopie nicht zu unterscheiden.
+ * Auch bei einem langen Namen oder einer Kopie einer Kopie ist das Ergebnis nie der Name des Originals:
+ * Dann wird gezählt („(Kopie 2)“, „(Kopie 3)“ …).
+ */
 export function copyName(typed: string, original: string): string {
   const name = cleanName(typed) || original;
   if (name !== original) return name;
-  return cleanName(`${Array.from(name).slice(0, NAME_MAX - COPY.length).join('').trim()}${COPY}`);
+  const marked = COPY_SUFFIX.exec(original);
+  if (!marked) {
+    const plain = withSuffix(name, COPY);
+    if (plain !== original) return plain;
+  }
+  const stem = original.replace(COPY_SUFFIX, '');
+  const first = Number(marked?.[1] ?? 1) + 1;
+  for (let count = first; count < first + 1000; count += 1) {
+    const candidate = withSuffix(stem, ` (Kopie ${count})`);
+    if (candidate !== original) return candidate;
+  }
+  // Nicht erreichbar: Der Zähler wächst, der Zusatz bleibt am Ende und verdrängt den Stamm.
+  return withSuffix(stem, ` (Kopie ${first + 1000})`);
 }
