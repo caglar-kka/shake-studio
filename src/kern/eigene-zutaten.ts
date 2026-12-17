@@ -135,7 +135,7 @@ export function customNutrition(customs: readonly CustomFood[]): NutrientTable {
         key === 'omega3' ? null : (custom.nutrition[key] ?? null),
       ]),
     ) as Record<ComputedNutrient, number | null>;
-    table.lebensmittel[custom.id] = { je100g: per100, anzeige: `${custom.name}: ungeprüfte eigene Angabe, Werte je 100 ${custom.unit}.` };
+    table.lebensmittel[custom.id] = { je100g: per100, anzeige: `${custom.name}: deine eigene Angabe, Werte je 100 ${custom.unit}.` };
     if (custom.unit === 'ml') table.dichten[custom.id] = { gJeMl: 1 };
   }
   return table;

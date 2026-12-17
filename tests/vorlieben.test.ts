@@ -208,7 +208,7 @@ describe('Sicherung mit Vorlieben', () => {
   it('nennt in der Rückfrage, was ersetzt wird', () => {
     const read = parseBackup(backup());
     if (!read.ok) throw new Error(read.reason);
-    expect(restoreQuestion(read.backup)).toContain('Deine Vorlieben für die Shake-Ideen werden ersetzt: 1 mag ich besonders, 1 nicht vorschlagen.');
+    expect(restoreQuestion(read.backup)).toContain('Deine Vorlieben für die Shake-Ideen werden ersetzt: 1 bevorzugt, 1 ausgeschlossen.');
     const old = parseBackup(createBackup(DATA, [], NOW));
     if (!old.ok) throw new Error(old.reason);
     expect(restoreQuestion(old.backup)).not.toContain('Vorlieben');

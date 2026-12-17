@@ -191,9 +191,9 @@ describe('Nährwerte einer eigenen Zutat', () => {
     }
   });
 
-  it('nennt die Annahme: ungeprüfte eigene Angabe', () => {
+  it('nennt die Annahme: deine eigene Angabe', () => {
     const table = customNutrition([custom('ml', {})]);
-    expect(table.lebensmittel['eigen:n1']?.anzeige).toContain('ungeprüfte eigene Angabe');
+    expect(table.lebensmittel['eigen:n1']?.anzeige).toContain('deine eigene Angabe');
   });
 });
 

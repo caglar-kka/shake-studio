@@ -82,8 +82,8 @@ export function shareText(content: ShareContent): string {
   }
 
   const blocks: string[][] = [
-    [name, t('teilen.portionen', label)],
     [
+      name,
       `${t('portion.kopf', label)}:`,
       ...ingredients.map(ingredientLine),
       ...unknown.map(() => `- ${t('teilen.unbekannte.zutat')}`),

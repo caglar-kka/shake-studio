@@ -40,7 +40,8 @@ test('Rezept: Vorschau zeigt genau den geteilten Text, mit den gewählten Portio
   await expect(dialog(page)).toBeVisible();
   const text = await vorschau(page).inputValue();
   expect(text).toContain('Dattel-Zimt-Shake');
-  expect(text).toContain('Portionen: 2 Portionen');
+  expect(text).toContain('Zutaten für 2 Portionen');
+  expect(text).not.toContain('Portionen: ');
   expect(text).toContain('Prüfe die Packungen.');
   expect(text).toContain('Shakes ergänzen die normalen Mahlzeiten. Sie ersetzen sie nicht.');
   expect(text).toContain('Hinweis zu Zimt');
@@ -104,7 +105,7 @@ test('Eigener Shake: Name, Zutaten und Hinweise; nie Anzeigename, Foto, Favorite
   await page.getByRole('button', { name: /zu Favoriten/ }).click();
   await page.locator('[data-teilen-knopf]').click();
   const text = await vorschau(page).inputValue();
-  expect(text.startsWith('Bananen-Frühstück\nPortionen: 1 Portion')).toBe(true);
+  expect(text.startsWith('Bananen-Frühstück\nZutaten für 1 Portion')).toBe(true);
   expect(text).toContain('Banane');
   expect(text).toContain('Haferflocken');
   expect(text).toContain('Hafer (glutenhaltiges Getreide)');

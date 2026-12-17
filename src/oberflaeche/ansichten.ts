@@ -13,8 +13,6 @@ import { t, type TextKey } from './texte';
 import { card } from './uebersicht';
 import { activeSummary } from './vorlieben';
 
-const draftMark = (key: TextKey) => el('p', { class: 'draft-mark' }, t(key));
-
 /** `shakes`: Liste der favorisierten eigenen Shakes; `problem`: warum sie fehlen. */
 export function favoritesView(
   recipes: readonly Recipe[],
@@ -213,10 +211,9 @@ export function infoView(name: string, actions: InfoActions): Node[] {
     infoCard(
       'warning',
       'info.sicherheit.titel',
-      draftMark('daten.ungeprueft'),
       bullets('sicherheit.satz', 'info.sicherheit.rezept', 'info.sicherheit.werte', 'allergen.pflicht', 'info.sicherheit.arzt'),
     ),
-    infoCard('cup-soda', 'info.aufbewahrung.titel', draftMark('daten.ungeprueft'), el('p', {}, t('info.aufbewahrung.text'))),
+    infoCard('cup-soda', 'info.aufbewahrung.titel', el('p', {}, t('info.aufbewahrung.text'))),
     infoCard('image', 'info.bilder.titel', el('p', {}, t('info.bilder.text'))),
     foldedCard('file-text', 'info.quellen.titel', sources()),
     ...legalCards(legal),

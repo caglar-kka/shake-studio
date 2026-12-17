@@ -144,7 +144,7 @@ function head(
     'div',
     { class: 'mixer-kopf' },
     ...(arrow ? [arrow] : []),
-    el('div', { class: 'mixer-kopf__text' }, el('h1', { tabindex: '-1' }, title), el('p', {}, t('mixer.ungeprueft'))),
+    el('div', { class: 'mixer-kopf__text' }, el('h1', { tabindex: '-1' }, title)),
     ...extra,
   );
 }
@@ -722,7 +722,6 @@ function shakeFacts(
         'div',
         { class: 'section-head' },
         el('h2', {}, t('hinweise.ueberschrift')),
-        el('span', { class: 'draft-mark' }, t('daten.ungeprueft')),
       ),
       ...(hints.length > 0 ? [el('div', { class: 'stack' }, ...hints)] : []),
       mixAllergens(allergy.foods, allergy.incomplete),

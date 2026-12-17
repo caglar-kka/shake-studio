@@ -138,7 +138,7 @@ test('„Nicht vorschlagen“ kommt in keiner Idee vor, „Mag ich“ steht vorn
 
   await page.evaluate((id) => localStorage.setItem('shake-studio:vorlieben', JSON.stringify({ schemaVersion: 1, magich: [], nichtVorschlagen: [id] })), ergaenzt);
   await page.reload();
-  await expect(page.locator('[data-ideen-vorlieben="aktiv"]')).toContainText('Vorlieben aktiv: 1 nicht vorschlagen');
+  await expect(page.locator('[data-ideen-vorlieben="aktiv"]')).toContainText('Vorlieben aktiv: 1 ausgeschlossen');
   await page.locator('[data-richtung="fruchtig"]').click();
   await zeigen(page);
   await expect(karten(page).first()).toBeVisible();
@@ -219,7 +219,7 @@ test('Sicherung enthält die Vorlieben, Wiederherstellen bringt sie zurück, „
   const auswahl = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Daten wiederherstellen' }).click();
   await (await auswahl).setFiles(datei);
-  await expect(page.getByRole('alertdialog')).toContainText('Deine Vorlieben für die Shake-Ideen werden ersetzt: 1 mag ich besonders, 1 nicht vorschlagen.');
+  await expect(page.getByRole('alertdialog')).toContainText('Deine Vorlieben für die Shake-Ideen werden ersetzt: 1 bevorzugt, 1 ausgeschlossen.');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Ja, ersetzen' }).click();
   await expect(page.getByText('Daten wiederhergestellt.')).toBeVisible();
   expect(await gespeichert(page)).toEqual({ magich: ['mango'], nichtVorschlagen: ['honig'] });
@@ -230,7 +230,7 @@ test('Ein zweiter Tab sieht Änderungen der Vorlieben sofort', async ({ page, co
   const zweiter = await context.newPage();
   await starte(zweiter, '#/vorlieben');
   await fuegeHinzu(zweiter, 'magich', 'Mango');
-  await expect(page.locator('[data-ideen-vorlieben="aktiv"]')).toContainText('1 mag ich besonders');
+  await expect(page.locator('[data-ideen-vorlieben="aktiv"]')).toContainText('1 bevorzugt');
 });
 
 test('Rezepte und Mixer bleiben unverändert', async ({ page }) => {

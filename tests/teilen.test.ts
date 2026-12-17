@@ -57,8 +57,10 @@ describe('Text zum Teilen: Rezepte', () => {
   it('nennt die gewählten Portionen und rechnet die Mengen um', () => {
     const one = recipeText(validCollection().recipes[0]!.id, 1);
     const three = recipeText(validCollection().recipes[0]!.id, 3);
-    expect(one).toContain('Portionen: 1 Portion');
-    expect(three).toContain('Portionen: 3 Portionen');
+    expect(one).toContain('Zutaten für 1 Portion');
+    expect(three).toContain('Zutaten für 3 Portionen');
+    expect(one).not.toContain('Portionen: ');
+    expect(three).not.toContain('Portionen: ');
     expect(three).not.toBe(one);
   });
 

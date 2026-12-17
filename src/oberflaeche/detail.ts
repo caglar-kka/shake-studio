@@ -65,7 +65,7 @@ function ingredientRow({ food, amount, unit, measure }: ScaledIngredient): HTMLE
     el(
       'div',
       { class: 'photo photo--ingredient' },
-      el('span', { class: 'photo__label' }, icon(food.icon), el('span', { class: 'visually-hidden' }, t('foto.folgt'))),
+      el('span', { class: 'photo__label', 'aria-hidden': 'true' }, icon(food.icon)),
       el('span', { class: `photo__dot photo__dot--${food.dot}`, 'aria-hidden': 'true' }),
     ),
     el(
@@ -465,7 +465,6 @@ export function detail(
           'div',
           { class: 'section-head' },
           el('h2', { id: 'hinweise' }, t('hinweise.ueberschrift')),
-          el('span', { class: 'draft-mark' }, t('daten.ungeprueft')),
         ),
         hints,
         allergens(
