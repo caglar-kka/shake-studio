@@ -30,6 +30,8 @@ import { filterNote as listNote, filterWarning, groupNames, statusLines } from '
 import { mixerGraphic } from './mixer-grafik';
 import { infoLink } from './info-knopf';
 import { CUSTOM_HREF, MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
+import { shareButton } from './teilen';
+import { shareText } from './teilen-text';
 import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 import { picture } from './zutatenbild';
@@ -953,6 +955,20 @@ export function shakeView(
   change.addEventListener('click', () => actions?.edit());
   const load = button('btn--secondary btn--block', 'laden.knopf', 'blender');
   load.addEventListener('click', () => actions?.load());
+  const share = shareButton(
+    () => shake.name,
+    () => {
+      const { ingredients, unknown } = shakeSums(shake.ingredients, foods);
+      return shareText({
+        name: shake.name,
+        portions: 1,
+        ingredients,
+        unknown,
+        steps: ingredients.some(needsHeating) ? [t('schritt.tk_beere')] : [],
+        maybeFrozenHint: true,
+      });
+    },
+  );
   // Nur die Anzeige ist begrenzt, der gespeicherte Shake bleibt, wie er ist.
   const shown = mixIngredients(shake.ingredients, foods);
   const limited = shake.ingredients.some(
@@ -964,6 +980,7 @@ export function shakeView(
     body(
       ...(limited ? [el('p', { class: 'mix-limit', role: 'alert' }, t('shakes.begrenzt'))] : []),
       ...shakeFacts(shake.ingredients, foods, filter, photo ? [photo] : []),
+      share,
       change,
       load,
       trash,

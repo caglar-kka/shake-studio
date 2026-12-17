@@ -539,5 +539,24 @@
   "shakes.fehlt": "Diesen Shake gibt es nicht oder nicht mehr.",
   "shakes.unbekannt": "Eine Zutat dieses Shakes kennt diese App-Version nicht. Werte, Hinweise und Allergene sind unvollständig.",
   "shakes.begrenzt": "Einige Mengen wurden auf die Höchstmenge begrenzt.",
-  "shakes.defekt": "Gespeicherte Shakes nicht lesbar. Es wurde nichts überschrieben. Zurücksetzen kannst du unter Info → Meine Daten löschen."
+  "shakes.defekt": "Gespeicherte Shakes nicht lesbar. Es wurde nichts überschrieben. Zurücksetzen kannst du unter Info → Meine Daten löschen.",
+
+  "teilen.knopf": "Teilen",
+  "teilen.titel": "Shake teilen",
+  "teilen.hinweis": "So sieht der Text aus, der geteilt wird. Dein Name, Fotos, Favoriten und Einstellungen sind nicht dabei.",
+  "teilen.feld": "Text zum Teilen",
+  "teilen.senden": "Teilen",
+  "teilen.kopieren": "Kopieren",
+  "teilen.abbrechen": "Abbrechen",
+  "teilen.kopiert": "Der Text ist kopiert.",
+  "teilen.geteilt": "Der Text ist geteilt.",
+  "teilen.fehler.kopieren": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.",
+  "teilen.fehler.teilen": "Teilen hat nicht geklappt. Du kannst den Text kopieren.",
+  "teilen.eigene": "Eigene Angabe, nicht aus der App",
+  "teilen.unbekannte.zutat": "Eine Zutat, die diese App-Version nicht kennt (Werte und Allergene unbekannt)",
+  "teilen.portionen": "Portionen: {n}",
+  "teilen.allergene": "Allergene",
+  "teilen.hinweise": "Hinweise",
+  "teilen.packung": "Prüfe die Packungen.",
+  "teilen.herkunft": "Erstellt mit Shake-Studio"
 }

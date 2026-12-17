@@ -10,6 +10,8 @@ import { recipeMark } from './markierung';
 import { ring, ringKey } from './ring';
 import { OVERVIEW_HREF } from './routen';
 import { tabs } from './tabs';
+import { shareButton } from './teilen';
+import { shareText } from './teilen-text';
 import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, gramText, kcalEstimate, kcalText, knownValues, nutritionOf } from './werte';
 
@@ -272,6 +274,21 @@ export function detail(
     t('laden.rezept'),
   );
   toMixer.addEventListener('click', () => load?.());
+  // Der Text entsteht erst beim Klick, mit den gerade gewählten Portionen.
+  const share = shareButton(
+    () => recipe.title.de,
+    () => {
+      const portions = PORTIONS[index] ?? 1;
+      const scaled = scaleRecipe(recipe, foods, portions);
+      return shareText({
+        name: recipe.title.de,
+        portions,
+        ingredients: scaled.ingredients,
+        steps: preparationSteps(recipe.steps, scaled.ingredients, portions, t('schritt.tk_beere')),
+        alternatives: foods.filter((food) => recipe.alternativeFoodIds?.includes(food.id)),
+      });
+    },
+  );
 
   const heading = el('h3', { id: 'portion-kopf' });
   const value = el('span', { class: 'stepper__value', 'aria-live': 'polite', 'aria-atomic': 'true' });
@@ -440,6 +457,7 @@ export function detail(
         },
       ]),
       ...(load ? [toMixer] : []),
+      share,
       el(
         'section',
         { class: 'detail__section', 'aria-labelledby': 'hinweise' },

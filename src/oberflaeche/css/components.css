@@ -479,4 +479,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .dialog h2 { font-size: var(--font-size-section); }
 .status-line { padding: var(--space-2) var(--space-3); background: var(--color-info-bg); color: var(--color-info-text); font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); text-align: center; }
 .status-line:empty { padding: 0; }
+.teilen-text { min-height: 12rem; max-height: 50vh; resize: vertical; font-size: var(--font-size-caption); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.teilen-dialog { width: min(calc(100% - var(--space-6)), 32rem); }
 .field__input::placeholder { font-size: min(1em, 6vw); }
