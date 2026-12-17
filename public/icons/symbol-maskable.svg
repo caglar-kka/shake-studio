@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Wie symbol.svg, aber für „maskable“: Der Grund füllt alles, das Motiv ist auf 78 % verkleinert und liegt ganz im
+       Kreis mit Radius 40 % der Breite (Sicherheitszone). So schneidet keine Form (Kreis, abgerundetes Quadrat, Tropfen) etwas ab. -->
+  <defs>
+    <linearGradient id="grund" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#802AAE"/>
+      <stop offset="1" stop-color="#5A2689"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#grund)"/>
+  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">
+    <path d="M258 190 L304 88 L362 88" fill="none" stroke="#F0E8F5" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 170 H362 L334 402 Q331 424 308 424 H204 Q181 424 178 402 Z" fill="#FFFFFF"/>
+    <path d="M173 226 Q216 202 256 226 T339 226 L319 394 Q317 404 307 404 H205 Q195 404 193 394 Z" fill="#A681CB"/>
+  </g>
+</svg>

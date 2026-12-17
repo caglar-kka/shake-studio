@@ -91,7 +91,9 @@ export default defineConfig(({ mode }) => ({
         icons: [
           { src: 'icons/symbol-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/symbol-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/symbol-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Eigene Fassung mit Rand (icons/symbol-maskable.svg): Das Motiv liegt ganz in der Sicherheitszone, keine Form schneidet es an.
+          { src: 'icons/symbol-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/symbol-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
