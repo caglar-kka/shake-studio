@@ -1,3 +1,14 @@
+# Noch ohne neue Versionsnummer: Vorschläge aus den Rezepten, nur Kern (Teil 3)
+
+Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Noch keine Oberfläche; der klickbare Entwurf liegt intern.
+
+- `src/kern/vorschlaege.ts`: „Das habe ich da“ und „Das muss rein“ gegen die 12 vorhandenen Rezepte. Alle gewünschten Zutaten müssen im Rezept stehen, ein Wunsch zählt nicht als vorhanden. Ohne Wünsche genügt eine vorhandene Zutat.
+- Reihenfolge: wenigste fehlende Zutaten, dann mehr vorhandene, dann Reihenfolge der Sammlung. Gleiche Eingabe, gleiche Reihenfolge.
+- Es werden nur genau diese Zutaten verglichen (keine ähnlichen), keine Mengen genannt, keine Rezepte erzeugt.
+- Allergenfilter hat Vorrang: enthält, Spuren und unbekannt schließen ein Rezept aus (auch eine unbekannte Zutaten-ID im Rezept). Die Zahl der ausgeschlossenen Rezepte steht im Ergebnis; ein nicht lesbarer Filter ergibt keine Vorschläge.
+- Bei leerem Ergebnis nennt `reason` den Grund (keine Auswahl, Filter nicht lesbar, unbekannte Zutat, Zutat in keinem Rezept, nie zusammen, nichts passt, alle ausgeschlossen).
+- Die Tipp-Alternativen der Rezepte (`alternativeFoodIds`) zählen wie bei der Markierung in den Listen nicht mit.
+
 # Noch ohne neue Versionsnummer: Eigene Zutaten (Teil 2)
 
 Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Alle Angaben der Person sind ungeprüft.
