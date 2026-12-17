@@ -49,7 +49,7 @@ export function maengel(page: Page): Promise<string[]> {
     /** Absichtlich seitlich scrollbare Reihen: ihr Inhalt darf über den Rand reichen. */
     const inReihe = (element: Element | null): boolean =>
       element !== null &&
-      (element.matches('.chip-row--scroll, .zuletzt__reihe, .mixer-gewaehlt') || inReihe(element.parentElement));
+      (element.matches('.zuletzt__reihe, .mixer-gewaehlt') || inReihe(element.parentElement));
 
     const sichtbar = (element: Element) =>
       element.checkVisibility({ visibilityProperty: true }) && !element.closest('.visually-hidden');

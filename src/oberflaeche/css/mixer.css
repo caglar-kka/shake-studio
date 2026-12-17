@@ -3,11 +3,6 @@
  * Füllung (--mix) kommt aus den Lebensmitteldaten.
  */
 
-.mixer-einstieg { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--gradient-primary); color: var(--color-on-primary); box-shadow: var(--shadow-raised); text-decoration: none; }
-.mixer-einstieg .icon { width: var(--icon-size-xl); height: var(--icon-size-xl); }
-.mixer-einstieg strong { display: block; font-family: var(--font-heading); font-size: var(--font-size-section); }
-.mixer-einstieg span span { font-size: var(--font-size-caption); }
-
 /* ---------- Violettes Kopfband ---------- */
 .mixer-kopf { display: flex; align-items: center; gap: var(--space-3); padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-5) var(--space-4); background: var(--color-primary); color: var(--color-on-primary); }
 .mixer-kopf__text { flex: 1; min-width: 0; }

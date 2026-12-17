@@ -96,6 +96,89 @@ test('Info-Seite direkt geöffnet: „Zurück“ führt zu den Rezepten', async 
   await expect(navLink(page, 'Rezepte')).toHaveAttribute('aria-current', 'page');
 });
 
+const zurueck = (page: Page) => page.getByRole('link', { name: 'Zurück', exact: true });
+const eintraege = (page: Page) => page.evaluate(() => history.length);
+
+for (const [name, hash] of HAUPTSEITEN) {
+  test(`${name}: „Zurück“ auf Info erzeugt keinen Verlaufseintrag; Android-Zurück führt danach nicht auf Info`, async ({ page }) => {
+    // Ein Schritt davor, damit es ein „Davor“ gibt, das nicht Info ist.
+    await starte(page, '#/favoriten');
+    await page.goto(`/${hash}`);
+    await expect(navLink(page, name)).toHaveAttribute('aria-current', 'page');
+    const vorher = await eintraege(page);
+    await infoKnopf(page).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Info' })).toBeVisible();
+    expect(await eintraege(page)).toBe(vorher + 1);
+    await zurueck(page).click();
+    await expect(navLink(page, name)).toHaveAttribute('aria-current', 'page');
+    // Kein zusätzlicher Eintrag: Info bleibt nur als „Vorwärts“ liegen.
+    expect(await eintraege(page)).toBe(vorher + 1);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/#\/info$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Info' })).toHaveCount(0);
+    if (hash !== '#/favoriten') await expect(navLink(page, 'Favoriten')).toHaveAttribute('aria-current', 'page');
+  });
+}
+
+test('Info mehrfach geöffnet und verlassen: der Verlauf wächst nicht mit', async ({ page }) => {
+  await starte(page, '#/ideen');
+  const start = await eintraege(page);
+  for (let i = 0; i < 3; i += 1) {
+    await infoKnopf(page).click();
+    await zurueck(page).click();
+    await expect(navLink(page, 'Ideen')).toHaveAttribute('aria-current', 'page');
+  }
+  // Jedes neue Öffnen verwirft den Vorwärts-Eintrag und setzt genau einen.
+  expect(await eintraege(page)).toBe(start + 1);
+});
+
+test('Info direkt geöffnet (Lesezeichen, Neuladen): „Zurück“ ersetzt den Eintrag, kein zusätzlicher Eintrag', async ({ page }) => {
+  await starte(page, '#/info');
+  const vorher = await eintraege(page);
+  await zurueck(page).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hallo!' })).toBeVisible();
+  await expect(navLink(page, 'Rezepte')).toHaveAttribute('aria-current', 'page');
+  expect(await eintraege(page)).toBe(vorher);
+  // Die Zurück-Taste landet nicht auf Info.
+  await page.goBack();
+  await expect(page).not.toHaveURL(/#\/info$/);
+});
+
+test('Info neu geladen: „Zurück“ geht weiter einen Schritt zurück', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await infoKnopf(page).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Info' })).toBeVisible();
+  const vorher = await eintraege(page);
+  await zurueck(page).click();
+  await expect(navLink(page, 'Ideen')).toHaveAttribute('aria-current', 'page');
+  expect(await eintraege(page)).toBe(vorher);
+});
+
+test('Info per Tastatur verlassen (Enter auf „Zurück“)', async ({ page }) => {
+  await starte(page, '#/mixer');
+  await infoKnopf(page).click();
+  await zurueck(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(navLink(page, 'Mixer')).toHaveAttribute('aria-current', 'page');
+  await expect(zurueck(page)).toHaveCount(0);
+});
+
+test('Impressum → „Zurück zu Info“ → „Zurück“: kein Eintrag zu viel', async ({ page }) => {
+  await starte(page, '#/mixer');
+  await infoKnopf(page).click();
+  if ((await page.locator('a[href="#/impressum"]').count()) === 0) test.skip(true, 'Ohne ausgefüllte anbieter.txt gibt es kein Impressum.');
+  const bei_info = await eintraege(page);
+  await page.locator('a[href="#/impressum"]').first().click();
+  await page.getByRole('link', { name: 'Zurück zu Info' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Info' })).toBeVisible();
+  expect(await eintraege(page)).toBe(bei_info + 1);
+  await zurueck(page).click();
+  await expect(navLink(page, 'Mixer')).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Info' })).toHaveCount(0);
+});
+
 test('Mixer: kein Textlink „Shake-Ideen“ mehr, „Eigene Zutaten“ bleibt', async ({ page }) => {
   await starte(page, '#/mixer');
   await expect(page.getByRole('link', { name: 'Eigene Zutaten' })).toBeVisible();

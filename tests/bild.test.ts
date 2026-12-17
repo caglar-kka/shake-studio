@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { imagesById, photo } from '../src/oberflaeche/bild';
+import { imagesById, KENNZEICHEN_RECHTS, photo } from '../src/oberflaeche/bild';
 import { Element, fakeDocument } from './dom-attrappe';
 
 beforeAll(() => vi.stubGlobal('document', fakeDocument));
@@ -27,6 +27,18 @@ describe('Rezeptbilder', () => {
     const box = render('dattel-zimt-shake', marked);
     expect(box.all('img')[0]?.attributes).toMatchObject({ src: '/assets/dattel.jpg', alt: 'Symbolbild: Test' });
     expect(box.textContent).toBe(text);
+  });
+
+  it('Kennzeichen sitzt links unten, nur bei dafür vermerkten Bildern rechts, immer als lesbarer Text', () => {
+    const rechts = imagesById({ '../bilder/rezepte/nuss-honig-shake.jpg': '/assets/n.jpg', '../bilder/rezepte/start.jpg': '/assets/s.jpg' });
+    const label = (id: string) =>
+      (photo(id, 'photo--card', 'x', rechts, true) as unknown as Element).all('span').find((s) => s.attributes.class?.includes('photo__label--ai'))!;
+    expect(label('start').attributes.class).not.toContain('photo__label--rechts');
+    expect(label('nuss-honig-shake').attributes.class).toContain('photo__label--rechts');
+    expect(label('start').textContent).toBe('KI-generiert');
+    // Nicht für Screenreader versteckt.
+    expect(label('start').attributes['aria-hidden']).toBeUndefined();
+    expect(KENNZEICHEN_RECHTS.has('start')).toBe(false);
   });
 
   it.each([false, true])('behält ohne Bild den Platzhalter und kennzeichnet nichts (Kennzeichen %s)', (marked) => {

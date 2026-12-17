@@ -54,6 +54,7 @@ import {
   FAVORITES_HREF,
   IDEAS_HREF,
   IMPRINT_HREF,
+  INFO_HREF,
   MIXER_DONE_HREF,
   MIXER_HREF,
   MIXER_SAVED_HREF,
@@ -71,7 +72,7 @@ import { imprintView, privacyView } from './rechtliches';
 import { deliver, restore } from './sicherung';
 import { requestPersistence } from './speicherschutz';
 import { t, type TextKey } from './texte';
-import { dataError, notFound, overview } from './uebersicht';
+import { dataError, notFound, overview, type OwnShakes } from './uebersicht';
 import { infoLink } from './info-knopf';
 
 const root = document.querySelector('#app');
@@ -152,6 +153,8 @@ function setFilterState(next: FilterLoad): void {
   allergenFilter = next;
   filterAlarm.hidden = next.status !== 'defekt';
   showMarks(next.gruppen, overviewPage, main);
+  // Die Karten eigener Shakes auf der Startseite tragen die Markierung schon beim Bauen.
+  overviewState?.redrawOwn();
 }
 
 function changeFilter(gruppen: EuGroup[]): void {
@@ -189,8 +192,24 @@ async function loadCustoms(): Promise<void> {
   customsStatus = loaded.status;
   registerCustomNutrition(customs);
 }
+/** Eigene Shakes für „Meine“ und die Suche der Startseite, frisch aus dem Speicher. */
+async function loadOwnShakes(): Promise<OwnShakes> {
+  const [own] = await Promise.all([userStore.loadShakes(), loadMixerSettings(), loadCustoms()]);
+  const { photos } = await loadPhotos();
+  releasePhotoUrls();
+  const foods = mixFoods();
+  return {
+    readable: own.status !== 'defekt',
+    shakes: own.shakes,
+    foods: [...(data?.foods ?? []), ...customs.map(customToFood)],
+    // Filter und Fotos gelten beim Zeichnen, damit eine spätere Änderung des Filters sofort wirkt.
+    list: (shakes, inOrder) => shakeList(shakes, foods, allergenFilter.gruppen, photos, inOrder),
+  };
+}
+
 // Die Übersicht wird nur einmal gebaut, damit Auswahl und Filter beim Zurückgehen erhalten bleiben.
-const overviewPage = el('div', { class: 'page' }, ...(data ? overview(data.collection) : []));
+const overviewState = data ? overview(data.collection, data.foods, { load: loadOwnShakes }) : null;
+const overviewPage = el('div', { class: 'page' }, ...(overviewState?.nodes ?? []));
 const overviewView = [header(infoLink()), overviewPage];
 
 const scroll: Record<ListPage, number> = { rezepte: 0, mixer: 0, ideen: 0, favoriten: 0, info: 0 };
@@ -588,6 +607,22 @@ async function renderIdeas(initial: boolean): Promise<void> {
 let cameFrom = '';
 
 /**
+ * „Zurück“ auf Info und den Rechtsseiten ist ein Schritt im Verlauf, kein neuer Eintrag: Sonst
+ * führte die Zurück-Taste von Android wieder auf die Seite, die gerade verlassen wurde. Der
+ * Eintrag trägt eine Marke, wenn die Seite davor sicher aus der App stammt (siehe hashchange).
+ * Ohne Marke (direkt geöffnet, neu geladen) ersetzt „Zurück“ den Eintrag durch `fallback`.
+ */
+function stepBack(link: HTMLElement, marker: 'infoFrom' | 'legalFrom', fallback: string): void {
+  link.addEventListener('click', (event) => {
+    // Neuer Tab, Strg-Klick und Ähnliches bleiben ein gewöhnlicher Link.
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (history.state?.[marker]) history.back();
+    else location.replace(fallback);
+  });
+}
+
+/**
  * Unter der Prüfseite liegt im Verlauf immer der Mixer, auch wenn sie anders erreicht wurde
  * („Bearbeiten“, Start der App). So führt jedes Zurück dorthin und keines wieder hierher.
  */
@@ -683,7 +718,10 @@ function render(initial = false): void {
 
   if (legal && isLegalHash(location.hash)) {
     const imprint = location.hash === IMPRINT_HREF;
-    main.replaceChildren(page(...(imprint ? imprintView(legal) : privacyView(legal))));
+    const view = page(...(imprint ? imprintView(legal) : privacyView(legal)));
+    const back = view.querySelector<HTMLElement>(`a[href="${INFO_HREF}"]`);
+    if (back) stepBack(back, 'legalFrom', INFO_HREF);
+    main.replaceChildren(view);
     setTitle(t(imprint ? 'impressum.titel' : 'datenschutz.titel'));
     window.scrollTo(0, 0);
     if (!initial) focusHeading();
@@ -710,6 +748,7 @@ function render(initial = false): void {
 
   if (list === 'rezepte') {
     main.replaceChildren(...overviewView);
+    overviewState?.refreshOwn();
     setTitle(t('seite.titel'));
   } else if (list === 'favoriten') {
     setTitle(t('favoriten.titel'));
@@ -728,6 +767,7 @@ function render(initial = false): void {
       importData,
     });
     const back = el('a', { class: 'btn btn--ghost btn--small', href: infoReturn }, icon('arrow-left'), t('info.zurueck'));
+    stepBack(back, 'infoFrom', OVERVIEW_HREF);
     main.replaceChildren(page(back, ...info));
     setTitle(t('info.titel'));
   }
@@ -836,8 +876,14 @@ window.addEventListener('hashchange', (event) => {
   cameFrom = old;
   // Wer „Info“ von einer Hauptseite aus öffnet, kommt mit „Zurück“ dorthin; sonst zu den Rezepten.
   if (pageFromHash(location.hash) === 'info' && pageFromHash(old) !== 'info') {
-    infoReturn = MAIN_HREFS.includes(old) ? old : OVERVIEW_HREF;
+    // Ohne Adressteil ist es die Übersicht.
+    const from = old === '' ? OVERVIEW_HREF : old;
+    infoReturn = MAIN_HREFS.includes(from) ? from : OVERVIEW_HREF;
+    // Marke: Der Eintrag davor ist diese Hauptseite, „Zurück“ darf also einen Schritt zurückgehen.
+    if (location.hash === INFO_HREF && MAIN_HREFS.includes(from)) history.replaceState({ ...history.state, infoFrom: from }, '');
   }
+  // Impressum und Datenschutz, von Info aus geöffnet: „Zurück zu Info“ geht einen Schritt zurück.
+  if (isLegalHash(location.hash) && old === INFO_HREF) history.replaceState({ ...history.state, legalFrom: true }, '');
   if (recipeIdFromHash(old) === null && !isLegalHash(old)) scroll[pageFromHash(old)] = window.scrollY;
   render();
 });
@@ -845,6 +891,10 @@ window.addEventListener('hashchange', (event) => {
 window.addEventListener('storage', (event) => {
   const onShakes = [SHAKES_HREF, FAVORITES_HREF].includes(location.hash) || shakeIdFromHash(location.hash) !== null;
   if (onShakes && (event.key === null || event.key === SHAKES_KEY)) render();
+  // Die Startseite liest die eigenen Shakes beim nächsten Bedarf neu.
+  if (pageFromHash(location.hash) === 'rezepte' && recipeIdFromHash(location.hash) === null && (event.key === null || event.key === SHAKES_KEY)) {
+    overviewState?.refreshOwn();
+  }
   if (event.key === null || event.key === FILTER_KEY) {
     // Ein in einem anderen Tab gesetzter Filter gilt sofort auch hier.
     void loadMixerSettings().then(() => {

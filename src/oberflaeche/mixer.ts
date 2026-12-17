@@ -873,12 +873,16 @@ export function savedView(
 
 const shakeHeart = (shake: SavedShake) => heart({ id: shake.id, title: { de: shake.name } });
 
-/** Karten eigener Shakes mit Herz, neueste zuerst; auch für die Favoriten. */
+/**
+ * Karten eigener Shakes mit Herz, neueste zuerst; auch für die Favoriten.
+ * `inOrder`: genau in der übergebenen Reihenfolge (zum Beispiel nach Treffern der Suche).
+ */
 export function shakeList(
   shakes: readonly SavedShake[],
   foods: readonly Food[],
   filter: readonly EuGroup[] = [],
   photos: ReadonlyMap<string, Photo> = new Map(),
+  inOrder = false,
 ): HTMLElement {
   const item = (shake: SavedShake) => {
     const favorite = shakeHeart(shake);
@@ -907,7 +911,7 @@ export function shakeList(
       favorite,
     );
   };
-  return el('ul', { class: 'stack' }, ...[...shakes].reverse().map(item));
+  return el('ul', { class: 'stack' }, ...(inOrder ? [...shakes] : [...shakes].reverse()).map(item));
 }
 
 export function shakesView(

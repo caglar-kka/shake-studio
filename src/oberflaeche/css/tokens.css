@@ -89,6 +89,7 @@
   --palette-hero-scrim: rgb(27 11 45 / 54%);
   --palette-clear: rgb(251 246 253 / 0%);
   --palette-overlay-button: rgb(255 255 255 / 92%);
+  --palette-overlay-label: rgb(255 255 255 / 82%);
   --palette-dialog-scrim: rgb(23 19 32 / 58%);
 
   /* Platzhalterbilder ("Foto folgt"): nur Verläufe, keine Motive.
@@ -196,6 +197,7 @@
 
   /* Overlays */
   --color-overlay-button: var(--palette-overlay-button);
+  --color-overlay-label: var(--palette-overlay-label);
   --color-dialog-scrim: var(--palette-dialog-scrim);
 
   /* Verläufe */
