@@ -19,7 +19,7 @@ test('Unbekanntes wird erst nach ausdrücklicher Bestätigung angelegt', async (
   await starte(page, '#/mixer');
   await page.getByRole('searchbox', { name: 'Zutat suchen' }).fill('Drachenfrucht');
   await page.locator('[data-eigen-anlegen]').click();
-  await expect(page.getByText('„Drachenfrucht“ kenne ich nicht.')).toBeVisible();
+  await expect(page.getByText('„Drachenfrucht“ steht nicht in der Zutatenliste.')).toBeVisible();
   // Noch nichts angelegt.
   expect(await eigene(page)).toEqual([]);
   await page.getByLabel('Energie (kcal)').fill('52,5');

@@ -21,7 +21,7 @@ test('Über die untere Navigation zu den Ideen: Richtung wählen, höchstens dre
   await starte(page, '#/mixer');
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Ideen' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Shake-Ideen' })).toBeVisible();
-  await expect(page.getByText('Automatische Idee, nicht erprobt, fachlich nicht geprüft').first()).toBeVisible();
+  await expect(page.getByText('Automatische Idee, nicht erprobt').first()).toBeVisible();
 
   await page.locator('[data-richtung="schokoladig"]').click();
   await page.locator('[data-richtung="nussig"]').click();
