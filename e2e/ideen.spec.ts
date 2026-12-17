@@ -79,12 +79,40 @@ test('„ohne …“ hat Vorrang und wird erklärt', async ({ page }) => {
   await expect(page.locator('[data-idee-zutat="honig"]')).toHaveCount(0);
 });
 
-test('Richtung ohne belegte Zutat: verständliche Meldung statt Schätzung', async ({ page }) => {
+test('Richtungen ohne eigene Zutat sind gesperrt: Tastatur und Screenreader-Beschriftung', async ({ page }) => {
   await starte(page, '#/ideen');
-  await page.locator('[data-richtung="kaffee"]').click();
+  for (const [id, name] of [['frisch', 'Frisch'], ['kaffee', 'Kaffee'], ['gruen', 'Grün']] as const) {
+    const chip = page.locator(`[data-richtung="${id}"]`);
+    await expect(chip).toHaveAttribute('aria-disabled', 'true');
+    await expect(chip).not.toHaveAttribute('aria-pressed', /.*/);
+    await expect(chip).toContainText('Noch nicht verfügbar');
+    // Der Screenreader liest Name und Grund; das Chip bleibt per Tastatur erreichbar.
+    await expect(chip).toHaveAttribute('aria-label', `${name}, noch nicht verfügbar`);
+    await expect(page.getByRole('button', { name: `${name}, noch nicht verfügbar` })).toBeVisible();
+    await chip.focus();
+    await expect(chip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    // force: Playwright hält aria-disabled für „nicht aktiv“ und würde sonst nicht klicken.
+    await chip.click({ force: true });
+    await expect(chip).not.toHaveAttribute('aria-pressed', /.*/);
+  }
+  // Gesperrt heißt: nichts ist gewählt, also keine Idee und keine Schätzung.
   await zeigen(page);
-  await expect(page.locator('[data-ideen-problem="richtung-nicht-belegt"]')).toContainText('Kaffee');
+  await expect(page.locator('[data-ideen-problem="keine-auswahl"]')).toBeVisible();
   await expect(karten(page)).toHaveCount(0);
+  // Alle anderen Richtungen bleiben wählbar.
+  for (const id of ['schokoladig', 'fruchtig', 'beerig', 'tropisch', 'nussig', 'cremig']) {
+    const chip = page.locator(`[data-richtung="${id}"]`);
+    await expect(chip).not.toHaveAttribute('aria-disabled', /.*/);
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  }
+  // „Nach Zutaten“ bleibt unverändert: Kaffee ist dort als eigene Zutat wählbar.
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'kaffee-aufgebrueht');
+  await zeigen(page);
+  await expect(karten(page).first()).toBeVisible();
 });
 
 test('Nach Zutaten: Komma-Liste, Rückfrage bei Tippfehler, Wahl aus der Liste', async ({ page }) => {
@@ -116,15 +144,33 @@ test('Gewählte, nicht belegte Zutat: Menge nach Geschmack, Koffein unbekannt, H
   await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
   await waehle(page, 'ananas');
   await waehle(page, 'backkakao');
+  await waehle(page, 'kaffee-aufgebrueht');
   await zeigen(page);
   const karte = karten(page).first();
   await expect(karte.locator('[data-idee-zutat="ananas"]')).toContainText('Menge nach Geschmack');
-  // Backkakao ist belegt, die Ananas nicht; Koffein: kein belegter Wert, also unbekannt, nie 0.
+  // Backkakao hat einen Wert, der Kaffee nicht; Koffein: also unbekannt, nie 0 und nie nur die Kakao-Summe.
   await expect(karte.locator('[data-koffein="unbekannt"]')).toBeVisible();
+  await expect(karte.locator('[data-koffein="unbekannt"]')).toContainText('Kaffee');
+  await expect(karte.locator('[data-koffein="unbekannt"]')).not.toContainText('Backkakao');
   await expect(karte.locator('[data-koffein="summe"]')).toHaveCount(0);
   await expect(karte.locator('[data-ungewoehnlich]')).toBeVisible();
   await expect(karte.getByText('Ungewöhnliche Kombination')).toBeVisible();
   await expect(karte.getByText('kennt die App keine belegte Menge').first()).toBeVisible();
+});
+
+test('Koffein nur aus Kakao: geschätzte Summe, kein Höchstwert', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'backkakao');
+  await zeigen(page);
+  const karte = karten(page).first();
+  await expect(karte.locator('[data-koffein="unbekannt"]')).toHaveCount(0);
+  const summe = karte.locator('[data-koffein="summe"]');
+  await expect(summe).toBeVisible();
+  await expect(summe).toContainText('geschätzt');
+  await expect(summe).toContainText('kein Höchstwert');
+  await expect(summe).toContainText('Kakaosorten weichen ab');
+  await expect(summe).not.toContainText(/höchstens|sicher|frei von/i);
 });
 
 test('Hinweise folgen den Zutaten: Tiefkühlbeeren und Leinsamen', async ({ page }) => {

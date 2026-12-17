@@ -205,8 +205,13 @@ export function parseGeneratorData(input: unknown, foods: readonly Food[], recip
     const mg = entry.mgJe100;
     if (typeof mg !== 'number' || !Number.isFinite(mg) || mg < 0) errors.push(`${path}.mgJe100: Zahl ab 0 erwartet`);
     const url = text(entry.url, `${path}.url`);
-    if (!/^https:\/\/(www\.)?(bfr\.bund\.de|efsa\.europa\.eu)\//.test(url)) errors.push(`${path}.url: Link zu BfR oder EFSA erwartet`);
-    werte[id] = { mgJe100: typeof mg === 'number' ? mg : 0, quelle: text(entry.quelle, `${path}.quelle`), url, abruf: text(entry.abruf, `${path}.abruf`) };
+    // USDA FoodData Central ist nur für Koffeinwerte zugelassen (Mengen unter „belegt“ bleiben bei BfR und EFSA).
+    if (!/^https:\/\/(www\.)?(bfr\.bund\.de|efsa\.europa\.eu)\//.test(url) && !/^https:\/\/fdc\.nal\.usda\.gov\//.test(url)) {
+      errors.push(`${path}.url: Link zu BfR, EFSA oder USDA FoodData Central erwartet`);
+    }
+    const abruf = text(entry.abruf, `${path}.abruf`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(abruf)) errors.push(`${path}.abruf: Datum JJJJ-MM-TT erwartet`);
+    werte[id] = { mgJe100: typeof mg === 'number' ? mg : 0, quelle: text(entry.quelle, `${path}.quelle`), url, abruf };
   }
 
   const ergaenzungen = list(input.ergaenzungen, 'ergaenzungen', (item, path) =>
@@ -352,6 +357,21 @@ export function ideasPage<T>(ideas: readonly T[], page: number): T[] {
 
 /** Wie viele Seiten es gibt, bis sich die Ideen wiederholen. */
 export const pageCount = (count: number) => Math.ceil(count / PAGE_SIZE);
+
+/**
+ * Richtungen, die die App ohne eigene Zutat des Nutzers nicht bedienen kann: Keine belegte, im Mixer
+ * wählbare Zutat (aus den Daten, nicht von Hand) hat eine passende Rolle. Der Allergenfilter und „ohne …“
+ * ändern daran nichts; das ist eine Eigenschaft der Daten.
+ */
+export function unavailableDirections(data: GeneratorData, foods: readonly Food[]): Direction[] {
+  const evidenced = Object.keys(data.belegt).filter((id) => {
+    const food = foods.find((entry) => entry.id === id);
+    return food?.mixer && !food.custom;
+  });
+  return DIRECTIONS.filter(
+    (direction) => !evidenced.some((id) => (data.rollen[id] ?? []).some((role) => data.richtungen[direction].rollen.includes(role))),
+  );
+}
 
 export function generateIdeas(input: GeneratorInput): GeneratorResult {
   const { data, foods, recipes, filter } = input;

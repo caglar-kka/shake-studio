@@ -11,6 +11,7 @@ import {
   parseGeneratorData,
   parseWish,
   PAGE_SIZE,
+  unavailableDirections,
   type Direction,
   type GeneratorData,
   type GeneratorInput,
@@ -433,11 +434,44 @@ describe('Koffein', () => {
   it('meldet keine, wenn keine Zutat als koffeinhaltig gekennzeichnet ist', () => {
     expect(caffeine([{ foodId: 'banane', amount: 60 }], foods, data)).toEqual({ status: 'keine' });
   });
-  it('meldet unbekannt statt 0, wenn der belegte Wert fehlt', () => {
+  it('hinterlegt für Backkakao 230 mg je 100 g aus USDA FoodData Central, mit Link und Abrufdatum', () => {
+    const entry = data.koffein.werte['backkakao'];
+    expect(entry?.mgJe100).toBe(230);
+    expect(entry?.url).toMatch(/^https:\/\/fdc\.nal\.usda\.gov\/.*169593/);
+    expect(entry?.abruf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(entry?.quelle).toMatch(/NDB 19165/);
+    // Nur Backkakao: kein Wert für Schokolade und andere Produkte.
+    expect(Object.keys(data.koffein.werte)).toEqual(['backkakao']);
+  });
+  it('Kakao allein ergibt eine Summe aus dem belegten Wert', () => {
+    expect(caffeine([{ foodId: 'backkakao', amount: 10 }], foods, data)).toEqual({ status: 'summe', mg: 23 });
+    expect(caffeine([{ foodId: 'backkakao', amount: 5 }, { foodId: 'banane', amount: 60 }], foods, data)).toEqual({ status: 'summe', mg: 11.5 });
+  });
+  it('Kakao plus Kaffee bleibt unbekannt, nie nur die Kakao-Summe', () => {
     expect(caffeine([{ foodId: 'backkakao', amount: 10 }, { foodId: 'kaffee-aufgebrueht', amount: 100 }], foods, data)).toEqual({
+      status: 'unbekannt',
+      ids: ['kaffee-aufgebrueht'],
+    });
+  });
+  it('Schokolade und Schokoladeneis erben den Kakaowert nicht', () => {
+    expect(caffeine([{ foodId: 'zartbitterschokolade', amount: 20 }], foods, data)).toEqual({ status: 'unbekannt', ids: ['zartbitterschokolade'] });
+    expect(caffeine([{ foodId: 'backkakao', amount: 10 }, { foodId: 'schokoladeneis', amount: 50 }], foods, data).status).toBe('unbekannt');
+  });
+  it('meldet unbekannt statt 0, wenn der belegte Wert fehlt', () => {
+    const empty: GeneratorData = { ...data, koffein: { ...data.koffein, werte: {} } };
+    expect(caffeine([{ foodId: 'backkakao', amount: 10 }, { foodId: 'kaffee-aufgebrueht', amount: 100 }], foods, empty)).toEqual({
       status: 'unbekannt',
       ids: ['backkakao', 'kaffee-aufgebrueht'],
     });
+  });
+  it('lässt USDA nur für Koffeinwerte zu, nicht für Mengen unter „belegt“', () => {
+    const usda = 'https://fdc.nal.usda.gov/fdc-app.html#/food-details/169593/nutrients';
+    expect(withClone((copy) => (copy.koffein.werte['backkakao'].url = usda)).ok).toBe(true);
+    expect(withClone((copy) => (copy.koffein.werte['backkakao'].url = 'https://example.com/x')).ok).toBe(false);
+    expect(withClone((copy) => (copy.koffein.werte['backkakao'].abruf = 'gestern')).ok).toBe(false);
+    expect(
+      withClone((copy) => (copy.belegt['ingwer'] = { quelle: 'amtlich', menge: 5, einheit: 'g', url: usda, abruf: '2026-12-17' })).ok,
+    ).toBe(false);
   });
   it('rechnet nur mit belegten Werten zusammen', () => {
     const withValues: GeneratorData = {
@@ -454,6 +488,26 @@ describe('Koffein', () => {
       caffeine([{ foodId: 'backkakao', amount: 10 }, { foodId: 'kaffee-aufgebrueht', amount: 100 }, { foodId: 'banane', amount: 60 }], foods, withValues),
     ).toEqual({ status: 'summe', mg: 50 });
     expect(caffeine([{ foodId: 'backkakao', amount: 10 }, { foodId: 'espresso-aufgebrueht', amount: 30 }], foods, withValues).status).toBe('unbekannt');
+  });
+});
+
+describe('Richtungen ohne eigene Zutat', () => {
+  it('werden aus den Daten abgeleitet: Frisch, Kaffee und Grün', () => {
+    expect(unavailableDirections(data, foods)).toEqual(['frisch', 'kaffee', 'gruen']);
+  });
+  it('jede nicht gesperrte Richtung liefert Ideen, jede gesperrte keine', () => {
+    const locked = unavailableDirections(data, foods);
+    for (const direction of DIRECTIONS) {
+      const result = run({ directions: [direction] });
+      if (locked.includes(direction)) {
+        expect(result.ideas, direction).toHaveLength(0);
+        expect(result.problems[0]?.code).toBe('richtung-nicht-belegt');
+      } else expect(result.ideas.length, direction).toBeGreaterThan(0);
+    }
+  });
+  it('die gesperrte Richtung wird frei, sobald eine belegte Zutat die Rolle hat', () => {
+    const open: GeneratorData = { ...data, belegt: { ...data.belegt, 'kaffee-aufgebrueht': { quelle: 'amtlich', menge: 50, einheit: 'g', url: 'https://www.bfr.bund.de/x', abruf: '2026-12-17' } } };
+    expect(unavailableDirections(open, foods)).toEqual(['frisch', 'gruen']);
   });
 });
 

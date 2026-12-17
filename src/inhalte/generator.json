@@ -885,8 +885,15 @@
     "regel": "Flüssigkeit ist die Vollmilch. Sie beträgt 250 ml wie in allen 12 Rezepten, aber höchstens so viel, dass die Gesamtmenge die größte Gesamtmenge der 12 Rezepte nicht übersteigt (Menge = kleinerer Wert aus 250 ml und Höchstgesamtmenge minus übrige Zutaten, abgerundet auf die Schrittweite der Milch im Mixer). Bleiben weniger als 150 ml (eigene Festlegung, nicht belegt), gibt es dazu keine Idee."
   },
   "koffein": {
-    "werte": {},
-    "hinweis": "Für keine Zutat liegt ein belegter Koffeingehalt vor. Koffein wird daher nur als „unbekannt“ gemeldet, wenn eine Zutat mit Koffein-Kennzeichen dabei ist."
+    "werte": {
+      "backkakao": {
+        "mgJe100": 230,
+        "quelle": "USDA FoodData Central, SR Legacy, NDB 19165 (FDC-ID 169593), „Cocoa, dry powder, unsweetened“. Gilt nur für Backkakao, nicht für Schokolade oder andere Produkte.",
+        "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/169593/nutrients",
+        "abruf": "2026-12-17"
+      }
+    },
+    "hinweis": "Nur für Backkakao liegt ein belegter Koffeingehalt vor (Schätzwert, kein Höchstwert; Kakaosorten weichen ab). Fehlt bei einer Zutat mit Koffein-Kennzeichen der Wert, wird Koffein als „unbekannt“ gemeldet, nie als 0."
   },
   "ergaenzungen": [
     [],

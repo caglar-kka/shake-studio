@@ -42,7 +42,11 @@ Wie in den Rezepten: Datteln 5 Minuten einweichen; feste Zutaten mit der Flüssi
 
 ## Koffein
 
-Koffein aller Zutaten wird zusammengerechnet, aber nur aus belegten Werten (`koffein.werte` mit Quelle, Link, Abrufdatum). Fehlt bei einer koffeinhaltigen Zutat der Wert, lautet die Antwort „unbekannt“, nie 0. Zurzeit gibt es keinen belegten Wert.
+Koffein aller Zutaten wird zusammengerechnet, aber nur aus belegten Werten (`koffein.werte` mit Quelle, Link, Abrufdatum). Fehlt bei einer koffeinhaltigen Zutat der Wert, lautet die Antwort „unbekannt“, nie 0. Zurzeit gibt es einen belegten Wert, nur für Backkakao: 230 mg je 100 g (USDA FoodData Central, SR Legacy, NDB 19165, FDC-ID 169593, „Cocoa, dry powder, unsweetened“, abgerufen am 2026-12-17). Für Koffeinwerte ist USDA als Quelle zugelassen, für Mengen („belegt“) nicht. Der Wert gilt nur für Backkakao und wird nicht auf Schokolade, Schokoladeneis, Nuss-Nougat-Creme oder andere Produkte übertragen. Die Anzeige sagt „geschätzt“, nie Höchstwert, und weist darauf hin, dass Kakaosorten abweichen. Ob der USDA-Eintrag nicht alkalisiert ist, nennt der Eintrag selbst nicht; die App behauptet es daher nicht.
+
+## Gesperrte Richtungen
+
+Richtungen, für die keine belegte, im Mixer wählbare Zutat die passende Rolle hat (zurzeit Frisch, Kaffee, Grün), werden aus den Daten abgeleitet (`unavailableDirections`) und in „Nach Geschmack“ mit „Noch nicht verfügbar“ gekennzeichnet und nicht wählbar gemacht. „Nach Zutaten“ bleibt unverändert.
 
 ## Seiten
 

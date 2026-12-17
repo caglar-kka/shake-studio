@@ -14,7 +14,7 @@ Stand: 17.12.2026. Nur lokal committet, nicht gepusht.
 
 Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Noch keine Oberfläche. Die Regeln stehen in `docs/generator-regeln.md`.
 
-- `src/inhalte/generator.json`: Rollen für alle 134 Zutaten, 9 Richtungen mit Wortliste, „ohne“-Wörter, Geschmacksregeln, Grenzen, Flüssigkeitsregel, belegte Mengen, Koffeinwerte (leer). Ein strenger Prüfer (`parseGeneratorData`) lehnt fehlende Rollen, erfundene Mengen, nicht belegte Ergänzungen, mehr als 1 g Zimt und mehr als 15 g Leinsamen sowie amtliche Quellen ohne Link und Abrufdatum ab.
+- `src/inhalte/generator.json`: Rollen für alle 134 Zutaten, 9 Richtungen mit Wortliste, „ohne“-Wörter, Geschmacksregeln, Grenzen, Flüssigkeitsregel, belegte Mengen, Koffeinwerte (nur Backkakao, USDA). Ein strenger Prüfer (`parseGeneratorData`) lehnt fehlende Rollen, erfundene Mengen, nicht belegte Ergänzungen, mehr als 1 g Zimt und mehr als 15 g Leinsamen sowie amtliche Quellen ohne Link und Abrufdatum ab.
 - `src/kern/generator.ts`: Ideen aus Richtungen und gewählten Zutaten, „ohne …“ mit Vorrang, Hinweis „ungewöhnliche Kombination“, Flüssigkeit passt sich an, Allergenfilter hat Vorrang, Seiten zu höchstens drei Ideen, Koffeinsumme nur aus belegten Werten.
 - Selbst vorgeschlagen werden nur die 21 Zutaten der 12 Rezepte. Frisch, Kaffee und Grün sind damit nur mit selbst gewählten Zutaten möglich; sonst gibt es eine Meldung.
 - Prüfkatalog als Test: alle 9 Richtungen, alle 36 Paare, jede Zutat einzeln, alle 14 Filtergruppen.
