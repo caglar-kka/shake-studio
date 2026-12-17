@@ -138,6 +138,62 @@ test('Hinweise folgen den Zutaten: Tiefkühlbeeren und Leinsamen', async ({ page
   await expect(karte.getByText('Leinsamen', { exact: false }).first()).toBeVisible();
 });
 
+for (const zutat of ['erdbeeren', 'himbeeren'] as const) {
+  test(`Idee mit ${zutat}: „Falls tiefgekühlt“ in Zubereitung und Hinweisen, Waschen bleibt`, async ({ page }) => {
+    await starte(page, '#/ideen');
+    await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+    await waehle(page, zutat);
+    await zeigen(page);
+    await expect(karten(page).first()).toBeVisible();
+    for (const karte of await karten(page).all()) {
+      await expect(karte.locator('.ideen-schritte li').first()).toContainText('Falls tiefgekühlt: ');
+      await expect(karte.locator('.ideen-schritte li').first()).toContainText('90 °C');
+      await expect(karte.locator('.notice__text', { hasText: 'Falls tiefgekühlt: ' })).toHaveCount(1);
+      await expect(karte.getByText('gründlich waschen')).toHaveCount(1);
+      await expect(karte).not.toContainText('Bei Tiefkühlbeeren');
+    }
+  });
+}
+
+test('Idee mit Beerenmischung: Erhitzen bleibt wie bisher, kein „Falls tiefgekühlt“', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'beeren');
+  await zeigen(page);
+  for (const karte of await karten(page).all()) {
+    await expect(karte.locator('.ideen-schritte li').first()).toContainText('Bei Tiefkühlbeeren');
+    await expect(karte).not.toContainText('Falls tiefgekühlt');
+  }
+});
+
+test('Idee ohne Beeren: kein Hinweis zu Tiefkühlbeeren', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'banane');
+  await waehle(page, 'mango');
+  await zeigen(page);
+  await expect(karten(page).first()).toBeVisible();
+  for (const karte of await karten(page).all()) {
+    const mitSchalter = await karte.locator('[data-idee-zutat="erdbeeren"], [data-idee-zutat="himbeeren"], [data-idee-zutat="heidelbeeren"], [data-idee-zutat="beeren"]').count();
+    if (mitSchalter === 0) {
+      await expect(karte).not.toContainText('Falls tiefgekühlt');
+      await expect(karte).not.toContainText('Tiefkühlbeeren');
+    }
+  }
+});
+
+test('Ideen sagen bei Leinsamen und Zimt nicht „Rezept“', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'leinsamen-geschrotet');
+  await zeigen(page);
+  const karte = karten(page).first();
+  await expect(karte).toContainText('In dieser Idee: ');
+  await expect(karte).not.toContainText('In diesem Rezept');
+  await expect(karte).not.toContainText('Rezeptsammlung');
+  await expect(karte).not.toContainText('Rezeptportionen');
+});
+
 test('Allergenfilter hat Vorrang: Ausgeschlossenes wird gezählt, bei leerem Ergebnis steht der Grund', async ({ page }) => {
   await filterSetzen(page, JSON.stringify({ schemaVersion: 1, gruppen: ['milch'] }));
   await starte(page, '#/ideen');

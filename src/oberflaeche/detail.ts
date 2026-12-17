@@ -119,9 +119,15 @@ function notice(title: TextKey, ...body: Node[]): HTMLElement {
 
 const noticeText = (...content: (Node | string)[]) => el('p', { class: 'notice__text' }, ...content);
 
-export function hintBox(hint: SafetyHint, portions: Portions): HTMLElement {
+/** Nur für Ideen: Beeren mit Tiefkühl-Schalter, bei denen offen ist, ob sie gefroren verwendet werden. */
+export function frozenIfHintBox(): HTMLElement {
+  return notice('beeren.falls.titel', noticeText(t('beeren.falls.text')));
+}
+
+/** `idea`: Die Texte sagen „Idee“ statt „Rezept“ bzw. „Rezeptsammlung“ (Inhalt gleich). */
+export function hintBox(hint: SafetyHint, portions: Portions, idea = false): HTMLElement {
   if (hint.kind === 'tk_beere') return notice('beeren.titel', noticeText(t('beeren.text')));
-  if (hint.kind === 'zimt') return notice('zimt.titel', noticeText(t('zimt.text', hint.grams)));
+  if (hint.kind === 'zimt') return notice('zimt.titel', noticeText(t(idea ? 'zimt.text.idee' : 'zimt.text', hint.grams)));
   if (hint.kind !== 'leinsamen') return notice(`${hint.kind}.titel`, noticeText(t(`${hint.kind}.text`)));
 
   // Menge zuerst, dann die Warnungen, danach die Einordnung.
@@ -132,7 +138,7 @@ export function hintBox(hint: SafetyHint, portions: Portions): HTMLElement {
   return notice(
     'leinsamen.titel',
     noticeText(
-      t('leinsamen.anfang'),
+      t(idea ? 'leinsamen.anfang.idee' : 'leinsamen.anfang'),
       el('strong', {}, t('leinsamen.menge', hint.grams)),
       t('leinsamen.rest', portionLabel(portions)),
     ),
@@ -144,7 +150,7 @@ export function hintBox(hint: SafetyHint, portions: Portions): HTMLElement {
         [
           'leinsamen.aufdruck',
           'leinsamen.bfr',
-          'leinsamen.regel',
+          idea ? 'leinsamen.regel.idee' : 'leinsamen.regel',
           'leinsamen.garantie',
           'leinsamen.erwachsene',
         ] as const

@@ -22,7 +22,7 @@ import { MIXER_GROUPS, type EuGroup, type Food } from '../kern/lebensmittel';
 import { mixIngredients } from '../kern/mixer';
 import type { Recipe } from '../kern/rezepte';
 import { CANDIDATES_MAX, resolveToken, splitTokens } from '../kern/zutatensuche';
-import { hintBox, mixAllergens, nutrientRows } from './detail';
+import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon } from './dom';
 import { CUSTOM_HREF, MIXER_HREF } from './routen';
 import { tabs } from './tabs';
@@ -85,8 +85,11 @@ function ideaCard(idea: Idea, position: number, options: IdeasOptions): HTMLElem
   ]);
   const assumed = assumptions(scaled.filter(({ foodId }) => evidenced.get(foodId)));
   const allergy = ingredientFoods(idea.ingredients, foods);
-  const hints = safetyHints(scaled).map((hint) => hintBox(hint, 1));
-  const steps = [...(scaled.some(needsHeating) ? [t('schritt.tk_beere')] : []), ...idea.steps];
+  // Beeren mit Tiefkühl-Schalter: Die Idee legt nicht fest, ob sie gefroren sind, daher „Falls tiefgekühlt“.
+  const heated = scaled.some(needsHeating);
+  const maybeFrozen = !heated && scaled.some(({ food }) => food.frozenSwitch === true);
+  const hints = [...safetyHints(scaled).map((hint) => hintBox(hint, 1, true)), ...(maybeFrozen ? [frozenIfHintBox()] : [])];
+  const steps = [...(heated ? [t('schritt.tk_beere')] : maybeFrozen ? [t('schritt.tk_falls')] : []), ...idea.steps];
   const caf = caffeine(idea.ingredients, foods, data);
 
   const row = (entry: Idea['ingredients'][number]) => {
