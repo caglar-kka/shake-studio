@@ -27,6 +27,8 @@ Die App speichert auf drei Arten Informationen in deinem Browser:
 
 Ein Foto nimmst du mit der Kamera-App deines Geräts auf oder wählst es aus deiner Galerie. Die App erhält nur dieses eine Bild, verkleinert es auf höchstens 1024 Pixel und speichert es neu, ohne die im Original enthaltenen Angaben wie Standort, Aufnahmezeit oder Gerät. Das Original bleibt unverändert. Was auf dem Bild selbst zu sehen ist, bleibt erkennbar.
 
+Die Auswahl bei den Shake-Ideen (Richtungen, Zutaten, Texte) bleibt nur im Arbeitsspeicher der geöffneten App und wird weder gespeichert noch übertragen. Die Ideen werden auf deinem Gerät nach festen Regeln berechnet, ohne KI und ohne Anfrage ins Internet.
+
 Diese Angaben werden nicht an uns oder an Dritte übertragen. Name, Favoriten, Shakes, Fotos, Allergenfilter, eigene Zutaten und den Zwischenstand im Mixer entfernst du unter **Info → Meine Daten löschen** oder durch Löschen der Websitedaten im Browser. „Meine Daten löschen“ entfernt die Programmdateien nicht. Der Browser kann gespeicherte Daten unter Umständen selbst löschen.
 
 Unter **Info → Daten sichern** kannst du selbst eine Datei mit Anzeigename, Favoriten, selbst gemixten Shakes samt Fotos, Allergenfilter und eigenen Zutaten erstellen. Sie ist nicht verschlüsselt. Wohin sie gespeichert oder an wen sie weitergegeben wird, bestimmst du; wir erhalten sie nicht. „Meine Daten löschen“ entfernt diese Datei nicht.

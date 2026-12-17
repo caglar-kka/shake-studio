@@ -28,7 +28,7 @@ import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto'
 import { heart } from './herz';
 import { filterNote as listNote, filterWarning, groupNames, statusLines } from './markierung';
 import { mixerGraphic } from './mixer-grafik';
-import { CUSTOM_HREF, MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
+import { CUSTOM_HREF, IDEAS_HREF, MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from './routen';
 import { formatNumber, t, type TextKey } from './texte';
 import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 import { picture } from './zutatenbild';
@@ -621,7 +621,7 @@ export function mixerView(
       draft.edit ? cancel : el('a', { href: SHAKES_HREF }, t('shakes.titel')),
     ),
     el('div', { class: 'mixer-suchfeld' }, input, filterButton),
-    el('p', { class: 'mixer-links' }, el('a', { href: CUSTOM_HREF }, t('eigen.titel'))),
+    el('p', { class: 'mixer-links' }, el('a', { href: CUSTOM_HREF }, t('eigen.titel')), el('a', { href: IDEAS_HREF, 'data-ideen-link': '' }, t('ideen.titel'))),
     filterNote,
     notice,
     warning,

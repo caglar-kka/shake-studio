@@ -1,6 +1,9 @@
 {
   "version": "0.8.0",
   "aenderungen": [
+    "Neu: Shake-Ideen. Die App stellt Ideen nach Geschmack oder nach Zutaten zusammen. Automatische Idee, nicht erprobt, fachlich nicht geprüft.",
+    "Neu: Eigene Zutaten anlegen. Deine Angaben sind ungeprüft.",
+    "Neue Suche: „Meintest du …?“ bei Tippfehlern.",
     "Neu: Zu jedem eigenen Shake kannst du ein Foto speichern.",
     "Neu: Jetzt 134 Zutaten im Shake-Mixer.",
     "Neu: Allergenfilter.",

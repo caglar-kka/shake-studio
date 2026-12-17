@@ -1,0 +1,234 @@
+/** Shake-Ideen: Bedienung, Allergenfilter, Tastatur, Tippflächen, 320 px bei 200 % Schrift. */
+import { expect, test, type Page } from '@playwright/test';
+import { starte } from './helfer';
+import { grosseSchrift, maengel, skaliere, type Art } from './schrift';
+
+const filterSetzen = (page: Page, wert: string) =>
+  page.addInitScript((inhalt) => localStorage.setItem('shake-studio:allergenfilter', inhalt), wert);
+
+/** Öffnet die Kategorie der Zutat und wählt sie. */
+async function waehle(page: Page, id: string): Promise<void> {
+  const box = page.locator(`[data-zutat="${id}"]`);
+  const gruppe = page.locator('details', { has: box });
+  if ((await gruppe.getAttribute('open')) === null) await gruppe.locator('summary').click();
+  await box.check();
+}
+
+const zeigen = (page: Page) => page.locator('[data-ideen-zeigen]').click();
+const karten = (page: Page) => page.locator('[data-idee]');
+
+test('Vom Mixer zu den Ideen: Richtung wählen, höchstens drei Ideen, Ergänztes ist markiert', async ({ page }) => {
+  await starte(page, '#/mixer');
+  await page.locator('[data-ideen-link]').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Shake-Ideen' })).toBeVisible();
+  await expect(page.getByText('Automatische Idee, nicht erprobt, fachlich nicht geprüft').first()).toBeVisible();
+
+  await page.locator('[data-richtung="schokoladig"]').click();
+  await page.locator('[data-richtung="nussig"]').click();
+  await zeigen(page);
+  await expect(karten(page)).toHaveCount(3);
+  await expect(page.locator('[data-ideen-anzahl]')).toContainText('verschiedene Ideen');
+  for (const karte of await karten(page).all()) {
+    await expect(karte.getByText('kommt dazu').first()).toBeVisible();
+    await expect(karte.getByRole('heading', { name: 'Zubereitung' })).toBeVisible();
+    await expect(karte.getByRole('heading', { name: 'Nährwerte' })).toBeVisible();
+    await expect(karte.getByRole('button', { name: 'Im Mixer anpassen' })).toBeVisible();
+    await expect(karte).toContainText('Backkakao');
+    await expect(karte).not.toContainText(/sicher|frei von/i);
+  }
+  // Die gleichen drei bleiben, bis „Andere Ideen“ gewählt wird; danach kommen andere.
+  const vorher = await karten(page).evaluateAll((liste) => liste.map((e) => e.getAttribute('data-idee')));
+  await page.locator('[data-ideen-weitere]').click();
+  const nachher = await karten(page).evaluateAll((liste) => liste.map((e) => e.getAttribute('data-idee')));
+  expect(nachher).toHaveLength(3);
+  expect(nachher.filter((key) => vorher.includes(key))).toEqual([]);
+});
+
+test('„Im Mixer anpassen“ lädt die Idee in den vorhandenen Mixer', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.locator('[data-richtung="tropisch"]').click();
+  await zeigen(page);
+  await karten(page).first().getByRole('button', { name: 'Im Mixer anpassen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Shake-Mixer' })).toBeVisible();
+  await expect(page.locator('[data-chip="mango"]')).toBeVisible();
+  await expect(page.locator('[data-chip="vollmilch-3-5"]')).toBeVisible();
+});
+
+test('Die Auswahl wird nicht gespeichert', async ({ page }) => {
+  await starte(page, '#/ideen');
+  const schluessel = () => page.evaluate(() => Object.keys(localStorage).sort());
+  const vorher = await schluessel();
+  await page.locator('[data-richtung="cremig"]').click();
+  await zeigen(page);
+  await expect(karten(page).first()).toBeVisible();
+  expect(await schluessel()).toEqual(vorher);
+});
+
+test('„ohne …“ hat Vorrang und wird erklärt', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByLabel('Oder schreib es auf').fill('schokoladig ohne Kakao');
+  await expect(page.locator('#ideen-wunsch-erkannt')).toContainText('Schokoladig');
+  await expect(page.locator('#ideen-wunsch-erkannt')).toContainText('Ohne: kakao');
+  await page.getByLabel('Oder schreib es auf').press('Enter');
+  await expect(page.locator('[data-ideen-problem="richtung-ausgeschlossen"]')).toBeVisible();
+  await expect(karten(page)).toHaveCount(0);
+
+  await page.getByLabel('Oder schreib es auf').fill('fruchtig ohne Honig');
+  await zeigen(page);
+  await expect(karten(page).first()).toBeVisible();
+  await expect(page.locator('[data-idee-zutat="honig"]')).toHaveCount(0);
+});
+
+test('Richtung ohne belegte Zutat: verständliche Meldung statt Schätzung', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.locator('[data-richtung="kaffee"]').click();
+  await zeigen(page);
+  await expect(page.locator('[data-ideen-problem="richtung-nicht-belegt"]')).toContainText('Kaffee');
+  await expect(karten(page)).toHaveCount(0);
+});
+
+test('Nach Zutaten: Komma-Liste, Rückfrage bei Tippfehler, Wahl aus der Liste', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await expect(page.getByText('Noch keine Zutat gewählt.')).toBeVisible();
+  // Wasser ist nicht vorausgewählt.
+  await expect(page.locator('[data-zutat="wasser"]')).not.toBeChecked();
+
+  await page.getByLabel('Zutaten, getrennt durch Komma').fill('Bannane, Mango');
+  await zeigen(page);
+  // Nichts wird still geraten: Erst die Rückfrage.
+  await expect(page.locator('[data-ideen-klaeren]').getByText('Bannane', { exact: false }).first()).toBeVisible();
+  await expect(karten(page)).toHaveCount(0);
+  await page.locator('[data-waehlen="banane"]').click();
+  for (let versuch = 0; versuch < 3 && (await page.locator('[data-ideen-klaeren] [data-waehlen]').count()) > 0; versuch += 1) {
+    await page.locator('[data-ideen-klaeren] [data-waehlen]').first().click();
+  }
+  await expect(karten(page).first()).toBeVisible();
+  for (const karte of await karten(page).all()) {
+    await expect(karte.locator('[data-idee-zutat="banane"]')).toHaveCount(1);
+    await expect(karte.locator('[data-idee-zutat="banane"] .ideen-kommtdazu')).toHaveCount(0);
+  }
+  await expect(page.locator('[data-ideen-gewaehlt]')).toContainText('Banane');
+});
+
+test('Gewählte, nicht belegte Zutat: Menge nach Geschmack, Koffein unbekannt, Hinweis bei unpassender Kombination', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'ananas');
+  await waehle(page, 'backkakao');
+  await zeigen(page);
+  const karte = karten(page).first();
+  await expect(karte.locator('[data-idee-zutat="ananas"]')).toContainText('Menge nach Geschmack');
+  // Backkakao ist belegt, die Ananas nicht; Koffein: kein belegter Wert, also unbekannt, nie 0.
+  await expect(karte.locator('[data-koffein="unbekannt"]')).toBeVisible();
+  await expect(karte.locator('[data-koffein="summe"]')).toHaveCount(0);
+  await expect(karte.locator('[data-ungewoehnlich]')).toBeVisible();
+  await expect(karte.getByText('Ungewöhnliche Kombination')).toBeVisible();
+  await expect(karte.getByText('kennt die App keine belegte Menge').first()).toBeVisible();
+});
+
+test('Hinweise folgen den Zutaten: Tiefkühlbeeren und Leinsamen', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await waehle(page, 'beeren');
+  await waehle(page, 'leinsamen-geschrotet');
+  await zeigen(page);
+  const karte = karten(page).first();
+  await expect(karte.getByText('Bei Tiefkühlbeeren').first()).toBeVisible();
+  await expect(karte.getByText('Leinsamen', { exact: false }).first()).toBeVisible();
+});
+
+test('Allergenfilter hat Vorrang: Ausgeschlossenes wird gezählt, bei leerem Ergebnis steht der Grund', async ({ page }) => {
+  await filterSetzen(page, JSON.stringify({ schemaVersion: 1, gruppen: ['milch'] }));
+  await starte(page, '#/ideen');
+  await page.locator('[data-richtung="cremig"]').click();
+  await zeigen(page);
+  await expect(karten(page)).toHaveCount(0);
+  await expect(page.locator('[data-ideen-ausgeschlossen]')).toBeVisible();
+  await expect(page.locator('[data-ideen-problem="alle-ausgeschlossen"]')).toBeVisible();
+  // Ausgeblendete Zutaten stehen nicht in der Liste.
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await expect(page.locator('[data-zutat="vollmilch-3-5"]')).toHaveCount(0);
+  await page.getByLabel('Zutaten, getrennt durch Komma').fill('Vollmilch');
+  await zeigen(page);
+  await expect(page.locator('[data-ideen-klaeren]')).toContainText('ausgeblendet');
+});
+
+test('Nicht lesbarer Filter: keine Ideen', async ({ page }) => {
+  await filterSetzen(page, 'kaputt');
+  await starte(page, '#/ideen');
+  await page.locator('[data-richtung="cremig"]').click();
+  await zeigen(page);
+  await expect(karten(page)).toHaveCount(0);
+  await expect(page.locator('[data-ideen-problem="filter-defekt"]')).toBeVisible();
+});
+
+test('Tastatur: Tabs, Richtungen und Eingabetaste', async ({ page }) => {
+  await starte(page, '#/ideen');
+  const reiter = page.getByRole('tab', { name: 'Nach Geschmack' });
+  await reiter.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Nach Zutaten' })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await expect(reiter).toHaveAttribute('aria-selected', 'true');
+
+  const chip = page.locator('[data-richtung="nussig"]');
+  await chip.focus();
+  await page.keyboard.press('Space');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Oder schreib es auf').focus();
+  await page.keyboard.press('Enter');
+  await expect(karten(page).first()).toBeVisible();
+});
+
+test('Tippflächen sind mindestens 44 px hoch', async ({ page }) => {
+  await starte(page, '#/ideen');
+  await page.locator('[data-richtung="nussig"]').click();
+  await zeigen(page);
+  await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+  await page.locator('summary').first().click();
+  const zu_klein = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('main button, main summary, main a, main label.ideen-check, main [role="tab"], main input[type="text"]')]
+      .filter((e) => e.checkVisibility() && !e.closest('.visually-hidden'))
+      .filter((e) => e.getBoundingClientRect().height < 43.5)
+      .map((e) => `${e.tagName} ${(e.textContent ?? '').trim().slice(0, 30)} ${Math.round(e.getBoundingClientRect().height)}`),
+  );
+  expect(zu_klein).toEqual([]);
+});
+
+test.describe('320 px und 200 % Schrift', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+  test.setTimeout(180_000);
+
+  for (const art of ['browser', 'text', 'normal'] as const satisfies readonly Art[]) {
+    test(`Ideen (${art})`, async ({ page }) => {
+      await grosseSchrift(page, art);
+      await starte(page, '#/ideen');
+      const pruefe = async (name: string) => {
+        await skaliere(page, art);
+        await page.screenshot({ path: `test-results/schrift/${art}-ideen-${name}.png`, fullPage: true });
+        const funde = await maengel(page);
+        const streng = art === 'normal' ? funde.filter((fund) => /ragt|breiter|abgeschnitten/.test(fund)) : funde;
+        expect.soft(streng, `${art}: ${name}`).toEqual([]);
+      };
+      await pruefe('start');
+      await page.locator('[data-richtung="schokoladig"]').click();
+      await page.getByLabel('Oder schreib es auf').fill('nussig ohne Honig');
+      await zeigen(page);
+      await expect(karten(page).first()).toBeVisible();
+      await pruefe('ergebnis');
+      await page.getByRole('tab', { name: 'Nach Zutaten' }).click();
+      await page.locator('summary').first().click();
+      await pruefe('zutaten');
+      await page.getByLabel('Zutaten, getrennt durch Komma').fill('Bannane');
+      await zeigen(page);
+      await expect(page.locator('[data-ideen-klaeren]')).toBeVisible();
+      await pruefe('rueckfrage');
+      await page.locator('[data-waehlen="banane"]').click();
+      await waehle(page, 'ananas');
+      await zeigen(page);
+      await expect(karten(page).first()).toBeVisible();
+      await pruefe('ungewoehnlich');
+    });
+  }
+});

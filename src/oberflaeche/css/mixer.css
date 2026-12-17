@@ -217,6 +217,17 @@
 
 /* Weitere Bereiche unter der Suche. */
 .mixer-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0 var(--space-3); }
+/* Shake-Ideen */
+.ideen-karte { min-width: 0; overflow-wrap: anywhere; }
+.ideen-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.ideen-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.ideen-kommtdazu { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface-selected); color: var(--color-primary-text); font-size: var(--font-size-nav); font-weight: var(--font-weight-semibold); }
+.ideen-gruppe { border-bottom: 1px solid var(--color-chip-border); }
+.ideen-gruppe summary { display: flex; align-items: center; min-height: var(--touch-min); font-weight: var(--font-weight-semibold); cursor: pointer; }
+.ideen-liste { display: flex; flex-direction: column; margin: 0; padding: 0 0 var(--space-2); list-style: none; }
+.ideen-check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-min); cursor: pointer; }
+.ideen-check input { flex: none; width: 1.5rem; height: 1.5rem; }
+.ideen-schritte { padding-left: var(--space-5); list-style: decimal; }
 .mixer-links a { display: inline-flex; align-items: center; min-height: var(--touch-min); color: var(--color-primary-text); font-size: var(--font-size-label); font-weight: var(--font-weight-semibold); }
 
 /* „Meintest du …?“ in der Suche. */

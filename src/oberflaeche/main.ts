@@ -35,6 +35,9 @@ import { watchSpace } from './platz';
 import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
 import { confirmCustomDelete, confirmDelete, confirmPhotoDelete, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import { customFormView, customListView } from './eigene-zutaten';
+import generatorJson from '../inhalte/generator.json';
+import { parseGeneratorData, type GeneratorData } from '../kern/generator';
+import { ideasView, resetIdeas } from './ideen';
 import { registerCustomNutrition } from './werte';
 import type { Photo, PhotoEntry } from '../kern/foto';
 import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
@@ -49,6 +52,7 @@ import {
   customIdFromHash,
   isCustomHash,
   FAVORITES_HREF,
+  IDEAS_HREF,
   IMPRINT_HREF,
   INFO_HREF,
   MIXER_DONE_HREF,
@@ -225,6 +229,7 @@ async function deleteData(): Promise<boolean> {
     await loadCustoms();
     draft = emptyDraft();
     lastSaved = null;
+    resetIdeas();
   }
   announce(done ? 'loeschen.erledigt' : 'loeschen.fehler');
   return done;
@@ -538,6 +543,43 @@ async function renderCustoms(initial: boolean, notice?: string): Promise<void> {
   if (!initial) focusHeading();
 }
 
+/** Daten der Shake-Ideen; einmal geprüft, bei Fehlern gibt es keine Ideen statt falscher. */
+let generatorData: GeneratorData | null | undefined;
+function ideaData(): GeneratorData | null {
+  if (generatorData !== undefined || !data) return generatorData ?? null;
+  const parsed = parseGeneratorData(generatorJson, data.foods, data.collection.recipes);
+  if (!parsed.ok) console.error('Generatordaten ungültig:', parsed.errors);
+  generatorData = parsed.ok ? parsed.data : null;
+  return generatorData;
+}
+
+/** Shake-Ideen: Allergenfilter und eigene Zutaten frisch aus dem Speicher. */
+async function renderIdeas(initial: boolean): Promise<void> {
+  if (!data) return;
+  const current = renderCount;
+  main.replaceChildren();
+  await Promise.all([loadMixerSettings(), loadCustoms()]);
+  if (current !== renderCount) return;
+  const generator = ideaData();
+  if (!generator) {
+    main.replaceChildren(header(), page(...dataError()));
+    return;
+  }
+  main.replaceChildren(
+    ...ideasView({
+      data: generator,
+      foods: mixFoods(),
+      recipes: data.collection.recipes,
+      filter: allergenFilter.gruppen,
+      filterReadable: allergenFilter.status === 'ok',
+      adjust: (ingredients) => void loadToMixer(ingredients, { name: t('ideen.mixer.name'), portion: false }),
+    }),
+  );
+  setTitle(t('ideen.titel'));
+  window.scrollTo(0, 0);
+  if (!initial) focusHeading();
+}
+
 /** Die Adresse vor dem letzten Wechsel. */
 let cameFrom = '';
 
@@ -648,6 +690,11 @@ function render(initial = false): void {
   if (isCustomHash(location.hash)) {
     openedRecipe = null;
     void renderCustoms(initial);
+    return;
+  }
+  if (location.hash === IDEAS_HREF) {
+    openedRecipe = null;
+    void renderIdeas(initial);
     return;
   }
 

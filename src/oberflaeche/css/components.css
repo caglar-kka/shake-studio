@@ -299,8 +299,8 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .nutrient-row:last-child { border-bottom: 0; }
 .nutrient-row__label { flex: 1 1 auto; min-width: 0; font-weight: var(--font-weight-semibold); font-size: var(--font-size-label); }
 .nutrient-row__value { margin-left: auto; font-weight: var(--font-weight-bold); white-space: nowrap; }
-.nutrient-row--unknown { flex-wrap: nowrap; }
-.nutrient-row--unknown .nutrient-row__value { margin-left: auto; text-align: right; white-space: normal; color: var(--color-text-secondary); font-weight: var(--font-weight-medium); }
+.nutrient-row--unknown { flex-wrap: wrap; }
+.nutrient-row--unknown .nutrient-row__value { flex: 0 1 auto; min-width: min-content; margin-left: auto; text-align: right; white-space: normal; color: var(--color-text-secondary); font-weight: var(--font-weight-medium); }
 .nutrient-row .icon { color: var(--color-icon); }
 .nutrient-note { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); font-weight: var(--font-weight-semibold); }
 .nutrient-explain { margin-top: calc(var(--space-3) * -1); color: var(--color-text-secondary); font-size: var(--font-size-caption); }

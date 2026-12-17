@@ -1,3 +1,15 @@
+# Noch ohne neue Versionsnummer: Generator-Oberfläche (Teil 5)
+
+Stand: 17.12.2026. Nur lokal committet, nicht gepusht.
+
+- Neue Seite „Shake-Ideen“ (`#/ideen`), erreichbar über einen Link unter der Mixer-Suche (kein fünfter Navigationspunkt). Reiter „Nach Geschmack“ (Richtungs-Tasten und Freitext mit „ohne …“) oder „Nach Zutaten“ (Komma-Liste mit „Meintest du …?“ oder aufklappbare Kategorien, nichts vorausgewählt). Nie beides zugleich.
+- Jede Idee: Mengen, „kommt dazu“ bei Ergänztem, „Menge nach Geschmack“ bei nicht belegten Zutaten, Zubereitung, Nährwerte (bei offenen Mengen unvollständig, nie 0), Allergene, Hinweise nach Menge (Leinsamen, Zimt, Tiefkühlbeeren …), Koffein (nur belegte Werte, sonst „unbekannt“), Hinweis „ungewöhnliche Kombination“. Kennzeichen „Automatische Idee, nicht erprobt, fachlich nicht geprüft“.
+- „Im Mixer anpassen“ lädt über den vorhandenen Weg in den Mixer (mit Rückfrage, wenn dort schon etwas liegt).
+- Die Auswahl wird nicht gespeichert (kein neuer Speicherschlüssel).
+- Nährwert-Zeilen ohne Wert dürfen umbrechen (bisher riss „keine Angabe“ bei 200 % Schrift).
+- Update-Hinweis in `public/version.json` ergänzt (Versionsnummer unverändert), Datenschutz-Entwurf ergänzt.
+- Browsertests `e2e/ideen.spec.ts` (Bedienung, Filter, Tastatur, 44 px, 320 px bei 200 %).
+
 # Noch ohne neue Versionsnummer: Generator, Daten und Regeln (Teil 4)
 
 Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Noch keine Oberfläche. Die Regeln stehen in `docs/generator-regeln.md`.
