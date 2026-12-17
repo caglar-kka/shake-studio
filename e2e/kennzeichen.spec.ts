@@ -42,8 +42,8 @@ async function lesbar(kennzeichen: Locator): Promise<void> {
   expect(frei).toBe(true);
 }
 
-/** Lage und Größe: klein, in der unteren Ecke des Bildes (links, oder rechts bei vermerkten Bildern). */
-async function ecke(kennzeichen: Locator, bild: Locator, seite: 'links' | 'rechts'): Promise<void> {
+/** Lage und Größe: klein, auf jedem Bild einheitlich in der Ecke unten rechts. */
+async function ecke(kennzeichen: Locator, bild: Locator): Promise<void> {
   const [k, b, stil] = await Promise.all([
     kennzeichen.boundingBox(),
     bild.boundingBox(),
@@ -59,7 +59,7 @@ async function ecke(kennzeichen: Locator, bild: Locator, seite: 'links' | 'recht
   expect(stil.seitlich).toBeLessThanOrEqual(4);
   // Direkt in der unteren Ecke, mit überall gleichem kleinem Abstand zum Rand.
   const unten = b!.y + b!.height - (k!.y + k!.height);
-  const seitlich = seite === 'links' ? k!.x - b!.x : b!.x + b!.width - (k!.x + k!.width);
+  const seitlich = b!.x + b!.width - (k!.x + k!.width);
   expect(unten).toBeGreaterThanOrEqual(0);
   expect(unten).toBeLessThanOrEqual(9);
   expect(seitlich).toBeGreaterThanOrEqual(0);
@@ -86,18 +86,16 @@ test.describe('360x740: klein in der Ecke, für Screenreader vorhanden', () => {
 
   test('Startbild, Rezeptkarten und Rezeptansicht', async ({ page }) => {
     await starte(page);
-    await ecke(page.locator('.hero .photo__label--ai'), page.locator('.hero__photo'), 'rechts');
+    await ecke(page.locator('.hero .photo__label--ai'), page.locator('.hero__photo'));
     await expect(page.locator('.recipe-card')).toHaveCount(12);
     for (const karte of await page.locator('.recipe-card').all()) {
       await karte.scrollIntoViewIfNeeded();
-      const id = (await karte.locator('.recipe-card__title a').getAttribute('href'))!.replace('#/rezept/', '');
-      const rechts = ['nuss-honig-shake', 'orientalischer-dattel-erdnuss-shake'].includes(id);
-      await ecke(karte.locator('.photo__label--ai'), karte.locator('.photo'), rechts ? 'rechts' : 'links');
+      await ecke(karte.locator('.photo__label--ai'), karte.locator('.photo'));
     }
-    await page.goto('/#/rezept/schoko-avocado-shake');
-    await ecke(page.locator('.detail-hero .photo__label--ai'), page.locator('.detail-hero .photo'), 'links');
-    await page.goto('/#/rezept/nuss-honig-shake');
-    await ecke(page.locator('.detail-hero .photo__label--ai'), page.locator('.detail-hero .photo'), 'rechts');
+    for (const id of ['schoko-avocado-shake', 'nuss-honig-shake']) {
+      await page.goto(`/#/rezept/${id}`);
+      await ecke(page.locator('.detail-hero .photo__label--ai'), page.locator('.detail-hero .photo'));
+    }
   });
 
   test('Screenreader: Text steht im Seitenbaum, nicht versteckt; Bild-Alternativtext nennt „KI-erzeugt“', async ({ page }) => {
@@ -130,11 +128,25 @@ test.describe('360x740: klein in der Ecke, für Screenreader vorhanden', () => {
 test('320 px: auch beim gestapelten Startbild rechts unten, nicht abgeschnitten', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await starte(page);
-  await ecke(page.locator('.hero .photo__label--ai'), page.locator('.hero__photo'), 'rechts');
+  await ecke(page.locator('.hero .photo__label--ai'), page.locator('.hero__photo'));
   await lesbar(page.locator('.hero .photo__label--ai'));
 });
 
-const RECHTS = ['nuss-honig-shake', 'orientalischer-dattel-erdnuss-shake'];
+test('Rezeptansicht: Kennzeichen hat kräftigeren Grund und feinen Rand, bleibt gleich groß', async ({ page }) => {
+  await starte(page, '#/rezept/schoko-avocado-shake');
+  const stil = (ort: string) =>
+    page.locator(ort).evaluate((e) => {
+      const s = getComputedStyle(e);
+      return { deckung: Number(s.backgroundColor.match(/[\d.]+/g)![3] ?? 1), rand: s.boxShadow, schrift: s.fontSize, breite: e.getBoundingClientRect().width };
+    });
+  const detail = await stil('.detail-hero .photo__label--ai');
+  await starte(page);
+  const karte = await stil('.recipe-card .photo__label--ai >> nth=0');
+  expect(detail.deckung).toBeGreaterThan(karte.deckung);
+  expect(detail.rand).not.toBe('none');
+  expect(detail.schrift).toBe(karte.schrift);
+  expect(Math.abs(detail.breite - karte.breite)).toBeLessThan(0.6);
+});
 
 for (const breite of [360, 320]) {
   test(`${breite} px: alle 12 Rezepte, Karte und Ansicht, Kennzeichen lesbar, in der Ecke, ohne Überdeckung`, async ({ page }) => {
@@ -146,15 +158,14 @@ for (const breite of [360, 320]) {
       await karte.scrollIntoViewIfNeeded();
       const id = (await karte.locator('.recipe-card__title a').getAttribute('href'))!.replace('#/rezept/', '');
       ids.push(id);
-      const seite = RECHTS.includes(id) ? 'rechts' : 'links';
-      await ecke(karte.locator('.photo__label--ai'), karte.locator('.photo'), seite);
+      await ecke(karte.locator('.photo__label--ai'), karte.locator('.photo'));
       await lesbar(karte.locator('.photo__label--ai'));
     }
     expect(ids).toHaveLength(12);
     for (const id of ids) {
       await starte(page, `#/rezept/${id}`);
       const kennzeichen = page.locator('.detail-hero .photo__label--ai');
-      await ecke(kennzeichen, page.locator('.detail-hero .photo'), RECHTS.includes(id) ? 'rechts' : 'links');
+      await ecke(kennzeichen, page.locator('.detail-hero .photo'));
       await lesbar(kennzeichen);
       const ueberlappt = await page.evaluate(() => {
         const k = document.querySelector('.detail-hero .photo__label--ai')!.getBoundingClientRect();

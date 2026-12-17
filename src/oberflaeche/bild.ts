@@ -14,12 +14,6 @@ const IMAGES = imagesById(
   import.meta.glob<string>('../bilder/rezepte/*.jpg', { eager: true, query: '?url', import: 'default' }),
 );
 
-/**
- * Bilder, bei denen unten links eine Zutat bis in die Ecke reicht und unten rechts Platz ist:
- * Dort sitzt das Kennzeichen rechts unten. Sonst immer links unten. Bei neuen Bildern prüfen.
- */
-export const KENNZEICHEN_RECHTS: ReadonlySet<string> = new Set(['nuss-honig-shake', 'orientalischer-dattel-erdnuss-shake']);
-
 /** Fläche mit Symbolbild, sonst mit dem Platzhalter „Foto folgt“. Kennzeichen: siehe einstellungen.ts. */
 export function photo(
   id: string,
@@ -39,7 +33,7 @@ export function photo(
                 // Sichtbar nur „KI“; Screenreader lesen den vollen Text.
                 el(
                   'span',
-                  { class: `photo__label photo__label--ai${KENNZEICHEN_RECHTS.has(id) ? ' photo__label--rechts' : ''}` },
+                  { class: 'photo__label photo__label--ai' },
                   el('span', { 'aria-hidden': 'true' }, t('bild.kennzeichnung.kurz')),
                   el('span', { class: 'visually-hidden' }, t('bild.kennzeichnung')),
                 ),

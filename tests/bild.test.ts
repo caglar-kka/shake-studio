@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { imagesById, KENNZEICHEN_RECHTS, photo } from '../src/oberflaeche/bild';
+import { imagesById, photo } from '../src/oberflaeche/bild';
 import { Element, fakeDocument } from './dom-attrappe';
 
 beforeAll(() => vi.stubGlobal('document', fakeDocument));
@@ -32,17 +32,16 @@ describe('Rezeptbilder', () => {
     expect(box.textContent).toBe(text);
   });
 
-  it('Kennzeichen sitzt links unten, nur bei dafür vermerkten Bildern rechts, immer als lesbarer Text', () => {
+  it('Kennzeichen ist auf allen Bildern gleich (keine Sonderfälle je Bild), immer als lesbarer Text', () => {
     const rechts = imagesById({ '../bilder/rezepte/nuss-honig-shake.jpg': '/assets/n.jpg', '../bilder/rezepte/start.jpg': '/assets/s.jpg' });
     const label = (id: string) =>
       (photo(id, 'photo--card', 'x', rechts, true) as unknown as Element).all('span').find((s) => s.attributes.class?.includes('photo__label--ai'))!;
-    expect(label('start').attributes.class).not.toContain('photo__label--rechts');
-    expect(label('nuss-honig-shake').attributes.class).toContain('photo__label--rechts');
+    expect(label('nuss-honig-shake').attributes.class).toBe('photo__label photo__label--ai');
+    expect(label('start').attributes.class).toBe(label('nuss-honig-shake').attributes.class);
     expect(label('start').textContent).toBe('KIKI-generiert');
     // Der Block ist nicht für Screenreader versteckt; nur die sichtbare Kurzform „KI“.
     expect(label('start').attributes['aria-hidden']).toBeUndefined();
     expect(label('start').all('span').some((s) => s.attributes.class === 'visually-hidden' && s.textContent === 'KI-generiert')).toBe(true);
-    expect(KENNZEICHEN_RECHTS.has('start')).toBe(false);
   });
 
   it.each([false, true])('behält ohne Bild den Platzhalter und kennzeichnet nichts (Kennzeichen %s)', (marked) => {
