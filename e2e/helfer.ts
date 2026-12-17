@@ -19,7 +19,7 @@ export const TESTFOTO = 'src/bilder/rezepte/start.jpg';
 
 /** Tippt Zutaten im Mixer an, über die Suche, damit keine Kategorie offen sein muss. */
 export async function mixe(page: Page, ...namen: string[]): Promise<void> {
-  const suche = page.getByRole('searchbox', { name: 'Zutat suchen' });
+  const suche = page.getByRole('combobox', { name: 'Zutat suchen' });
   for (const name of namen) {
     await suche.fill(name);
     await page.locator('.mixer-treffer .kachel', { hasText: name }).first().click();

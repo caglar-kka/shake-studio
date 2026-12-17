@@ -13,6 +13,10 @@ export class Element {
     this.attributes[name] = value;
   }
 
+  removeAttribute(name: string): void {
+    delete this.attributes[name];
+  }
+
   getAttribute(name: string): string | null {
     return this.attributes[name] ?? null;
   }

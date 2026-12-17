@@ -115,7 +115,7 @@ test('Eigener Shake: Name, Zutaten und Hinweise; nie Anzeigename, Foto, Favorite
 
 test('Eigene Zutat wird als „Eigene Angabe, nicht aus der App“ gekennzeichnet; unbekannte Werte stehen nie als 0', async ({ page }) => {
   await starte(page, '#/mixer');
-  await page.getByRole('searchbox', { name: 'Zutat suchen' }).fill('Drachenfrucht');
+  await page.getByRole('combobox', { name: 'Zutat suchen' }).fill('Drachenfrucht');
   await page.locator('[data-eigen-anlegen]').click();
   await page.getByLabel('Energie (kcal)').fill('60');
   await page.getByRole('button', { name: 'Ja, als eigene Zutat anlegen' }).click();

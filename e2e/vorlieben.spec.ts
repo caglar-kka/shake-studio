@@ -241,7 +241,7 @@ test('Rezepte und Mixer bleiben unverändert', async ({ page }) => {
   await page.goto('/#/rezept/vanille-bananen-shake');
   await expect(page.locator('.ingredient-row__name', { hasText: 'Banane' })).toBeVisible();
   await page.goto('/#/mixer');
-  await page.getByRole('searchbox', { name: 'Zutat suchen' }).fill('Banane');
+  await page.getByRole('combobox', { name: 'Zutat suchen' }).fill('Banane');
   await expect(page.locator('.mixer-treffer .kachel', { hasText: 'Banane' }).first()).toBeVisible();
 });
 

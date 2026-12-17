@@ -41,6 +41,8 @@ export interface IdeasOptions {
   filter: readonly EuGroup[];
   /** false: Der gespeicherte Allergenfilter ist nicht lesbar. */
   filterReadable: boolean;
+  /** Unbekannte Zutat als eigene Zutat anlegen; danach geht es zu den Ideen zurück, die Zutat ist gewählt. */
+  create(name: string): void;
   /** „Im Mixer anpassen“. */
   adjust(ingredients: { foodId: string; amount: number }[]): void;
   /** Geschmacksvorlieben; `prefsReadable` false: gespeichert, aber nicht lesbar. */
@@ -68,6 +70,13 @@ export function resetIdeas(): void {
   state.chosen.clear();
   state.result = null;
   state.page = 0;
+}
+
+/** Wählt eine Zutat in „Nach Zutaten“ vor, zum Beispiel eine gerade angelegte eigene Zutat. */
+export function chooseIdeaIngredient(id: string): void {
+  state.tab = 1;
+  state.result = null;
+  state.chosen.add(id);
 }
 
 const shortName = (food: Food) => food.name.de;
@@ -242,7 +251,17 @@ export function ideasView(options: IdeasOptions): Node[] {
       if (found.status === 'mehrere') clarify.append(el('div', { class: 'stack mix-limit', role: 'alert' }, el('p', {}, t('ideen.zutaten.mehrere', token)), pick(found.candidates)));
       else if (found.status === 'meintest') clarify.append(el('div', { class: 'stack mix-limit', role: 'alert' }, el('p', {}, t('ideen.zutaten.aehnlich', token)), pick(found.suggestions)));
       else if (found.status === 'ausgeblendet') clarify.append(el('p', { class: 'mix-limit', role: 'alert' }, t('ideen.zutaten.ausgeblendet', token)));
-      else clarify.append(el('p', { class: 'mix-limit', role: 'alert' }, t('ideen.zutaten.unbekannt', token), ' ', el('a', { href: CUSTOM_HREF }, t('eigen.titel'))));
+      else {
+        // Nichts wird still angelegt: Die Taste führt zum Formular, das erst noch bestätigt wird; danach geht es hierher zurück.
+        const create = el('button', { class: 'btn btn--secondary btn--block', type: 'button', 'data-eigen-anlegen': '' }, t('mixer.suche.eigene', token));
+        create.addEventListener('click', () => {
+          state.text = splitTokens(state.text).filter((entry) => entry.toLowerCase() !== token.toLowerCase()).join(', ');
+          options.create(token);
+        });
+        clarify.append(
+          el('div', { class: 'stack mix-limit', role: 'alert' }, el('p', {}, t('ideen.zutaten.unbekannt', token), ' ', el('a', { href: CUSTOM_HREF }, t('eigen.titel'))), create),
+        );
+      }
     }
     state.text = rest.join(', ');
     textInput.value = state.text;

@@ -7,7 +7,7 @@ const eigene = (page: Page) =>
 
 test('Tippfehler fragt nach, statt still zu übernehmen', async ({ page }) => {
   await starte(page, '#/mixer');
-  const suche = page.getByRole('searchbox', { name: 'Zutat suchen' });
+  const suche = page.getByRole('combobox', { name: 'Zutat suchen' });
   await suche.fill('Bannane');
   await expect(page.getByText('Meintest du:')).toBeVisible();
   await page.locator('[data-meintest="banane"]').click();
@@ -17,7 +17,7 @@ test('Tippfehler fragt nach, statt still zu übernehmen', async ({ page }) => {
 
 test('Unbekanntes wird erst nach ausdrücklicher Bestätigung angelegt', async ({ page }) => {
   await starte(page, '#/mixer');
-  await page.getByRole('searchbox', { name: 'Zutat suchen' }).fill('Drachenfrucht');
+  await page.getByRole('combobox', { name: 'Zutat suchen' }).fill('Drachenfrucht');
   await page.locator('[data-eigen-anlegen]').click();
   await expect(page.getByText('„Drachenfrucht“ steht nicht in der Zutatenliste.')).toBeVisible();
   // Noch nichts angelegt.
@@ -59,7 +59,7 @@ test('Jeder Allergenfilter blendet eine eigene Zutat aus', async ({ page }) => {
   await page.getByRole('button', { name: 'Speichern', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Eigene Zutaten' })).toBeVisible();
   await page.goto('/#/mixer');
-  const suche = page.getByRole('searchbox', { name: 'Zutat suchen' });
+  const suche = page.getByRole('combobox', { name: 'Zutat suchen' });
   await suche.fill('Teigmasse');
   await expect(page.locator('.mixer-treffer .kachel', { hasText: 'Teigmasse' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Allergene' }).click();

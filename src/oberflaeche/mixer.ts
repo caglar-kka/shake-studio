@@ -21,7 +21,7 @@ import { loadIntoMixer, mergeEdit, type Gap } from '../kern/uebernehmen';
 import { NAME_MAX } from '../kern/name';
 import type { ScaledIngredient } from '../kern/portion';
 import type { SavedShake, ShakeIngredient } from '../kern/shakes';
-import { lookupFood } from '../kern/zutatensuche';
+import { lookupFood, suggestFoods } from '../kern/zutatensuche';
 import { frozenIfHintBox, hintBox, mixAllergens, nutrientRows } from './detail';
 import { el, icon, type IconName } from './dom';
 import { discardPhoto, photoChoice, photoImage, type PhotoChoice } from './foto';
@@ -33,6 +33,7 @@ import { CUSTOM_HREF, MIXER_DONE_HREF, MIXER_HREF, shakeHref, SHAKES_HREF } from
 import { shareButton } from './teilen';
 import { shareText } from './teilen-text';
 import { formatNumber, t, type TextKey } from './texte';
+import { suggestionList } from './vorschlagsliste';
 import { assumptions, gramText, kcalText, nutritionOf } from './werte';
 import { picture } from './zutatenbild';
 
@@ -552,7 +553,20 @@ export function mixerView(
     hiddenNote.textContent = query !== '' && hidden > 0 ? t('mixer.suche.ausgeblendet', hidden) : '';
   };
   input.addEventListener('input', search);
+  // Vorschläge zum Antippen wie auf der Startseite; der Allergenfilter blendet auch hier aus.
+  // `filter` wird beim Ändern des Filters ersetzt, daher bei jeder Suche neu gelesen.
+  const suggestions = suggestionList(input, {
+    id: 'mixer',
+    query: () => input.value ?? '',
+    find: (text) => suggestFoods(foods, text, filter),
+    label: (food) => food.name.de,
+    pick: (food) => {
+      input.value = food.name.de;
+      search();
+    },
+  });
   // „Suchen“ auf der Tastatur schließt sie; gefiltert ist schon beim Tippen.
+  // Die Vorschlagsliste hängt ihren Tastendruck zuerst an und fängt Eingabe bei gewähltem Vorschlag ab.
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') input.blur();
   });
@@ -627,6 +641,7 @@ export function mixerView(
       infoLink(),
     ),
     el('div', { class: 'mixer-suchfeld' }, input, filterButton),
+    suggestions,
     el('p', { class: 'mixer-links' }, el('a', { href: CUSTOM_HREF }, t('eigen.titel'))),
     ...problems.map((key) => el('p', { class: 'mix-limit', role: 'alert', 'data-mixer-problem': key }, t(key))),
     filterNote,

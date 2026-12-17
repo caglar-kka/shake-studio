@@ -43,7 +43,7 @@ import { customFormView, customListView } from './eigene-zutaten';
 import generatorJson from '../inhalte/generator.json';
 import templatesJson from '../inhalte/vorlagen.json';
 import { parseGeneratorData, parseTemplates, type GeneratorData, type TemplateData } from '../kern/generator';
-import { ideasView, resetIdeas } from './ideen';
+import { chooseIdeaIngredient, ideasView, resetIdeas } from './ideen';
 import { registerCustomNutrition } from './werte';
 import type { Photo, PhotoEntry } from '../kern/foto';
 import { photoSection, preparePhoto, releasePhotoUrls, type PhotoActions } from './foto';
@@ -513,6 +513,8 @@ function restorePosition(initial: boolean): void {
 
 /** Der in der Mixer-Suche nicht gefundene Begriff, mit dem das Formular „Neue eigene Zutat“ beginnt. */
 let pendingCustomName: string | null = null;
+/** Wohin es nach dem Anlegen, Übernehmen oder Abbrechen zurückgeht: zum Mixer oder zu den Ideen. */
+let pendingCustomBack: typeof MIXER_HREF | typeof IDEAS_HREF = MIXER_HREF;
 
 const CUSTOM_PROBLEMS = {
   defekt: 'speicher.gesperrt',
@@ -574,37 +576,45 @@ async function renderCustoms(initial: boolean, notice?: string): Promise<void> {
           const result = existing ? await userStore.updateCustom(existing.id, input) : await userStore.addCustom(input);
           if (!result.ok) return CUSTOM_PROBLEMS[result.reason];
           const backToMixer = pendingCustomName !== null;
+          const backTo = pendingCustomBack;
           pendingCustomName = null;
+          pendingCustomBack = MIXER_HREF;
           await loadCustoms();
-          // Eine neu angelegte Zutat ist gleich im Mixer ausgewählt (eine Schrittweite).
+          // Eine neu angelegte Zutat ist gleich gewählt: im Mixer mit einer Schrittweite, in den Ideen als gewählte Zutat.
           if (backToMixer && 'custom' in result) {
             const created = customToFood(result.custom);
-            if (created.mixer) {
+            if (backTo === IDEAS_HREF) chooseIdeaIngredient(created.id);
+            else if (created.mixer) {
               draft.mix = changeAmount(draft.mix, created, 1, mixFoods());
               if (draft.mix.has(created.id)) rememberFood(created.id);
               keepDraft();
             }
           }
-          history.replaceState(null, '', backToMixer ? MIXER_HREF : CUSTOM_HREF);
+          history.replaceState(null, '', backToMixer ? backTo : CUSTOM_HREF);
           render();
           announce('eigen.gespeichert');
           return null;
         },
         useExisting: (food) => {
           // Die Person nimmt die vorhandene Zutat: Beim Anlegen kommt sie in den Mixer, beim Bearbeiten ändert sich nichts.
-          if (!existing && food.mixer) {
+          const backTo = pendingCustomBack;
+          if (!existing && backTo === IDEAS_HREF) chooseIdeaIngredient(food.id);
+          else if (!existing && food.mixer) {
             draft.mix = changeAmount(draft.mix, food, 1, mixFoods());
             if (draft.mix.has(food.id)) rememberFood(food.id);
             keepDraft();
           }
           const backToMixer = pendingCustomName !== null || !existing;
           pendingCustomName = null;
-          location.hash = backToMixer ? MIXER_HREF : CUSTOM_HREF;
+          pendingCustomBack = MIXER_HREF;
+          location.hash = backToMixer ? backTo : CUSTOM_HREF;
         },
         cancel: () => {
           const backToMixer = pendingCustomName !== null;
+          const backTo = pendingCustomBack;
           pendingCustomName = null;
-          location.hash = backToMixer ? MIXER_HREF : CUSTOM_HREF;
+          pendingCustomBack = MIXER_HREF;
+          location.hash = backToMixer ? backTo : CUSTOM_HREF;
         },
       }),
     );
@@ -647,6 +657,11 @@ async function renderIdeas(initial: boolean): Promise<void> {
       filterReadable: allergenFilter.status === 'ok',
       prefs: prefs.prefs,
       prefsReadable: prefs.status === 'ok',
+      create: (name) => {
+        pendingCustomName = name;
+        pendingCustomBack = IDEAS_HREF;
+        location.hash = CUSTOM_NEW_HREF;
+      },
       adjust: (ingredients) => void loadToMixer(ingredients, { name: t('ideen.mixer.name'), portion: false }),
     }),
   );
@@ -758,6 +773,7 @@ function renderMixer(initial: boolean): void {
       onCancelEdit: cancelEdit,
       onCreate: (name) => {
         pendingCustomName = name;
+        pendingCustomBack = MIXER_HREF;
         location.hash = CUSTOM_NEW_HREF;
       },
       problems: [
@@ -825,7 +841,10 @@ function render(initial = false): void {
     return;
   }
 
-  if (location.hash !== CUSTOM_NEW_HREF) pendingCustomName = null;
+  if (location.hash !== CUSTOM_NEW_HREF) {
+    pendingCustomName = null;
+    pendingCustomBack = MIXER_HREF;
+  }
   if (isCustomHash(location.hash)) {
     openedRecipe = null;
     void renderCustoms(initial);
