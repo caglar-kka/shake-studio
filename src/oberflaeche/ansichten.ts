@@ -1,4 +1,6 @@
 import legal from 'virtual:rechtliches';
+import ueber from 'virtual:ueber';
+import { aboutSection } from './ueber';
 import { version } from '../../package.json';
 import naehrwerte from '../inhalte/naehrwerte-bls.json';
 import { legalCards } from './rechtliches';
@@ -6,7 +8,7 @@ import { NAME_MAX } from '../kern/nutzerdaten';
 import type { Recipe } from '../kern/rezepte';
 import type { Backup } from '../kern/sicherung';
 import { el, icon, type IconName } from './dom';
-import { installGuide, isStandalone } from './installation';
+import { installContent, isStandalone } from './installation';
 import { filterNote } from './markierung';
 import { OVERVIEW_HREF, PREFS_HREF } from './routen';
 import { t, type TextKey } from './texte';
@@ -117,8 +119,6 @@ export function sources(): HTMLElement {
   );
 }
 
-const pair = (term: TextKey, value: string) => el('div', { class: 'kv' }, el('dt', {}, t(term)), el('dd', {}, value));
-
 export interface InfoActions {
   saveName(name: string): Promise<string | null>;
   deleteData(): Promise<boolean>;
@@ -197,12 +197,10 @@ export function infoView(name: string, actions: InfoActions): Node[] {
   return [
     el('h1', { tabindex: '-1' }, t('info.titel')),
     infoCard('user', 'name.titel', form),
-    foldedCard(
-      'download',
-      'install.titel',
-      ...(isStandalone() ? [el('p', {}, t('install.schon'))] : []),
-      installGuide('info'),
-    ),
+    // In der installierten App kein Vorschlag, nur der Satz; sonst die Auswahl mit Anleitung.
+    isStandalone()
+      ? infoCard('download', 'install.titel', ...installContent('info'))
+      : foldedCard('download', 'install.titel', ...installContent('info')),
     infoCard(
       'lightbulb',
       'vorlieben.titel',
@@ -221,16 +219,8 @@ export function infoView(name: string, actions: InfoActions): Node[] {
     ...legalCards(legal),
     backupCard(actions, (next) => (input.value = next)),
     infoCard('trash', 'loeschen.titel', el('p', {}, t('loeschen.text')), remove),
-    infoCard(
-      'hard-drive',
-      'info.version.titel',
-      el(
-        'dl',
-        {},
-        pair('info.version.app', t('info.version.wert', version)),
-        pair('info.version.daten', t('info.version.daten.wert')),
-      ),
-    ),
+    infoCard('hard-drive', 'info.version.titel', el('p', {}, t('info.version.daten.wert'))),
+    aboutSection(version, ueber.name),
   ];
 }
 

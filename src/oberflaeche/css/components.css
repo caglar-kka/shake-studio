@@ -157,7 +157,11 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .segmented label { flex: 1 1 0; display: flex; align-items: center; justify-content: center; min-height: var(--touch-min); padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); font-size: var(--font-size-label); font-weight: var(--font-weight-medium); text-align: center; cursor: pointer; }
 .segmented input:checked + label { background: var(--color-primary); color: var(--color-on-primary); font-weight: var(--font-weight-semibold); }
 .segmented input:focus-visible + label { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+/* Fünf Geräte untereinander: Auch bei 200 % Schrift und 320 px bleibt jede Beschriftung ganz. */
+.segmented--stack { flex-direction: column; border-radius: var(--radius-card); }
+.segmented.segmented--stack label { flex: none; justify-content: flex-start; text-align: left; }
 .install-steps { display: flex; flex-direction: column; gap: var(--space-3); }
+.install-steps--list { list-style: none; padding: 0; margin: 0; }
 .install-step { display: flex; gap: var(--space-3); align-items: flex-start; }
 .install-step__num { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-weight: var(--font-weight-bold); font-size: var(--font-size-label); }
 .install-step__text { min-width: 0; }

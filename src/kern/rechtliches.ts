@@ -55,6 +55,30 @@ export function parseProvider(text: string): { provider: Provider | null; missin
   return { provider: missing.length === 0 ? values : null, missing };
 }
 
+/** Nur der Name aus anbieter.txt (für „Über Shake-Studio“); leer, wenn er fehlt. Die übrigen Angaben spielen dafür keine Rolle. */
+export function parseProviderName(text: string): string {
+  for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
+    const match = /^\s*([^#=]+?)\s*=(.*)$/.exec(line);
+    if (match && KEYS[match[1]!.toLowerCase()] === 'name') return match[2]!.trim();
+  }
+  return '';
+}
+
+/**
+ * Prüfung für den Release-Build („vite build --mode release“): Fehlt eine Pflichtangabe in anbieter.txt, bricht er ab.
+ * Gibt die Meldung zurück, die erklärt, was fehlt; null, wenn alles da ist.
+ */
+export function releaseProblem(text: string | null): string | null {
+  const { missing } = parseProvider(text ?? '');
+  if (text !== null && missing.length === 0) return null;
+  const list = (text === null ? REQUIRED.map(({ label }) => label) : missing).join(', ');
+  return (
+    `Release-Build abgebrochen: In anbieter.txt ${text === null ? 'fehlt die Datei oder sie ist nicht lesbar. Nötig sind' : 'fehlt oder ist ungültig:'} ${list}. ` +
+    'Trage die Angaben in anbieter.txt ein (je Zeile „Name = …“, „Strasse = …“, „PLZ = …“, „Ort = …“, „E-Mail = …“) und baue erneut. ' +
+    'Der normale Build („npm run build“) bleibt davon unberührt.'
+  );
+}
+
 const PLACEHOLDERS: Record<string, keyof Provider> = {
   '[VORNAME NACHNAME]': 'name',
   '[STRASSE, HAUSNUMMER]': 'street',

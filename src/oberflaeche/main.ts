@@ -927,6 +927,7 @@ function showWelcome(): void {
             render();
             if (!result.ok) saved(result);
           };
+          // Der Schritt kommt nur hier vor und nur einmal: „welcomed“ ist schon gespeichert, auch nach „Später“.
           if (isStandalone()) proceed();
           else showInstall(proceed);
         });

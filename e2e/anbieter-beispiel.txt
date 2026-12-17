@@ -1,0 +1,3 @@
+﻿# Erfundene Angabe nur für die Browsertests (Name fuer Ueber Shake-Studio). Die uebrigen Pflichtangaben fehlen absichtlich: Impressum und Datenschutz bleiben ausgeblendet.
+Name = Max Beispiel
+

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vitest run && vite build",
+    "build:release": "tsc --noEmit && vitest run && vite build --mode release",
     "preview": "vite preview",
     "test": "vitest run",
     "test:browser": "playwright test"
