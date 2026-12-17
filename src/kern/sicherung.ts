@@ -67,8 +67,8 @@ export interface Backup {
 
 export type BackupResult =
   | { ok: true; backup: Backup }
-  /** kaputt: nicht lesbar oder unvollständig. fremd: andere Datei. neuer: Format einer späteren App-Version. */
-  | { ok: false; reason: 'kaputt' | 'fremd' | 'neuer' };
+  /** kaputt: nicht lesbar oder unvollständig. zugross: über der Höchstgröße. fremd: andere Datei. neuer: Format einer späteren App-Version. */
+  | { ok: false; reason: 'kaputt' | 'zugross' | 'fremd' | 'neuer' };
 
 export function createBackup(
   data: UserData,
@@ -130,8 +130,8 @@ function parsePhotos(value: unknown, shakes: readonly SavedShake[]): PhotoEntry[
 
 /** Strenge Prüfung: Es wird nichts repariert und nichts teilweise übernommen. */
 export function parseBackup(text: string): BackupResult {
-  const fail = (reason: 'kaputt' | 'fremd' | 'neuer'): BackupResult => ({ ok: false, reason });
-  if (text.length > BACKUP_MAX_BYTES) return fail('kaputt');
+  const fail = (reason: 'kaputt' | 'zugross' | 'fremd' | 'neuer'): BackupResult => ({ ok: false, reason });
+  if (text.length > BACKUP_MAX_BYTES) return fail('zugross');
   let value: unknown;
   try {
     // Manche Editoren stellen beim Speichern eine Byte-Reihenfolge-Marke voran.

@@ -30,6 +30,8 @@ describe('Rundung der Anzeige', () => {
     [1.15, '1,2'],
     [2.3, '2,3'],
     [4.6, '4,6'],
+    [0, '0'],
+    [0.04, '0'],
   ])('zeigt %s g Omega-3 als %s', (grams, shown) => {
     expect(formatOmega3(grams)).toBe(shown);
   });

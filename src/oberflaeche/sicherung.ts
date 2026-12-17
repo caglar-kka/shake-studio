@@ -35,6 +35,7 @@ export async function deliver(file: File, target: ShareTarget, save: (file: File
 
 const REJECTED = {
   kaputt: 'sicherung.kaputt',
+  zugross: 'sicherung.zugross',
   fremd: 'sicherung.fremd',
   neuer: 'sicherung.neuer',
 } as const satisfies Record<string, TextKey>;
@@ -48,7 +49,7 @@ export async function restore(
   confirm: (backup: Backup) => Promise<boolean>,
   apply: (backup: Backup) => Promise<SaveResult>,
 ): Promise<TextKey | null> {
-  if (file.size > BACKUP_MAX_BYTES) return REJECTED.kaputt;
+  if (file.size > BACKUP_MAX_BYTES) return REJECTED.zugross;
   let text: string;
   try {
     text = await file.text();
@@ -61,5 +62,6 @@ export async function restore(
   const result = await apply(parsed.backup);
   if (result.ok) return 'sicherung.wiederhergestellt';
   if (result.reason === 'foto') return 'sicherung.fotofehler';
-  return result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler';
+  if (result.reason === 'defekt') return 'speicher.gesperrt';
+  return result.reason === 'platz' ? 'speicher.voll' : 'speicher.fehler';
 }

@@ -202,13 +202,15 @@ export interface MixerOptions {
   onCancelEdit?: () => void;
   /** Die Person will den gesuchten, unbekannten Begriff als eigene Zutat anlegen (erst im Formular bestätigt). */
   onCreate?: (name: string) => void;
+  /** Gespeicherte Daten, die nicht lesbar sind: Der Mixer sagt es, damit „Speichern“ nicht überrascht. */
+  problems?: readonly ('mixer.problem.eigene' | 'mixer.problem.shakes')[];
 }
 
 /** Die Zusammenstellung. `bar` steht unten am Bildschirm. */
 export function mixerView(
   draft: Draft,
   foods: readonly Food[],
-  { filter: initialFilter = [], recent = [], onFilter, onUsed, onChange, onCancelEdit, onCreate }: MixerOptions = {},
+  { filter: initialFilter = [], recent = [], onFilter, onUsed, onChange, onCancelEdit, onCreate, problems = [] }: MixerOptions = {},
 ): { content: Node[]; bar: HTMLElement } {
   let filter = [...initialFilter];
   const graphic = mixerGraphic();
@@ -626,6 +628,7 @@ export function mixerView(
     ),
     el('div', { class: 'mixer-suchfeld' }, input, filterButton),
     el('p', { class: 'mixer-links' }, el('a', { href: CUSTOM_HREF }, t('eigen.titel'))),
+    ...problems.map((key) => el('p', { class: 'mix-limit', role: 'alert', 'data-mixer-problem': key }, t(key))),
     filterNote,
     notice,
     warning,
@@ -767,12 +770,30 @@ export function summaryView(
     type: 'text',
     maxlength: String(NAME_MAX),
     autocomplete: 'off',
+    'aria-describedby': 'shake-name-hinweis shake-name-grenze',
     // Ein leer gelassener Name ändert beim Bearbeiten nichts.
     placeholder: original?.name ?? t('shakes.standardname'),
   });
   input.value = draft.name;
+  // Die Grenze steht immer da; erreicht oder überschritten wird sie zusätzlich gemeldet, nie still.
+  const limitHint = el('span', { class: 'field__hint', id: 'shake-name-hinweis' }, t('mixer.name.hinweis', NAME_MAX));
+  const limitNote = el('span', { class: 'field__hint', id: 'shake-name-grenze', role: 'status', 'data-name-grenze': '' });
+  let pastedTooLong = false;
+  const showLimit = (): void => {
+    if (pastedTooLong) limitNote.textContent = t('mixer.name.zulang', NAME_MAX);
+    // Wie maxlength in UTF-16-Einheiten gezählt: Das Feld nimmt dann nichts mehr an, auch bei Emoji.
+    else limitNote.textContent = input.value.length >= NAME_MAX ? t('mixer.name.grenze', NAME_MAX) : '';
+  };
+  showLimit();
+  input.addEventListener('paste', (event) => {
+    const pasted = (event as ClipboardEvent).clipboardData?.getData('text') ?? '';
+    const selected = (input.selectionEnd ?? 0) - (input.selectionStart ?? 0);
+    pastedTooLong = input.value.length - selected + pasted.length > NAME_MAX;
+  });
   input.addEventListener('input', () => {
     draft.name = input.value;
+    showLimit();
+    pastedTooLong = false;
     onChange?.();
   });
   const facts = el('div', { class: 'stack' });
@@ -813,7 +834,7 @@ export function summaryView(
     'form',
     { class: 'stack' },
     ...gapNotice(draft, foods),
-    el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'shake-name' }, t('mixer.name')), input),
+    el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'shake-name' }, t('mixer.name')), input, limitHint, limitNote),
     ...(photo ? [photo] : []),
     ...(switches.length > 0 ? [el('ul', { class: 'mix-list' }, ...switches)] : []),
     facts,

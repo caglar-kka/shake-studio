@@ -54,14 +54,27 @@ export type LoadResult =
   | { status: 'defekt'; data: UserData };
 
 /** foto: Die Fotos ließen sich nicht speichern; es wurde nichts geändert. */
-export type SaveResult = { ok: true; data: UserData } | { ok: false; reason: 'defekt' | 'speicher' | 'foto' };
+export type SaveResult = { ok: true; data: UserData } | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'foto' };
 
-export type PhotoResult = { ok: true } | { ok: false; reason: 'defekt' | 'speicher' | 'fehlt' };
+/** platz: Der Speicher ist voll (QuotaExceededError). speicher: jeder andere Fehler beim Schreiben. */
+export type PhotoResult = { ok: true } | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'fehlt' };
 
 /** `photoLeft`: Der Shake ist gelöscht, sein Foto ließ sich noch nicht entfernen. */
 export type DeleteShakeResult =
   | { ok: true; data?: UserData; photoLeft?: true }
-  | { ok: false; reason: 'defekt' | 'speicher' };
+  | { ok: false; reason: 'defekt' | 'speicher' | 'platz' };
+
+/** Der Browser meldet, dass der Speicher voll ist (Firefox älter: NS_ERROR_DOM_QUOTA_REACHED). */
+export function isStorageFull(error: unknown): boolean {
+  const name = typeof error === 'object' && error !== null && 'name' in error ? (error as { name: unknown }).name : null;
+  return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED';
+}
+
+/** Der Grund, warum ein Schreiben scheiterte: voller Speicher oder ein anderer Fehler. */
+const writeFailure = (error: unknown): { ok: false; reason: 'platz' | 'speicher' } => ({
+  ok: false,
+  reason: isStorageFull(error) ? 'platz' : 'speicher',
+});
 
 export const defaultData = (): UserData => ({ favorites: [], name: '', welcomed: false });
 
@@ -83,12 +96,12 @@ export type ShakesLoad = { status: 'ok' | 'defekt'; shakes: SavedShake[] };
 export type ShakeResult =
   | { ok: true; shake: SavedShake }
   /** voll: Höchstzahl gespeicherter Shakes erreicht. */
-  | { ok: false; reason: 'defekt' | 'speicher' | 'voll' };
+  | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'voll' };
 
 export type UpdateResult =
   | { ok: true; shake: SavedShake }
   /** fehlt: gelöscht. geaendert: seit dem Laden anders gespeichert; nichts überschrieben. */
-  | { ok: false; reason: 'defekt' | 'speicher' | 'fehlt' | 'geaendert' };
+  | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'fehlt' | 'geaendert' };
 
 export function parseStoredShakes(raw: string | null): ShakesLoad {
   if (raw === null) return { status: 'ok', shakes: [] };
@@ -112,7 +125,7 @@ export type CustomsLoad = { status: 'ok' | 'defekt'; customs: CustomFood[] };
 export type CustomResult =
   | { ok: true; custom: CustomFood }
   /** ungueltig: Die Eingabe stimmt nicht. fehlt: gelöscht. voll: Höchstzahl erreicht. */
-  | { ok: false; reason: 'defekt' | 'speicher' | 'voll' | 'ungueltig' | 'fehlt' };
+  | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'voll' | 'ungueltig' | 'fehlt' };
 
 export function parseStoredCustoms(raw: string | null): CustomsLoad {
   if (raw === null) return { status: 'ok', customs: [] };
@@ -156,7 +169,7 @@ export type PrefsLoad = { status: 'ok' | 'defekt'; prefs: Prefs };
 
 export type PrefsResult =
   | { ok: true; prefs: Prefs }
-  | { ok: false; reason: 'defekt' | 'speicher' | 'andere' | 'voll' };
+  | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'andere' | 'voll' };
 
 export function parseStoredPrefs(raw: string | null): PrefsLoad {
   if (raw === null) return { status: 'ok', prefs: emptyPrefs() };
@@ -216,8 +229,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
       const data = apply(current.data);
       try {
         await store.set(DATA_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...data }));
-      } catch {
-        return { ok: false, reason: 'speicher' };
+      } catch (error) {
+        return writeFailure(error);
       }
       return { ok: true, data };
     });
@@ -238,14 +251,14 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
     }
   };
 
-  /** Schreibt die Liste nur, wenn sie beim nächsten Lesen wieder gültig wäre. */
-  const writeCustoms = async (customs: CustomFood[]): Promise<boolean> => {
-    if (!parseCustomFoods(customs)) return false;
+  /** Schreibt die Liste nur, wenn sie beim nächsten Lesen wieder gültig wäre; sonst der Grund des Scheiterns. */
+  const writeCustoms = async (customs: CustomFood[]): Promise<null | 'speicher' | 'platz'> => {
+    if (!parseCustomFoods(customs)) return 'speicher';
     try {
       await store.set(CUSTOM_KEY, serializeCustoms(customs));
-      return true;
-    } catch {
-      return false;
+      return null;
+    } catch (error) {
+      return writeFailure(error).reason;
     }
   };
 
@@ -274,8 +287,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
       if (!result.ok) return result;
       try {
         await store.set(PREFS_KEY, serializePrefs(result.prefs));
-      } catch {
-        return { ok: false, reason: 'speicher' };
+      } catch (error) {
+        return writeFailure(error);
       }
       return result;
     });
@@ -332,7 +345,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
           created: now.toISOString(),
           ...checked.value,
         };
-        return (await writeCustoms([...current.customs, custom])) ? { ok: true, custom } : { ok: false, reason: 'speicher' };
+        const failed = await writeCustoms([...current.customs, custom]);
+        return failed ? { ok: false, reason: failed } : { ok: true, custom };
       }),
     /** Ändert Name, Einheit, Allergene und Werte; ID und Zeitpunkt bleiben, damit Shakes die Zutat behalten. */
     updateCustom: (id: string, input: CustomInput): Promise<CustomResult> =>
@@ -345,20 +359,20 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         if (!stored) return { ok: false, reason: 'fehlt' };
         const custom: CustomFood = { ...stored, ...checked.value };
         const next = current.customs.map((entry) => (entry === stored ? custom : entry));
-        return (await writeCustoms(next)) ? { ok: true, custom } : { ok: false, reason: 'speicher' };
+        const failed = await writeCustoms(next);
+        return failed ? { ok: false, reason: failed } : { ok: true, custom };
       }),
     /**
      * Entfernt nur die Zutat. Gespeicherte Shakes werden nie angefasst; sie führen die Zutat
      * danach als unbekannt.
      */
-    deleteCustom: (id: string): Promise<{ ok: true } | { ok: false; reason: 'defekt' | 'speicher' | 'fehlt' }> =>
+    deleteCustom: (id: string): Promise<{ ok: true } | { ok: false; reason: 'defekt' | 'speicher' | 'platz' | 'fehlt' }> =>
       enqueue(async () => {
         const current = await loadCustoms();
         if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
         if (!current.customs.some((entry) => entry.id === id)) return { ok: false, reason: 'fehlt' };
-        return (await writeCustoms(current.customs.filter((entry) => entry.id !== id)))
-          ? { ok: true }
-          : { ok: false, reason: 'speicher' };
+        const failed = await writeCustoms(current.customs.filter((entry) => entry.id !== id));
+        return failed ? { ok: false, reason: failed } : { ok: true };
       }),
     cleanupPhotos: (): Promise<void> => enqueue(prunePhotos),
     /** Nur zu einem vorhandenen Shake; er selbst wird dabei nicht angefasst. */
@@ -369,8 +383,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         if (!current.shakes.some((shake) => shake.id === id)) return { ok: false, reason: 'fehlt' };
         try {
           await photos.set(id, photo);
-        } catch {
-          return { ok: false, reason: 'speicher' };
+        } catch (error) {
+          return writeFailure(error);
         }
         return { ok: true };
       }),
@@ -446,8 +460,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         if (!parseShakes([shake])) return { ok: false, reason: 'speicher' };
         try {
           await store.set(SHAKES_KEY, serializeShakes([...current.shakes, shake]));
-        } catch {
-          return { ok: false, reason: 'speicher' };
+        } catch (error) {
+          return writeFailure(error);
         }
         return { ok: true, shake };
       }),
@@ -470,8 +484,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         if (!parseShakes([shake])) return { ok: false, reason: 'speicher' };
         try {
           await store.set(SHAKES_KEY, serializeShakes(current.shakes.map((entry) => (entry === stored ? shake : entry))));
-        } catch {
-          return { ok: false, reason: 'speicher' };
+        } catch (error) {
+          return writeFailure(error);
         }
         return { ok: true, shake };
       }),
@@ -482,8 +496,8 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
         if (current.status === 'defekt') return { ok: false, reason: 'defekt' };
         try {
           await store.set(SHAKES_KEY, serializeShakes(current.shakes.filter((shake) => shake.id !== id)));
-        } catch {
-          return { ok: false, reason: 'speicher' };
+        } catch (error) {
+          return writeFailure(error);
         }
         const left = await removeOwn(id);
         const user = await load();
@@ -552,13 +566,13 @@ export function createUserStore(store: KeyValueStore, photos: PhotoStore = noPho
             await store.set(key, value);
             written.push([key, previous]);
           }
-        } catch {
+        } catch (error) {
           // Ganz oder gar nicht: schon ersetzte Einträge zurückschreiben.
           for (const [key, previous] of written) {
             await (previous === null ? store.remove(key) : store.set(key, previous)).catch(() => undefined);
           }
           if (previousPhotos) await photos.replaceAll(previousPhotos).catch(() => undefined);
-          return { ok: false, reason: 'speicher' };
+          return writeFailure(error);
         }
         if (backup.shakes && !backup.fotos) await prunePhotos();
         return { ok: true, data };

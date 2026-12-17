@@ -1,3 +1,16 @@
+# Noch ohne neue Versionsnummer: Korrekturen nach dem Prüfbericht
+
+Stand: 17.12.2026. Nur lokal committet, nicht gepusht. Keine neuen Funktionen.
+
+- Warnsatz zum nicht lesbaren Allergenfilter ist ein vollständiger Satz („… im Mixer unter „Allergene“ neu.“).
+- Voller Speicher (Fehler `QuotaExceededError`) heißt überall „Nicht gespeichert: Der Speicher ist voll.“, auch bei den Vorlieben. Alle anderen Schreibfehler behalten die allgemeinere Meldung. Filter und Mixer-Zwischenstand melden weiter die allgemeine Fassung („voll oder nicht verfügbar“), weil dort nur Ja oder Nein zurückkommt.
+- Shake-Name: Die Grenze (30 Zeichen) steht unter dem Feld, das Erreichen und ein zu langes Einfügen werden gemeldet. Ein zu langer Name (etwa aus einem alten Zwischenstand) wird nicht gespeichert, statt ihn still zu kürzen. Offen: Der Name einer Kopie wird weiter gekürzt, damit „ (Kopie)“ hineinpasst; das Ergebnis ist danach sichtbar.
+- Zu große Sicherungsdatei: „Diese Datei ist zu groß“ statt „beschädigt“.
+- Omega-3 mit null Gramm: „0 g“.
+- Der Mixer warnt, wenn gespeicherte Shakes oder eigene Zutaten nicht lesbar sind. Speichern überschreibt in diesem Zustand nichts (getestet).
+- Ideen: Richtungen, die die App nicht von sich aus vorschlagen kann (Frisch, Kaffee, Grün), samt Erklärsatz ausgeblendet; „Nach Zutaten“ bleibt unverändert.
+- `public/version.json`: kurze Liste der neuen Punkte seit 0.7.0, ohne Doppelte; Versionsnummer unverändert.
+
 # Noch ohne neue Versionsnummer: Generator-Oberfläche (Teil 5)
 
 Stand: 17.12.2026. Nur lokal committet, nicht gepusht.

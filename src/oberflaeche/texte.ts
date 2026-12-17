@@ -12,9 +12,10 @@ export function formatNumber(value: number): string {
 
 const oneDecimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
 
-/** Omega-3 immer mit genau einer Dezimale. */
+/** Omega-3 mit genau einer Dezimale; null Gramm wie bei den anderen Werten als „0“. */
 export function formatOmega3(grams: number): string {
-  return oneDecimal.format(roundForDisplay(grams));
+  const rounded = roundForDisplay(grams);
+  return rounded === 0 ? '0' : oneDecimal.format(rounded);
 }
 
 export function t(key: TextKey, n?: number | string): string {

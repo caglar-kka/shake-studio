@@ -1,13 +1,13 @@
 {
   "version": "0.8.0",
   "aenderungen": [
-    "Neu: Shake-Ideen. Die App stellt Ideen nach Geschmack oder nach Zutaten zusammen. Automatische Idee, nicht erprobt, fachlich nicht geprüft.",
+    "Neu: Shake-Ideen, nach Geschmack oder nach Zutaten. Automatische Ideen, nicht erprobt, fachlich nicht geprüft.",
+    "Neu: Vorlieben für die Ideen: „Mag ich besonders“ und „Nicht vorschlagen“.",
     "Neu: Eigene Zutaten anlegen. Deine Angaben sind ungeprüft.",
-    "Neue Suche: „Meintest du …?“ bei Tippfehlern.",
-    "Neu: Zu jedem eigenen Shake kannst du ein Foto speichern.",
-    "Neu: Jetzt 134 Zutaten im Shake-Mixer.",
-    "Neu: Allergenfilter.",
-    "Neue Suche: Sie versteht auch Tippfehler und andere Namen.",
-    "Neu: Eigene Shakes kannst du als Favorit merken."
+    "Neu: Eigene Shakes bearbeiten, mit Foto speichern und als Text teilen. Auch Rezepte lassen sich teilen.",
+    "Neu: Allergenfilter. Er blendet Zutaten im Mixer aus und markiert Rezepte und eigene Shakes.",
+    "Neu: Jetzt 134 Zutaten im Shake-Mixer. Die Suche versteht auch Tippfehler und andere Namen.",
+    "Neu: Eigene Shakes kannst du als Favorit merken.",
+    "Neu: Ein noch nicht gespeicherter Shake im Mixer bleibt auf deinem Gerät erhalten."
   ]
 }

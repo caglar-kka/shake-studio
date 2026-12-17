@@ -46,7 +46,7 @@ Koffein aller Zutaten wird zusammengerechnet, aber nur aus belegten Werten (`kof
 
 ## Gesperrte Richtungen
 
-Richtungen, für die keine belegte, im Mixer wählbare Zutat die passende Rolle hat (zurzeit Frisch, Kaffee, Grün), werden aus den Daten abgeleitet (`unavailableDirections`) und in „Nach Geschmack“ mit „Noch nicht verfügbar“ gekennzeichnet und nicht wählbar gemacht. „Nach Zutaten“ bleibt unverändert.
+Richtungen, für die keine belegte, im Mixer wählbare Zutat die passende Rolle hat (zurzeit Frisch, Kaffee, Grün), werden aus den Daten abgeleitet (`unavailableDirections`) und in „Nach Geschmack“ ausgeblendet, ohne Erklärsatz (Entscheidung des Auftraggebers). „Nach Zutaten“ bleibt unverändert; dort ist alles wählbar.
 
 ## Seiten
 

@@ -79,25 +79,14 @@ test('„ohne …“ hat Vorrang und wird erklärt', async ({ page }) => {
   await expect(page.locator('[data-idee-zutat="honig"]')).toHaveCount(0);
 });
 
-test('Richtungen ohne eigene Zutat sind gesperrt: Tastatur und Screenreader-Beschriftung', async ({ page }) => {
+test('Richtungen ohne eigene Zutat sind ausgeblendet, samt Erklärsatz', async ({ page }) => {
   await starte(page, '#/ideen');
-  for (const [id, name] of [['frisch', 'Frisch'], ['kaffee', 'Kaffee'], ['gruen', 'Grün']] as const) {
-    const chip = page.locator(`[data-richtung="${id}"]`);
-    await expect(chip).toHaveAttribute('aria-disabled', 'true');
-    await expect(chip).not.toHaveAttribute('aria-pressed', /.*/);
-    await expect(chip).toContainText('Noch nicht verfügbar');
-    // Der Screenreader liest Name und Grund; das Chip bleibt per Tastatur erreichbar.
-    await expect(chip).toHaveAttribute('aria-label', `${name}, noch nicht verfügbar`);
-    await expect(page.getByRole('button', { name: `${name}, noch nicht verfügbar` })).toBeVisible();
-    await chip.focus();
-    await expect(chip).toBeFocused();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Space');
-    // force: Playwright hält aria-disabled für „nicht aktiv“ und würde sonst nicht klicken.
-    await chip.click({ force: true });
-    await expect(chip).not.toHaveAttribute('aria-pressed', /.*/);
+  for (const id of ['frisch', 'kaffee', 'gruen']) {
+    await expect(page.locator(`[data-richtung="${id}"]`)).toHaveCount(0);
   }
-  // Gesperrt heißt: nichts ist gewählt, also keine Idee und keine Schätzung.
+  await expect(page.getByText('Noch nicht verfügbar')).toHaveCount(0);
+  await expect(page.getByText('noch nicht verfügbar')).toHaveCount(0);
+  // Ohne Auswahl keine Idee und keine Schätzung.
   await zeigen(page);
   await expect(page.locator('[data-ideen-problem="keine-auswahl"]')).toBeVisible();
   await expect(karten(page)).toHaveCount(0);

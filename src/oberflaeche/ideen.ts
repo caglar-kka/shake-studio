@@ -156,18 +156,11 @@ export function ideasView(options: IdeasOptions): Node[] {
 
   /* ---------- Nach Geschmack ---------- */
   const locked = unavailableDirections(data, foods);
-  const chips = DIRECTIONS.map((direction) => {
+  // Richtungen, die die App von sich aus nicht vorschlagen kann, werden nicht gezeigt (Entscheidung des Auftraggebers);
+  // über „Nach Zutaten“ bleibt jede Zutat wählbar.
+  for (const direction of locked) state.directions.delete(direction);
+  const chips = DIRECTIONS.filter((direction) => !locked.includes(direction)).map((direction) => {
     const name = data.richtungen[direction].name;
-    if (locked.includes(direction)) {
-      // aria-disabled statt disabled: Das Chip bleibt per Tab erreichbar, der Screenreader nennt den Grund; Klick und Enter tun nichts.
-      state.directions.delete(direction);
-      return el(
-        'button',
-        { class: 'chip', type: 'button', 'aria-disabled': 'true', 'aria-label': t('ideen.richtung.gesperrt.label', name), 'data-richtung': direction, 'data-gesperrt': '' },
-        name,
-        el('span', { class: 'chip__zusatz', 'aria-hidden': 'true' }, t('ideen.richtung.gesperrt')),
-      );
-    }
     const chip = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(state.directions.has(direction)), 'data-richtung': direction }, name);
     chip.addEventListener('click', () => {
       if (state.directions.has(direction)) state.directions.delete(direction);
@@ -339,7 +332,6 @@ export function ideasView(options: IdeasOptions): Node[] {
     el('h2', { id: 'ideen-richtungen' }, t('ideen.richtungen')),
     el('p', { class: 'muted' }, t('ideen.richtungen.hinweis')),
     el('div', { class: 'chip-row', role: 'group', 'aria-labelledby': 'ideen-richtungen' }, ...chips),
-    ...(locked.length > 0 ? [el('p', { class: 'muted' }, t('ideen.richtungen.gesperrt.hinweis'))] : []),
     el('div', { class: 'field' }, el('label', { class: 'field__label', for: 'ideen-wunsch' }, t('ideen.freitext')), wishInput, el('p', { class: 'field__hint', id: 'ideen-wunsch-hinweis' }, t('ideen.freitext.hinweis')), recognised),
   ];
   const byIngredients = [

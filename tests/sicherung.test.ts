@@ -60,7 +60,6 @@ describe('Sicherungsdatei', () => {
   it.each([
     ['leer', ''],
     ['abgeschnitten', backupText().slice(0, 40)],
-    ['zu groß', ' '.repeat(BACKUP_MAX_BYTES + 1)],
     ['ohne Version', withFields({ version: undefined })],
     ['Version 0', withFields({ version: 0 })],
     ['Version als Text', withFields({ version: '3' })],
@@ -79,6 +78,11 @@ describe('Sicherungsdatei', () => {
     ['zusätzliches Feld', withFields({ welcomed: true })],
   ])('lehnt eine kaputte Datei ab: %s', (_label, text) => {
     expect(parseBackup(text)).toEqual({ ok: false, reason: 'kaputt' });
+  });
+
+  it('meldet eine zu große Datei als zu groß, nicht als kaputt', () => {
+    expect(parseBackup(' '.repeat(BACKUP_MAX_BYTES + 1))).toEqual({ ok: false, reason: 'zugross' });
+    expect(parseBackup(' '.repeat(BACKUP_MAX_BYTES))).toEqual({ ok: false, reason: 'kaputt' });
   });
 
   it.each(['null', '[]', '"text"', '{}', '{"schemaVersion":1,"favorites":[],"name":""}', withFields({ format: 'anderes' })])(
@@ -129,7 +133,7 @@ describe('Wiederherstellen', () => {
   it('liest eine zu große Datei gar nicht erst', async () => {
     const text = vi.fn(async () => '');
     const apply = vi.fn<() => Promise<SaveResult>>();
-    expect(await restore({ size: BACKUP_MAX_BYTES + 1, text }, async () => true, apply)).toBe('sicherung.kaputt');
+    expect(await restore({ size: BACKUP_MAX_BYTES + 1, text }, async () => true, apply)).toBe('sicherung.zugross');
     expect(text).not.toHaveBeenCalled();
     expect(apply).not.toHaveBeenCalled();
   });

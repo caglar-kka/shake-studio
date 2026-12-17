@@ -40,6 +40,8 @@ for (const [fall, inhalt] of [
     for (const hash of ANSICHTEN) {
       await lade(page, hash);
       await expect(page.locator('.filter-defekt'), hash).toBeVisible();
+      // Ein vollständiger Satz, nicht mitten im Wort abgebrochen.
+      await expect(page.locator('.filter-defekt'), hash).toContainText('Bitte wähle den Filter im Mixer unter „Allergene“ neu.');
     }
     expect(await gespeichert(page)).toBe(inhalt);
     expect(fehler).toEqual([]);

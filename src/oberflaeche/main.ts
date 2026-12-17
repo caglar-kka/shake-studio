@@ -29,6 +29,7 @@ import { parseDraft, type DraftState } from '../kern/entwurf';
 import { customToFood, usageCount, type CustomFood, type CustomInput } from '../kern/eigene-zutaten';
 import { changeAmount, mixIngredients } from '../kern/mixer';
 import { copyName } from '../kern/uebernehmen';
+import { isNameTooLong } from '../kern/name';
 import { parseCollection, type Collection } from '../kern/rezepte';
 import type { SavedShake } from '../kern/shakes';
 import { backupFileName, createBackup } from '../kern/sicherung';
@@ -194,6 +195,12 @@ if (data) registerRecipes(data.collection.recipes, data.foods);
 /** Eigene Zutaten der Person; `defekt`: gespeichert, aber nicht lesbar (nichts wird überschrieben). */
 let customs: CustomFood[] = [];
 let customsStatus: 'ok' | 'defekt' = 'ok';
+/** Gespeicherte Shakes: `defekt` heißt gespeichert, aber nicht lesbar (der Mixer warnt davor). */
+let shakesStatus: 'ok' | 'defekt' = 'ok';
+
+async function loadShakesStatus(): Promise<void> {
+  shakesStatus = (await userStore.loadShakes()).status;
+}
 /** Alle Zutaten des Mixers: die mitgelieferten und die eigenen. */
 const mixFoods = (): Food[] => mixerFoods([...(data?.foods ?? []), ...customs.map(customToFood)]);
 
@@ -206,6 +213,7 @@ async function loadCustoms(): Promise<void> {
 /** Eigene Shakes für „Meine“ und die Suche der Startseite, frisch aus dem Speicher. */
 async function loadOwnShakes(): Promise<OwnShakes> {
   const [own] = await Promise.all([userStore.loadShakes(), loadMixerSettings(), loadCustoms()]);
+  shakesStatus = own.status;
   const { photos } = await loadPhotos();
   releasePhotoUrls();
   const foods = mixFoods();
@@ -247,7 +255,7 @@ function showUser(next: UserData): void {
 /** Übernimmt ein Speicherergebnis oder sagt, warum nichts gespeichert wurde. */
 function saved(result: SaveResult): boolean {
   if (result.ok) showUser(result.data);
-  else announce(result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
+  else announce(result.reason === 'defekt' ? 'speicher.gesperrt' : result.reason === 'platz' ? 'speicher.voll' : 'speicher.fehler');
   return result.ok;
 }
 
@@ -258,6 +266,7 @@ async function deleteData(): Promise<boolean> {
     showUser(defaultData());
     await loadMixerSettings();
     await loadCustoms();
+    await loadShakesStatus();
     await loadPrefs();
     draft = emptyDraft();
     lastSaved = null;
@@ -300,6 +309,7 @@ async function importData(file: File): Promise<{ message: TextKey | null; name: 
       showUser(result.data);
       await loadMixerSettings();
       await loadCustoms();
+      await loadShakesStatus();
       await loadPrefs();
       // Der Entwurf stammt aus dem Stand vor der Sicherung.
       draft = emptyDraft();
@@ -316,6 +326,8 @@ const isLegalHash = (hash: string) => hash === IMPRINT_HREF || hash === PRIVACY_
 
 async function saveShake(): Promise<void> {
   if (!data) return;
+  // Nie still kürzen: Ein zu langer Name (etwa aus einem alten Zwischenstand) wird nicht gespeichert.
+  if (isNameTooLong(draft.name)) return announce('shakes.name.zulang');
   const foods = mixFoods();
   if (draft.edit) return saveChanges(draft.edit.original, foods);
   const ingredients = mixIngredients(draftIngredients(draft, foods), foods);
@@ -328,6 +340,7 @@ async function saveChanges(original: SavedShake, foods: Food[]): Promise<void> {
     const messages = {
       defekt: 'speicher.gesperrt',
       speicher: 'speicher.fehler',
+      platz: 'speicher.voll',
       fehlt: 'bearbeiten.fehlt',
       geaendert: 'bearbeiten.geaendert',
     } as const;
@@ -349,7 +362,7 @@ function showShake(id: string): void {
 async function addShake(name: string, ingredients: Parameters<typeof userStore.addShake>[1]): Promise<void> {
   const result = await userStore.addShake(name, ingredients);
   if (!result.ok) {
-    const messages = { defekt: 'speicher.gesperrt', speicher: 'speicher.fehler', voll: 'shakes.voll' } as const;
+    const messages = { defekt: 'speicher.gesperrt', speicher: 'speicher.fehler', platz: 'speicher.voll', voll: 'shakes.voll' } as const;
     announce(messages[result.reason]);
     return;
   }
@@ -367,6 +380,7 @@ async function addShake(name: string, ingredients: Parameters<typeof userStore.a
 /** Kopie des bearbeiteten Standes; das Original bleibt, wie es ist. */
 async function saveCopy(): Promise<void> {
   if (!data || !draft.edit) return;
+  if (isNameTooLong(draft.name)) return announce('shakes.name.zulang');
   const ingredients = draftIngredients(draft, mixFoods());
   await addShake(copyName(draft.name, draft.edit.original.name), ingredients);
 }
@@ -403,7 +417,7 @@ async function removeShake(shake: SavedShake): Promise<void> {
   if (!(await confirmShakeDelete(shake.name))) return;
   const result = await userStore.deleteShake(shake.id);
   if (!result.ok) {
-    announce(result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
+    announce(result.reason === 'defekt' ? 'speicher.gesperrt' : result.reason === 'platz' ? 'speicher.voll' : 'speicher.fehler');
     return;
   }
   if (result.data) showUser(result.data);
@@ -423,7 +437,7 @@ const photoActions = (id: string): PhotoActions => ({
     if (!prepared.ok) return { ok: false, message: `foto.fehler.${prepared.reason}` };
     const result = await userStore.savePhoto(id, prepared.photo);
     if (result.ok) return { ok: true, photo: prepared.photo };
-    const messages = { defekt: 'speicher.gesperrt', speicher: 'foto.fehler.speicher', fehlt: 'shakes.fehlt' } as const;
+    const messages = { defekt: 'speicher.gesperrt', speicher: 'foto.fehler.speicher', platz: 'foto.fehler.speicher', fehlt: 'shakes.fehlt' } as const;
     return { ok: false, message: messages[result.reason] };
   },
   async remove() {
@@ -443,6 +457,7 @@ async function renderShakes(id: string | null, initial: boolean): Promise<void> 
   const current = renderCount;
   main.replaceChildren();
   const own = await userStore.loadShakes();
+  shakesStatus = own.status;
   await loadMixerSettings();
   const foods = mixFoods();
   const { photos, failed } = await loadPhotos();
@@ -501,6 +516,7 @@ let pendingCustomName: string | null = null;
 const CUSTOM_PROBLEMS = {
   defekt: 'speicher.gesperrt',
   speicher: 'speicher.fehler',
+  platz: 'speicher.voll',
   voll: 'eigen.fehler.voll',
   ungueltig: 'eigen.fehler.ungueltig',
   fehlt: 'eigen.fehler.fehlt',
@@ -530,7 +546,15 @@ async function renderCustoms(initial: boolean, notice?: string): Promise<void> {
       if (!(await confirmCustomDelete(custom.name, used))) return;
       const result = await userStore.deleteCustom(custom.id);
       if (!result.ok) {
-        announce(result.reason === 'fehlt' ? 'eigen.fehler.fehlt' : result.reason === 'defekt' ? 'speicher.gesperrt' : 'speicher.fehler');
+        announce(
+          result.reason === 'fehlt'
+            ? 'eigen.fehler.fehlt'
+            : result.reason === 'defekt'
+              ? 'speicher.gesperrt'
+              : result.reason === 'platz'
+                ? 'speicher.voll'
+                : 'speicher.fehler',
+        );
         return;
       }
       // Der Mixer-Zwischenstand bleibt unberührt: Eine nicht mehr bekannte Zutat wird beim Speichern eines neuen Shakes nicht übernommen, beim Bearbeiten bleibt sie im gespeicherten Shake.
@@ -724,6 +748,10 @@ function renderMixer(initial: boolean): void {
         pendingCustomName = name;
         location.hash = CUSTOM_NEW_HREF;
       },
+      problems: [
+        ...(customsStatus === 'defekt' ? (['mixer.problem.eigene'] as const) : []),
+        ...(shakesStatus === 'defekt' ? (['mixer.problem.shakes'] as const) : []),
+      ],
     });
     root!.setAttribute('data-ansicht', 'mixer');
     main.replaceChildren(...content);
@@ -919,6 +947,7 @@ async function start(initial: boolean): Promise<void> {
   await loadMixerSettings();
   // Vor dem Zwischenstand: Er kann eigene Zutaten enthalten.
   await loadCustoms();
+  await loadShakesStatus();
   // Nur beim Start: Später gilt, was im Mixer steht.
   if (initial && data) draft = draftFrom(await userStore.loadDraft(mixFoods()));
   showUser(result.data);
@@ -961,6 +990,11 @@ window.addEventListener('storage', (event) => {
   // Die Startseite liest die eigenen Shakes beim nächsten Bedarf neu.
   if (pageFromHash(location.hash) === 'rezepte' && recipeIdFromHash(location.hash) === null && (event.key === null || event.key === SHAKES_KEY)) {
     overviewState?.refreshOwn();
+  }
+  if (event.key === null || event.key === SHAKES_KEY) {
+    void loadShakesStatus().then(() => {
+      if (pageFromHash(location.hash) === 'mixer' && location.hash === MIXER_HREF) render();
+    });
   }
   if (event.key === null || event.key === FILTER_KEY) {
     // Ein in einem anderen Tab gesetzter Filter gilt sofort auch hier.

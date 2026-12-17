@@ -49,6 +49,7 @@ export function prefsView(options: PrefsViewOptions): Node[] {
   const failure = (result: Extract<PrefsResult, { ok: false }>, list: PrefList, name: string): string => {
     if (result.reason === 'andere') return t(LISTS[list].clash, name);
     if (result.reason === 'voll') return t('vorlieben.voll');
+    if (result.reason === 'platz') return t('speicher.voll');
     return t(result.reason === 'defekt' ? 'vorlieben.defekt' : 'vorlieben.fehler');
   };
 
