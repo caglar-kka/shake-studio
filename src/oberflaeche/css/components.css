@@ -286,7 +286,8 @@ h1, h2, h3 { line-height: var(--line-height-heading); font-weight: var(--font-we
 .ring-segment--fat { stroke: var(--color-ring-fat); }
 .ring-segment--carbs { stroke: var(--color-ring-carbs); }
 .nutrient-ring__key circle { fill: var(--dot); stroke: var(--color-chart-separator); stroke-width: var(--border-width-control); }
-.nutrient-ring__key text { fill: var(--color-ring-letter); font-family: var(--font-ui); font-size: var(--font-size-key); font-weight: var(--font-weight-bold); }
+/* Die Größe gilt im viewBox-Raster wie der Kreis (ring.ts, KEY_RADIUS 9,2): Sie wächst mit dem Ring, nicht mit rem; sonst sprengt der Buchstabe bei 200 % seinen Kreis. */
+.nutrient-ring__key text { fill: var(--color-ring-letter); font-family: var(--font-ui); font-size: 11px; font-weight: var(--font-weight-bold); }
 .nutrient-ring__center { position: relative; text-align: center; line-height: 1.1; }
 .nutrient-ring__value { display: block; font-family: var(--font-heading); font-size: var(--font-size-number); font-weight: var(--font-weight-bold); }
 .nutrient-ring__unit { display: block; color: var(--color-text-secondary); font-size: var(--font-size-caption); }

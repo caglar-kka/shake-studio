@@ -36,7 +36,7 @@ import { backupFileName, createBackup } from '../kern/sicherung';
 import { registerSW } from 'virtual:pwa-register';
 import { loadVersionInfo, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
-import { watchSpace } from './platz';
+import { revealAboveBar, watchSpace } from './platz';
 import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
 import { confirmCustomDelete, confirmDelete, confirmPhotoDelete, confirmPrefsReset, confirmReplaceMix, confirmRestore, confirmShakeDelete, favoritesView, infoView, loadErrorView, welcomeView } from './ansichten';
 import { customFormView, customListView } from './eigene-zutaten';
@@ -384,7 +384,9 @@ async function saveCopy(): Promise<void> {
   if (!data || !draft.edit) return;
   if (isNameTooLong(draft.name)) return announce('shakes.name.zulang');
   const ingredients = draftIngredients(draft, mixFoods());
-  await addShake(copyName(draft.name, draft.edit.original.name), ingredients);
+  // Frisch gelesen: Der Name darf auch keinem anderen gespeicherten Shake gleichen.
+  const existing = (await userStore.loadShakes()).shakes.map((shake) => shake.name);
+  await addShake(copyName(draft.name, draft.edit.original.name, existing), ingredients);
 }
 
 const cancelEdit = () => {
@@ -669,6 +671,9 @@ async function renderIdeas(initial: boolean): Promise<void> {
   setTitle(t('ideen.titel'));
   window.scrollTo(0, 0);
   if (!initial) focusHeading();
+  // Das Freitextfeld liegt nie halb hinter der festen Navigation.
+  const wish = main.querySelector<HTMLElement>('#ideen-wunsch');
+  if (wish) revealAboveBar(wish, bottom);
 }
 
 /** Wohin „Zurück“ in den Vorlieben führt: zu den Ideen oder zu Info, je nachdem, woher die Person kam. */

@@ -17,6 +17,47 @@ async function aendereInDerMitte(page: Page, zeichen: string): Promise<void> {
 
 const ersetzt = (name: string, zeichen: string) => name.slice(0, 9) + zeichen + name.slice(10);
 
+/** Legt Text in die Zwischenablage und fügt ihn mit Strg+V in das Namensfeld ein. */
+async function fuegeEin(page: Page, text: string): Promise<void> {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((inhalt) => navigator.clipboard.writeText(inhalt), text);
+  await page.getByLabel('Name deines Shakes').focus();
+  await page.keyboard.press('Control+V');
+}
+
+async function zumNamen(page: Page): Promise<void> {
+  await starte(page, '#/mixer');
+  await mixe(page, 'Banane');
+  await page.getByRole('button', { name: 'Weiter' }).click();
+}
+
+test('Eingefügter Text mit Zeilenumbruch und über 30 Zeichen: Umbruch wird Leerzeichen, höchstens 30 Zeichen, kein Leerzeichen am Rand', async ({ page }) => {
+  await zumNamen(page);
+  const feld = page.getByLabel('Name deines Shakes');
+  await fuegeEin(page, '\nErdbeer\nBanane Mandel und noch viel mehr Text\n');
+  const wert = await feld.inputValue();
+  expect(wert).not.toMatch(/[\r\n]/);
+  expect(Array.from(wert).length).toBeLessThanOrEqual(30);
+  expect(wert.trim()).toMatch(/^Erdbeer Banane/);
+  await feld.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Gespeichert' })).toBeVisible();
+  const [gespeichert] = await namen(page);
+  expect(gespeichert).toBe(gespeichert!.trim());
+  expect(gespeichert).not.toMatch(/\s{2,}|[\r\n]/);
+  expect(Array.from(gespeichert!).length).toBeLessThanOrEqual(30);
+  expect(gespeichert).toMatch(/^Erdbeer Banane/);
+});
+
+test('Ein Name nur aus Leerzeichen und Umbrüchen wird nicht als Name gespeichert, es gilt der Standardname', async ({ page }) => {
+  await zumNamen(page);
+  await fuegeEin(page, '  \n \n   ');
+  expect(await page.getByLabel('Name deines Shakes').inputValue()).not.toMatch(/[\r\n]/);
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Gespeichert' })).toBeVisible();
+  // Wie bei einem leeren Namen: der Standardname, nie Leerraum.
+  expect(await namen(page)).toEqual(['Mein Shake']);
+});
+
 test('Eingeben, in der Mitte ändern, umbenennen, kopieren, sichern, wiederherstellen', async ({ page }) => {
   expect(NAME).toHaveLength(30);
   await starte(page, '#/mixer');

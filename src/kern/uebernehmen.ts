@@ -98,24 +98,28 @@ function withSuffix(stem: string, suffix: string): string {
   return cleanName(`${Array.from(stem).slice(0, NAME_MAX - suffix.length).join('').trim()}${suffix}`);
 }
 
+/** Namen gelten als gleich, wenn sie sich nur in Groß- und Kleinschreibung unterscheiden. */
+const fold = (name: string): string => name.toLocaleLowerCase('de');
+
 /**
  * Name einer Kopie: Bleibt er wie beim Original, wäre die Kopie nicht zu unterscheiden.
- * Auch bei einem langen Namen oder einer Kopie einer Kopie ist das Ergebnis nie der Name des Originals:
- * Dann wird gezählt („(Kopie 2)“, „(Kopie 3)“ …).
+ * Das Ergebnis gleicht nie dem Original und keinem Namen aus `existing` (Groß- und Kleinschreibung zählt nicht):
+ * Dann wird gezählt („(Kopie)“, „(Kopie 2)“, „(Kopie 3)“ …). Der Zusatz bleibt ganz, gekürzt wird der Anfang des Namens.
  */
-export function copyName(typed: string, original: string): string {
+export function copyName(typed: string, original: string, existing: readonly string[] = []): string {
+  const taken = new Set([original, ...existing].map(fold));
   const name = cleanName(typed) || original;
-  if (name !== original) return name;
-  const marked = COPY_SUFFIX.exec(original);
+  if (!taken.has(fold(name))) return name;
+  const marked = COPY_SUFFIX.exec(name);
   if (!marked) {
     const plain = withSuffix(name, COPY);
-    if (plain !== original) return plain;
+    if (!taken.has(fold(plain))) return plain;
   }
-  const stem = original.replace(COPY_SUFFIX, '');
+  const stem = name.replace(COPY_SUFFIX, '');
   const first = Number(marked?.[1] ?? 1) + 1;
   for (let count = first; count < first + 1000; count += 1) {
     const candidate = withSuffix(stem, ` (Kopie ${count})`);
-    if (candidate !== original) return candidate;
+    if (!taken.has(fold(candidate))) return candidate;
   }
   // Nicht erreichbar: Der Zähler wächst, der Zusatz bleibt am Ende und verdrängt den Stamm.
   return withSuffix(stem, ` (Kopie ${first + 1000})`);

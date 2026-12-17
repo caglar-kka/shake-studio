@@ -100,6 +100,66 @@ describe('Shake in den Mixer holen und zurückschreiben', () => {
     expect(copyName('', 'Alt (Kopie 2)')).toBe('Alt (Kopie 3)');
     expect(copyName('', 'Ä'.repeat(22) + ' (Kopie)')).toBe(`${'Ä'.repeat(20)} (Kopie 2)`);
   });
+
+  describe('Grenzfälle der Kopiernamen', () => {
+    const ganz = (name: string, zusatz: string) => {
+      expect(name.endsWith(zusatz), `${name} endet auf ${zusatz}`).toBe(true);
+      expect(Array.from(name).length).toBeLessThanOrEqual(30);
+    };
+
+    it('Ursprungsname mit genau 30 Zeichen: Zusatz ganz, Anfang gekürzt', () => {
+      const original = 'Abcdefghij Abcdefghij Abcdefgh';
+      expect(Array.from(original)).toHaveLength(30);
+      const kopie = copyName('', original);
+      ganz(kopie, ' (Kopie)');
+      expect(kopie).toBe('Abcdefghij Abcdefghij (Kopie)');
+      expect(kopie).not.toBe(original);
+    });
+
+    it.each([
+      ['(Kopie)', '(Kopie 2)'],
+      ['(Kopie 2)', '(Kopie 3)'],
+      ['(Kopie 9)', '(Kopie 10)'],
+      ['(Kopie 10)', '(Kopie 11)'],
+      ['(Kopie 99)', '(Kopie 100)'],
+    ])('Name endet schon auf „%s“: nächster Zusatz „%s“, vollständig lesbar', (alt, neu) => {
+      for (const anfang of ['Alt', 'Mango', 'M'.repeat(30 - alt.length - 1)]) {
+        const original = `${anfang} ${alt}`;
+        expect(Array.from(original).length).toBeLessThanOrEqual(30);
+        const kopie = copyName('', original);
+        ganz(kopie, ` ${neu}`);
+        expect(kopie).not.toBe(original);
+        // Nur der Namensanfang wird gekürzt, nie der Zusatz oder ein Stück davon.
+        expect(original.startsWith(kopie.slice(0, kopie.length - neu.length - 1))).toBe(true);
+      }
+    });
+
+    it('Kopie einer Kopie bei vollem Namen: jeder Schritt neu, immer höchstens 30 Zeichen, Zusatz ganz', () => {
+      let name = 'Z'.repeat(30);
+      for (const zusatz of ['(Kopie)', '(Kopie 2)', '(Kopie 3)', '(Kopie 4)', '(Kopie 5)', '(Kopie 6)', '(Kopie 7)', '(Kopie 8)', '(Kopie 9)', '(Kopie 10)', '(Kopie 11)']) {
+        name = copyName('', name);
+        ganz(name, ` ${zusatz}`);
+      }
+    });
+
+    it('gleicht nie einem anderen vorhandenen Namen, Groß- und Kleinschreibung zählt nicht', () => {
+      const vorhanden = ['Alt (KOPIE)', 'alt (kopie 2)', 'ALT (Kopie 3)', 'Neu'];
+      expect(copyName('', 'Alt', vorhanden)).toBe('Alt (Kopie 4)');
+      expect(copyName('alt', 'Alt', vorhanden)).toBe('alt (Kopie 4)');
+      // Ein getippter Name, den es schon gibt, wird nicht doppelt vergeben.
+      expect(copyName('NEU', 'Alt', vorhanden)).toBe('NEU (Kopie)');
+      expect(copyName('Neu', 'Alt', vorhanden)).toBe('Neu (Kopie)');
+      // Ein neuer, freier Name bleibt, wie getippt.
+      expect(copyName('Frei', 'Alt', vorhanden)).toBe('Frei');
+      // Auch bei 30 Zeichen: nie ein vorhandener Name.
+      const lang = 'x'.repeat(30);
+      const belegt = [lang, `${'x'.repeat(22)} (Kopie)`, `${'X'.repeat(20)} (Kopie 2)`];
+      const kopie = copyName('', lang, belegt);
+      expect(kopie).toBe(`${'x'.repeat(20)} (Kopie 3)`);
+      ganz(kopie, ' (Kopie 3)');
+      expect(belegt.map((name) => name.toLowerCase())).not.toContain(kopie.toLowerCase());
+    });
+  });
 });
 
 describe('Bearbeiteten Shake speichern', () => {
