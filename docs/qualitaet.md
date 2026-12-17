@@ -20,7 +20,22 @@ Richtwert: je mindestens 95. Lighthouse 13 aus einem Werkzeugordner außerhalb d
 
 Behoben: Favoriten übersprangen eine Überschriftenebene (Karten-Titel waren h3 direkt unter h1); dort sind sie jetzt h2.
 
-Offen, begründet (Ideen, `target-size`): Das Feld „Freitext“ liegt beim Laden zum Teil hinter der festen unteren Navigation, deshalb meldet Lighthouse „teilweise verdeckt“. Es ist ein Messbefund der Anfangsposition, das Feld ist mit einer Berührungshöhe von mindestens 44 px bedienbar und die Seite scrollt. Nicht geändert, weil es die Bedienung nicht einschränkt.
+Ideen, `target-size` (Auftrag 3, Teil 0b): Das Feld „Freitext“ lag je nach Bildschirmhöhe beim Laden zum Teil hinter der festen unteren Navigation (bei 412 × 823 px mit Vorlieben 8 px). Behoben: `revealAboveBar` (platz.ts) scrollt beim Öffnen der Ideen gerade so weit, dass ein halb verdecktes Feld ganz zu sehen ist; liegt es ganz unter der Navigation, bleibt alles. Beleg: `e2e/ideen-feld.spec.ts` (360 × 740 und 412 × 823, 100 %, 200 % Browser, 200 % Text, mit und ohne Vorlieben; beim Laden, nach Neuladen, nach Fokus und Tippen). Lighthouse danach: 100 / 100 (siehe unten).
+
+## Auftrag 3: Messwerte nach den Änderungen (18.12.2026)
+
+Lighthouse 13 und axe-core 4.14 aus einem Werkzeugordner außerhalb des Projekts, 360 × 740 mobil, gegen den Build mit erfundenem Namen in „Über Shake-Studio“.
+
+| Ansicht | Lighthouse Barrierefreiheit / Best Practices | axe-Verstöße |
+| --- | --- | --- |
+| Start, Favoriten, Rezept, Mixer, Meine Shakes, Eigene Zutaten, Vorlieben | 100 / 100 | 0 |
+| Ideen | 100 / 100 | 0 |
+| Prüfen (Mixer, „Weiter“) | 100 / 100 | 0 |
+| Info (mit „Über Shake-Studio“) | 100 / 100 | 0 |
+| Info, Installationsauswahl geöffnet (Schnappschuss) | 100 / 100 | 0 |
+| Erster Start, Installationsschritt (Schnappschuss) | 100 / 100 | 0 |
+
+„Prüfen“ (0c) hatte keine Befunde. axe meldet bei Farbverläufen weiterhin „unvollständig“ (`color-contrast`), siehe oben.
 
 ## axe (axe-core 4)
 
