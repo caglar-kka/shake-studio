@@ -157,7 +157,7 @@ Stand: 16.12.2026. Nur lokal committet.
 
 - Info: kurzer Datenschutzhinweis (kein Konto, kein Tracking, Daten auf dem Gerät, Netlify verarbeitet technische Daten).
 - Seiten „Impressum“ und „Datenschutzerklärung“ vorbereitet. Sie erscheinen erst, wenn `anbieter.txt` alle Pflichtangaben enthält.
-- Offenes steht in `docs/vor-verkaufsstart.md`.
+- Offenes steht in einer internen Liste, die nicht im Repository liegt.
 
 # Änderungen in Version 0.3.0
 

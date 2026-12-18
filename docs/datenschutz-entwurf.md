@@ -99,4 +99,4 @@ Wenn du uns schreibst, verarbeiten wir deine Angaben, um zu antworten (Art. 6 Ab
 4. Bei Netlify **nicht** einschalten: Analytics, Real User Metrics, Forms, Identity, Functions, AI-Funktionen. Sonst stimmt der Text nicht.
 5. Nach dem ersten Deploy im Browser prüfen, ob Netlify Cookies setzt oder fremde Adressen lädt.
 6. Aufsichtsbehörde nach dem Bundesland des Verantwortlichen mit Anschrift eintragen.
-7. `anbieter.txt` ausfüllen; erst dann zeigt die App Impressum und diese Erklärung, siehe `docs/vor-verkaufsstart.md`.
+7. `anbieter.txt` ausfüllen; erst dann zeigt die App Impressum und diese Erklärung (siehe interne Liste, nicht im Repository).

@@ -28,6 +28,14 @@ async function beobachte(page: Page): Promise<{ verstoesse: string[]; anfragen: 
 const gesammelt = (page: Page) => page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
 const fremd = (urls: string[], eigene: string) => urls.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== eigene);
 
+test('Das Manifest wird als application/manifest+json ausgeliefert, mit den Sicherheitsheadern', async ({ request }) => {
+  const antwort = await request.get('/manifest.webmanifest');
+  expect(antwort.status()).toBe(200);
+  expect(antwort.headers()['content-type']).toMatch(/^application\/manifest\+json/);
+  expect(antwort.headers()['content-security-policy']).toContain("default-src 'self'");
+  expect(antwort.headers()['x-content-type-options']).toBe('nosniff');
+});
+
 test('Die Sicherheitsheader aus public/_headers kommen an', async ({ page }) => {
   const antwort = await page.goto('/');
   const header = antwort!.headers();

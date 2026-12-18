@@ -11,3 +11,7 @@
   X-Frame-Options: DENY
   Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
+
+# Das Manifest der App (vite-plugin-pwa: manifest.webmanifest). Netlify liefert es sonst als application/octet-stream.
+/manifest.webmanifest
+  Content-Type: application/manifest+json

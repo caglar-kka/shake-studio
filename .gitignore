@@ -12,3 +12,6 @@ bin/
 .env*
 # Persönliche Angaben für Impressum und Datenschutz
 /anbieter.txt
+# Interne Unterlagen, nicht für das öffentliche Repository
+docs/intern/
+docs/etappe4-vorschlag.md

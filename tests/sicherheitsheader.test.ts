@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../index.html?raw';
 import headersFile from '../public/_headers?raw';
+import viteConfig from '../vite.config.ts?raw';
 import { parseCsp, parseHeadersFile } from '../src/kern/sicherheitsheader';
 
 const rules = parseHeadersFile(headersFile);
@@ -14,7 +15,7 @@ const csp = parseCsp(all['Content-Security-Policy'] ?? '');
 
 describe('public/_headers', () => {
   it('gilt für alle Pfade und enthält die Sicherheitsheader', () => {
-    expect(Object.keys(rules)).toEqual(['/*']);
+    expect(Object.keys(rules)).toEqual(['/*', '/manifest.webmanifest']);
     for (const name of ['Content-Security-Policy', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy', 'Cross-Origin-Opener-Policy']) {
       expect(all[name], name).toBeTruthy();
     }
@@ -43,6 +44,12 @@ describe('public/_headers', () => {
     for (const [name, sources] of Object.entries(csp)) {
       for (const source of sources) expect(allowed.has(source), `${name}: ${source}`).toBe(true);
     }
+  });
+
+  it('das Manifest hat einen eigenen Block mit dem richtigen Content-Type und nur diesem Header', () => {
+    expect(rules['/manifest.webmanifest']).toEqual({ 'Content-Type': 'application/manifest+json' });
+    // Der Name stimmt mit der Datei aus dem Build überein (vite.config.ts: manifestFilename ist der Standard).
+    expect(viteConfig).not.toMatch(/manifestFilename/);
   });
 
   it('der Parser liest Pfade, Header und Kommentare', () => {
