@@ -19,7 +19,7 @@ const HAUPTSEITEN: [string, string][] = [
 
 test('Vier Punkte in fester Reihenfolge, „Ideen“ mit Glühbirne und Wort, „Info“ nicht darunter', async ({ page }) => {
   await starte(page);
-  const namen = await nav(page).getByRole('link').evaluateAll((liste) => liste.map((e) => (e.textContent ?? '').trim()));
+  const namen = await nav(page).getByRole('link').evaluateAll((liste) => liste.map((e) => (e.textContent ?? '').replaceAll('\u00AD', '').trim()));
   expect(namen).toEqual(['Rezepte', 'Mixer', 'Ideen', 'Favoriten']);
   await expect(navLink(page, 'Info')).toHaveCount(0);
   const ideen = navLink(page, 'Ideen');

@@ -81,9 +81,12 @@ import { requestPersistence } from './speicherschutz';
 import { t, type TextKey } from './texte';
 import { dataError, notFound, overview, type OwnShakes } from './uebersicht';
 import { infoLink } from './info-knopf';
+import { trenneAnzeige } from './trennstellen';
 
 const root = document.querySelector('#app');
 if (!root) throw new Error('#app fehlt in index.html');
+// Lange Wörter bekommen weiche Trennstellen, damit sie auch ohne Silbentrennungs-Wörterbuch des Geräts sinnvoll umbrechen.
+trenneAnzeige();
 
 function load(): { foods: Food[]; collection: Collection } | null {
   const foods = parseFoods(lebensmittel);

@@ -33,8 +33,13 @@ export function revealAboveBar(target: HTMLElement, bar: HTMLElement): void {
 
 export function watchSpace(shell: Element, bottom: HTMLElement): void {
   if (typeof ResizeObserver === 'undefined') return;
-  const check = () =>
-    shell.toggleAttribute('data-eng', bottom.offsetHeight > window.innerHeight * HOECHSTER_ANTEIL);
+  const check = () => {
+    const eng = bottom.offsetHeight > window.innerHeight * HOECHSTER_ANTEIL;
+    shell.toggleAttribute('data-eng', eng);
+    // Springt der Fokus zu einem Feld oder Knopf, bleibt er über der festen Leiste (scroll-padding-bottom in layout.css).
+    // Eine mitscrollende Leiste verdeckt nichts.
+    document.documentElement.style.setProperty('--leiste-hoehe', eng ? '0px' : `${bottom.offsetHeight}px`);
+  };
   new ResizeObserver(check).observe(bottom);
   window.addEventListener('resize', check);
 }

@@ -8,7 +8,8 @@ body:has(.app-shell) { background: var(--color-backdrop); }
   width: 100%; max-width: var(--app-width); margin-inline: auto;
   background: var(--color-bg); box-shadow: var(--shadow-card);
 }
-html { scroll-padding-bottom: 9rem; }
+/* Mindestens 9rem; bei großer Schrift wird die feste Fußleiste höher, ihre Höhe misst platz.ts (watchSpace). */
+html { scroll-padding-bottom: max(9rem, calc(var(--leiste-hoehe, 0px) + var(--space-3))); }
 .app-main { flex: 1; min-width: 0; padding-bottom: var(--space-4); }
 .page {
   width: 100%;

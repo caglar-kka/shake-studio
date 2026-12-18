@@ -11,7 +11,7 @@ test('Startseite: ab 2 Buchstaben bis zu 5 Vorschläge, Tippen übernimmt', asyn
   const optionen = page.locator('[data-vorschlaege="start"] [role="option"]');
   expect(await optionen.count()).toBeGreaterThan(0);
   expect(await optionen.count()).toBeLessThanOrEqual(5);
-  const text = (await optionen.first().textContent())!;
+  const text = (await optionen.first().textContent())!.replaceAll('\u00AD', '');
   await optionen.first().click();
   await expect(suche).toHaveValue(text);
   await expect(optionen).toHaveCount(0);
@@ -25,7 +25,7 @@ test('Startseite: Pfeiltasten und Eingabe, Escape schließt', async ({ page }) =
   await page.keyboard.press('ArrowDown');
   const aktiv = page.locator('[data-vorschlaege="start"] [aria-selected="true"]');
   await expect(aktiv).toHaveCount(1);
-  const text = (await aktiv.textContent())!;
+  const text = (await aktiv.textContent())!.replaceAll('\u00AD', '');
   await page.keyboard.press('Enter');
   await expect(suche).toHaveValue(text);
   await suche.fill('ba');
@@ -96,7 +96,7 @@ test('Mixer: Vorschlagsliste ab 2 Buchstaben, höchstens 5, Tippen, Pfeiltasten,
   await expect(suche).toHaveAttribute('aria-controls', /vorschlaege-mixer/);
 
   // Tippen übernimmt den Namen und zeigt die Zutat.
-  const text = (await optionen.first().textContent())!;
+  const text = (await optionen.first().textContent())!.replaceAll('\u00AD', '');
   await optionen.first().click();
   await expect(suche).toHaveValue(text);
   await expect(optionen).toHaveCount(0);
@@ -108,7 +108,7 @@ test('Mixer: Vorschlagsliste ab 2 Buchstaben, höchstens 5, Tippen, Pfeiltasten,
   const aktiv = page.locator('[data-vorschlaege="mixer"] [aria-selected="true"]');
   await expect(aktiv).toHaveCount(1);
   await expect(suche).toHaveAttribute('aria-activedescendant', /vorschlaege-mixer/);
-  const gewaehlt = (await aktiv.textContent())!;
+  const gewaehlt = (await aktiv.textContent())!.replaceAll('\u00AD', '');
   await page.keyboard.press('Enter');
   await expect(suche).toHaveValue(gewaehlt);
   await expect(optionen).toHaveCount(0);

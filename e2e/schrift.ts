@@ -91,18 +91,27 @@ export function maengel(page: Page): Promise<string[]> {
       }
 
       // Kurze Wörter bleiben ganz. Lange dürfen über Zeilen gehen (Silbentrennung),
-      // aber in keinem Stück mit weniger als 3 Zeichen.
+      // aber in keinem Stück mit weniger als 3 Buchstaben. Weiche Trennstriche (U+00AD) zählen nicht als Buchstaben.
       for (const node of text) {
         for (const treffer of node.textContent!.matchAll(/[^\s\-/–]+/g)) {
           const zeilen = new Map<number, number>();
-          for (let stelle = 0; stelle < treffer[0].length; stelle += 1) {
+          // Zeile und Breite jedes Zeichens.
+          const rects = [...treffer[0]].map((_, stelle) => {
             const bereich = document.createRange();
             bereich.setStart(node, treffer.index + stelle);
             bereich.setEnd(node, treffer.index + stelle + 1);
-            const zeile = [...bereich.getClientRects()].find((r) => r.width > 0);
+            return [...bereich.getClientRects()].find((r) => r.width > 0);
+          });
+          for (let stelle = 0; stelle < treffer[0].length; stelle += 1) {
+            if (treffer[0][stelle] === '\u00AD') continue;
+            let zeile = rects[stelle];
+            // Messfehler von Chromium: Das Zeichen nach einem sichtbaren Trennstrich (der Umbruch fand dort statt)
+            // wird der Zeile davor zugerechnet. Es steht aber schon in der nächsten; deren zweites Zeichen zeigt es.
+            if (treffer[0][stelle - 1] === '\u00AD' && rects[stelle - 1]) zeile = rects[stelle + 1] ?? zeile;
             if (zeile) zeilen.set(Math.round(zeile.top), (zeilen.get(Math.round(zeile.top)) ?? 0) + 1);
           }
-          if (zeilen.size > 1 && (treffer[0].length < 9 || Math.min(...zeilen.values()) < 3)) {
+          const buchstaben = treffer[0].replaceAll('\u00AD', '').length;
+          if (zeilen.size > 1 && (buchstaben < 9 || Math.min(...zeilen.values()) < 3)) {
             funde.add(`Wort zerrissen: „${treffer[0]}“ in ${name(element)}`);
           }
         }

@@ -3,12 +3,17 @@
 /** Eigener Port, damit ein laufendes „npm run preview“ nicht stört. */
 const URL = 'http://localhost:4317';
 
+/** Das Projekt hat keine Node-Typen, daher der Zugriff auf die Umgebungsvariable über globalThis. */
+const KANAL = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SHAKE_BROWSER_KANAL;
+
 export default defineConfig({
   testDir: './e2e',
   use: {
     ...devices['Pixel 7'],
     baseURL: URL,
     locale: 'de-DE',
+    // Zweite Umgebung: SHAKE_BROWSER_KANAL=msedge nutzt das installierte Microsoft Edge statt des mitgelieferten Chromium.
+    ...(KANAL ? { channel: KANAL } : {}),
   },
   // Gegen den echten Build: Nur dort gibt es den Service Worker für den Offline-Test.
   webServer: {
