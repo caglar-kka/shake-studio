@@ -81,8 +81,8 @@ async function messe(page: Page): Promise<Messung> {
 
 for (const schema of ['light', 'dark'] as const) {
   for (const art of ['normal', 'browser', 'text'] as Art[]) {
-    test(`Kalorienring (${schema}, ${art}) bei 320 px: nichts abgeschnitten, Buchstaben passen in ihren Kreis`, async ({ browser }) => {
-      const kontext = await browser.newContext({ viewport: { width: 320, height: 640 }, colorScheme: schema, baseURL: 'http://localhost:4317', locale: 'de-DE' });
+    test(`Kalorienring (${schema}, ${art}) bei 320 px: nichts abgeschnitten, Buchstaben passen in ihren Kreis`, async ({ browser, baseURL }) => {
+      const kontext = await browser.newContext({ viewport: { width: 320, height: 640 }, colorScheme: schema, baseURL, locale: 'de-DE' });
       const page = await kontext.newPage();
       await grosseSchrift(page, art);
       await starte(page, '#/rezept/dattel-zimt-shake');

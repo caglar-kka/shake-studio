@@ -136,10 +136,10 @@ test('Kopie einer Kopie mit langem Namen hat nie denselben Namen', async ({ page
   for (const name of namen) expect(Array.from(name).length).toBeLessThanOrEqual(30);
 });
 
-test('200 %: Überschriften aller Ansichten wachsen auf das Doppelte (h1, h2, h3)', async ({ page, browser }) => {
+test('200 %: Überschriften aller Ansichten wachsen auf das Doppelte (h1, h2, h3)', async ({ page, browser, baseURL }) => {
   const groessen = (seite: Page) =>
     seite.locator('h1, h2, h3, .brand').evaluateAll((liste) => liste.map((element) => `${element.tagName}:${parseFloat(getComputedStyle(element).fontSize)}`));
-  const gross = await (await browser.newContext({ viewport: { width: 320, height: 640 }, baseURL: 'http://localhost:4317' })).newPage();
+  const gross = await (await browser.newContext({ viewport: { width: 320, height: 640 }, baseURL })).newPage();
   await grosseSchrift(gross, 'browser');
   for (const seite of [page, gross]) {
     await seite.addInitScript((vorlieben) => {

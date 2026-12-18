@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Installation: Geräteauswahl, Knopf bei beforeinstallprompt, Anleitung ohne das Ereignis, abgebrochener Dialog,
  * erster Start mit „Später“, installierte App, 200 % Schrift und 320 px.
  */
@@ -41,8 +41,8 @@ async function bieteAn(page: Page, ergebnis: 'accepted' | 'dismissed'): Promise<
   }, ergebnis);
 }
 
-test('Gerät wird vorausgewählt: iPhone mit Safari', async ({ browser }) => {
-  const kontext = await browser.newContext({ userAgent: SAFARI_IPHONE, viewport: { width: 360, height: 740 }, baseURL: 'http://localhost:4317' });
+test('Gerät wird vorausgewählt: iPhone mit Safari', async ({ browser, baseURL }) => {
+  const kontext = await browser.newContext({ userAgent: SAFARI_IPHONE, viewport: { width: 360, height: 740 }, baseURL });
   const page = await kontext.newPage();
   await oeffneInstallation(page);
   await expect(page.getByRole('radio', { name: 'iPhone / iPad' })).toBeChecked();
@@ -51,8 +51,8 @@ test('Gerät wird vorausgewählt: iPhone mit Safari', async ({ browser }) => {
   await kontext.close();
 });
 
-test('Fünf Geräte, per Tastatur wählbar, die Anleitung wechselt mit', async ({ browser }) => {
-  const kontext = await browser.newContext({ userAgent: CHROME_WINDOWS, viewport: { width: 360, height: 740 }, baseURL: 'http://localhost:4317', ...OHNE_TOUCH });
+test('Fünf Geräte, per Tastatur wählbar, die Anleitung wechselt mit', async ({ browser, baseURL }) => {
+  const kontext = await browser.newContext({ userAgent: CHROME_WINDOWS, viewport: { width: 360, height: 740 }, baseURL, ...OHNE_TOUCH });
   const page = await kontext.newPage();
   await oeffneInstallation(page);
   const gruppe = page.getByRole('radiogroup', { name: 'Gerät wählen' });
@@ -72,8 +72,8 @@ test('Fünf Geräte, per Tastatur wählbar, die Anleitung wechselt mit', async (
   await kontext.close();
 });
 
-test('Mac mit Safari: Mac vorausgewählt', async ({ browser }) => {
-  const kontext = await browser.newContext({ userAgent: SAFARI_MAC, viewport: { width: 360, height: 740 }, baseURL: 'http://localhost:4317', ...OHNE_TOUCH });
+test('Mac mit Safari: Mac vorausgewählt', async ({ browser, baseURL }) => {
+  const kontext = await browser.newContext({ userAgent: SAFARI_MAC, viewport: { width: 360, height: 740 }, baseURL, ...OHNE_TOUCH });
   const page = await kontext.newPage();
   await oeffneInstallation(page);
   await expect(page.getByRole('radio', { name: 'Mac' })).toBeChecked();

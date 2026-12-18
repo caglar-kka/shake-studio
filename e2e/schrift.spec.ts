@@ -134,10 +134,10 @@ for (const art of ['browser', 'text', 'normal'] as const) {
   });
 }
 
-test('200 %: große Überschriften wachsen auf das Doppelte', async ({ page, browser }) => {
+test('200 %: große Überschriften wachsen auf das Doppelte', async ({ page, browser, baseURL }) => {
   const groessen = (seite: Page) =>
     seite.locator('h1, h2, .brand').evaluateAll((liste) => liste.map((element) => parseFloat(getComputedStyle(element).fontSize)));
-  const gross = await (await browser.newContext({ viewport: { width: 320, height: 640 }, baseURL: 'http://localhost:4317' })).newPage();
+  const gross = await (await browser.newContext({ viewport: { width: 320, height: 640 }, baseURL })).newPage();
   await grosseSchrift(gross, 'browser');
   for (const hash of ['#/', '#/favoriten', '#/info', '#/mixer', '#/rezept/dattel-zimt-shake']) {
     await starte(page, hash);

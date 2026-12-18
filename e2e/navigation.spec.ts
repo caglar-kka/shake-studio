@@ -167,7 +167,10 @@ test('Info per Tastatur verlassen (Enter auf „Zurück“)', async ({ page }) =
 test('Impressum → „Zurück zu Info“ → „Zurück“: kein Eintrag zu viel', async ({ page }) => {
   await starte(page, '#/mixer');
   await infoKnopf(page).click();
-  if ((await page.locator('a[href="#/impressum"]').count()) === 0) test.skip(true, 'Ohne ausgefüllte anbieter.txt gibt es kein Impressum.');
+  // Erst auf Info warten, dann muss der Link da sein: Die Browsertests bauen immer mit der vollständigen
+  // Beispieldatei e2e/anbieter-beispiel.txt (playwright.config.ts). Kein Überspringen.
+  await expect(page.getByRole('heading', { level: 1, name: 'Info' })).toBeVisible();
+  await expect(page.locator('a[href="#/impressum"]').first()).toBeVisible();
   const bei_info = await eintraege(page);
   await page.locator('a[href="#/impressum"]').first().click();
   await page.getByRole('link', { name: 'Zurück zu Info' }).click();

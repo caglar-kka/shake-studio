@@ -144,11 +144,11 @@ test('Alt: Das bisherige Symbol (volle Fläche) würde als maskable abgeschnitte
   expect(weitester).toBeGreaterThan(204.8);
 });
 
-test('Service Worker, Neuladen ohne Netz, keine Anfragen an fremde Adressen und keine CSP-Verstöße (Info mit Anleitung und Über-Bereich)', async ({ page, context }) => {
+test('Service Worker, Neuladen ohne Netz, keine Anfragen an fremde Adressen und keine CSP-Verstöße (Info mit Anleitung und Über-Bereich)', async ({ page, context, baseURL }) => {
   const fremd: string[] = [];
   const verstoesse: string[] = [];
   page.on('request', (anfrage) => {
-    if (anfrage.url().startsWith('http') && new URL(anfrage.url()).origin !== 'http://localhost:4317') fremd.push(anfrage.url());
+    if (anfrage.url().startsWith('http') && new URL(anfrage.url()).origin !== new URL(baseURL!).origin) fremd.push(anfrage.url());
   });
   page.on('console', (nachricht) => {
     if (/Content Security Policy|Refused to/i.test(nachricht.text())) verstoesse.push(nachricht.text());
