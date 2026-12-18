@@ -1,4 +1,5 @@
 /** Geräte- und Browsererkennung mit Beispielkennungen, Zustände der Installation. */
+import texte from '../src/inhalte/texte.de.json';
 import { describe, expect, it, vi } from 'vitest';
 import { detectBrowser, detectDevice, isInAppBrowser, type Browser, type Device } from '../src/kern/geraet';
 import { createInstallState, installOffer, type PromptEvent } from '../src/kern/installieren';
@@ -22,6 +23,14 @@ const UA = {
   webviewIphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
   unbekannt: 'SomeUnknownBrowser/1.0',
 };
+
+describe('Firefox-Text bei Windows', () => {
+  it('nennt Version 143 und den Vorbehalt zur Microsoft-Store-Version, ohne „150“ und „sicher“', () => {
+    const text = (texte as Record<string, string>)['install.desktop.2']!;
+    expect(text).toContain('ab Version 143. Bei der Microsoft-Store-Version kann es abweichen.');
+    expect(text).not.toMatch(/150|sicher/i);
+  });
+});
 
 describe('Gerät aus der Browserkennung', () => {
   const cases: [string, string, number, Device, Browser][] = [

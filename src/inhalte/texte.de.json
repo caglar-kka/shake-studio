@@ -240,7 +240,7 @@
   "install.android.3": "Wähle *„App installieren“* oder *„Zum Startbildschirm hinzufügen“*.",
   "install.android.4": "Bestätige. Die App liegt jetzt auf deinem Startbildschirm.",
   "install.desktop.1": "*Chrome* und *Edge*: Klicke in der Adressleiste auf das *Installieren-Symbol*. Oder öffne das Menü und suche dort nach *„App installieren“* oder *„Installieren“*.",
-  "install.desktop.2": "*Firefox* unter Windows: ab Version 143. Klicke in der Adressleiste auf das Symbol für Web-Apps und wähle *„Zur Taskleiste hinzufügen“*.",
+  "install.desktop.2": "*Firefox* unter Windows: ab Version 143. Bei der Microsoft-Store-Version kann es abweichen. Klicke in der Adressleiste auf das Symbol für Web-Apps und wähle *„Zur Taskleiste hinzufügen“*.",
   "install.desktop.3": "*Firefox* unter Linux: zurzeit nicht verfügbar. Die App läuft dort im Browser.",
   "install.mac.1": "*Safari* (ab macOS 14): Wähle *„Ablage“*, dann *„Zum Dock hinzufügen“*.",
   "install.mac.2": "*Chrome* und *Edge*: Klicke in der Adressleiste auf das *Installieren-Symbol* oder wähle im Menü *„App installieren“*.",
