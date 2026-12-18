@@ -73,6 +73,12 @@ describe('Shake in den Mixer holen und zurückschreiben', () => {
     expect(mergeEdit(stored, mix, mix, frozen, beide)).toEqual(stored);
   });
 
+  it('getippter, anderer Name bleibt; leer oder gleich wie das Original wird eindeutig benannt', () => {
+    expect(copyName('NEU', 'Alt', ['Neu', 'Alt (Kopie)'])).toBe('NEU');
+    expect(copyName('  alt ', 'Alt', ['Alt (Kopie)'])).toBe('alt (Kopie 2)');
+    expect(copyName(' \n ', 'Alt', ['Alt (Kopie)'])).toBe('Alt (Kopie 2)');
+  });
+
   it('benennt eine gleichnamige Kopie um und bleibt in der Namenslänge', () => {
     expect(copyName('Neu', 'Alt')).toBe('Neu');
     expect(copyName('Alt', 'Alt')).toBe('Alt (Kopie)');
@@ -146,9 +152,10 @@ describe('Shake in den Mixer holen und zurückschreiben', () => {
       const vorhanden = ['Alt (KOPIE)', 'alt (kopie 2)', 'ALT (Kopie 3)', 'Neu'];
       expect(copyName('', 'Alt', vorhanden)).toBe('Alt (Kopie 4)');
       expect(copyName('alt', 'Alt', vorhanden)).toBe('alt (Kopie 4)');
-      // Ein getippter Name, den es schon gibt, wird nicht doppelt vergeben.
-      expect(copyName('NEU', 'Alt', vorhanden)).toBe('NEU (Kopie)');
-      expect(copyName('Neu', 'Alt', vorhanden)).toBe('Neu (Kopie)');
+      // Ein anderer, selbst getippter Name bleibt unverändert, auch wenn es ihn schon gibt (Auftrag 4).
+      expect(copyName('NEU', 'Alt', vorhanden)).toBe('NEU');
+      expect(copyName('Neu', 'Alt', vorhanden)).toBe('Neu');
+      expect(copyName('Alt (Kopie 2)', 'Alt', vorhanden)).toBe('Alt (Kopie 2)');
       // Ein neuer, freier Name bleibt, wie getippt.
       expect(copyName('Frei', 'Alt', vorhanden)).toBe('Frei');
       // Auch bei 30 Zeichen: nie ein vorhandener Name.
@@ -194,6 +201,34 @@ describe('Bearbeiteten Shake speichern', () => {
 
   it('schreibt keine leere Zutatenliste', async () => {
     expect(await setup().updateShake(original, 'Neu', [])).toEqual({ ok: false, reason: 'speicher' });
+  });
+
+  // Auftrag 4: Ein selbst getippter Name wird nie verändert, auch wenn es ihn schon gibt.
+  it('Speichern mit einem schon vorhandenen getippten Namen hängt nichts an', async () => {
+    const users = setup([original]);
+    const result = await users.addShake('alt', [{ foodId: 'banane', amount: 50 }]);
+    expect(result.ok && result.shake.name).toBe('alt');
+    expect((await users.loadShakes()).shakes.map((entry) => entry.name)).toEqual(['Alt', 'alt']);
+  });
+
+  it('Umbenennen auf einen vorhandenen Namen hängt nichts an', async () => {
+    const zweiter = { ...shake([{ foodId: 'banane', amount: 50 }], 'Zweiter'), id: 'user:b' };
+    const users = setup([original, zweiter]);
+    const result = await users.updateShake(zweiter, 'ALT', zweiter.ingredients);
+    expect(result.ok && result.shake.name).toBe('ALT');
+    expect((await users.loadShakes()).shakes.map((entry) => entry.name)).toEqual(['Alt', 'ALT']);
+  });
+
+  it('Wiederherstellen ändert keine Namen, auch nicht bei gleichen Namen', async () => {
+    const gleich = [
+      original,
+      { ...shake([{ foodId: 'banane', amount: 50 }], 'alt'), id: 'user:b' },
+      { ...shake([{ foodId: 'banane', amount: 50 }], 'Alt (Kopie)'), id: 'user:c' },
+      { ...shake([{ foodId: 'banane', amount: 50 }], 'Alt (Kopie)'), id: 'user:d' },
+    ];
+    const users = setup([]);
+    expect((await users.restore({ favorites: [], name: '', shakes: gleich })).ok).toBe(true);
+    expect((await users.loadShakes()).shakes).toEqual(gleich);
   });
 });
 

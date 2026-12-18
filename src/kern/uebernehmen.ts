@@ -102,14 +102,15 @@ function withSuffix(stem: string, suffix: string): string {
 const fold = (name: string): string => name.toLocaleLowerCase('de');
 
 /**
- * Name einer Kopie: Bleibt er wie beim Original, wäre die Kopie nicht zu unterscheiden.
- * Das Ergebnis gleicht nie dem Original und keinem Namen aus `existing` (Groß- und Kleinschreibung zählt nicht):
- * Dann wird gezählt („(Kopie)“, „(Kopie 2)“, „(Kopie 3)“ …). Der Zusatz bleibt ganz, gekürzt wird der Anfang des Namens.
+ * Name einer Kopie: Bleibt er wie beim Original (leer oder gleich, Groß- und Kleinschreibung egal), ist er automatisch erzeugt
+ * und gleicht nie dem Original und keinem Namen aus `existing`: Dann wird gezählt („(Kopie)“, „(Kopie 2)“, „(Kopie 3)“ …).
+ * Der Zusatz bleibt ganz, gekürzt wird der Anfang des Namens.
+ * Ein anderer, selbst getippter Name bleibt, wie getippt, auch wenn ihn ein anderer Shake schon trägt.
  */
 export function copyName(typed: string, original: string, existing: readonly string[] = []): string {
   const taken = new Set([original, ...existing].map(fold));
   const name = cleanName(typed) || original;
-  if (!taken.has(fold(name))) return name;
+  if (fold(name) !== fold(original)) return name;
   const marked = COPY_SUFFIX.exec(name);
   if (!marked) {
     const plain = withSuffix(name, COPY);

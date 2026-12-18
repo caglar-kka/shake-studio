@@ -1,6 +1,6 @@
 /** Lange Shake-Namen: höchstens 30 Zeichen, mit Umlauten und ohne Leerzeichen, ohne Verlust. */
 import { expect, test, type Page } from '@playwright/test';
-import { gespeicherteShakes, mixe, starte } from './helfer';
+import { gespeicherteShakes, mixe, speichereShake, starte } from './helfer';
 
 const NAME = 'ÄpfelÖlÜberäöüßGrünkohlMüsliXY';
 const namen = async (page: Page) => (await gespeicherteShakes(page)).map((shake) => shake.name);
@@ -56,6 +56,27 @@ test('Ein Name nur aus Leerzeichen und Umbrüchen wird nicht als Name gespeicher
   await expect(page.getByRole('heading', { name: 'Gespeichert' })).toBeVisible();
   // Wie bei einem leeren Namen: der Standardname, nie Leerraum.
   expect(await namen(page)).toEqual(['Mein Shake']);
+});
+
+test('Ein selbst getippter Name, den es schon gibt, bleibt beim Speichern und Umbenennen unverändert; die Kopie wird eindeutig', async ({ page }) => {
+  await starte(page);
+  await speichereShake(page, 'Doppelt', 'Banane');
+  await speichereShake(page, 'doppelt', 'Honig');
+  expect(await namen(page)).toEqual(['Doppelt', 'doppelt']);
+
+  const zweiteId = (await gespeicherteShakes(page))[1]!.id;
+  await page.goto(`/#/meine-shakes/${encodeURIComponent(zweiteId)}`);
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await page.getByLabel('Name deines Shakes').fill('DOPPELT');
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'DOPPELT' })).toBeVisible();
+  expect(await namen(page)).toEqual(['Doppelt', 'DOPPELT']);
+
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await page.getByLabel('Name deines Shakes').fill('doppelt');
+  await page.getByRole('button', { name: 'Als Kopie speichern' }).click();
+  await expect(page.getByRole('heading', { name: 'Gespeichert' })).toBeVisible();
+  expect((await namen(page)).slice(2)).toEqual(['doppelt (Kopie)']);
 });
 
 test('Eingeben, in der Mitte ändern, umbenennen, kopieren, sichern, wiederherstellen', async ({ page }) => {
