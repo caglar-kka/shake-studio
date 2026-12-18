@@ -261,7 +261,8 @@
   "ueber.urheber.beschriftung": "Konzept & Entwicklung:",
 
   "update.titel": "Neue Version verfügbar",
-  "update.titel.version": "Neue Version {n} verfügbar",
+  "update.spaeter.hinweis": "Alles klar. Du findest die Aktualisierung später unter Info → App aktualisieren.",
+  "update.app.titel": "App aktualisieren",
   "update.daten": "Deine Favoriten, Shakes, Fotos und dein Anzeigename bleiben erhalten.",
   "update.jetzt": "Jetzt aktualisieren",
   "update.spaeter": "Später",

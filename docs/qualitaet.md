@@ -50,7 +50,7 @@ Alle Hauptansichten sowie Mixer mit offener Vorschlagsliste, Ideen mit Ergebnis 
 
 - `public/_headers` (Netlify): Content Security Policy ohne `unsafe-inline` und `unsafe-eval`, alles nur von der eigenen Adresse (Fotos als `blob:`, kleine Bilder als `data:`), dazu `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`. `vite preview` setzt dieselben Header, also laufen alle Browsertests unter dieser Policy.
 - Nicht gesetzt: `Strict-Transport-Security`. Netlify liefert es für HTTPS selbst; vor dem Verkaufsstart am echten Host mit `curl -I` prüfen (siehe interne Liste, nicht im Repository).
-- Belege: `tests/sicherheitsheader.test.ts` (Inhalt der Policy, keine Inline-Skripte, keine fremden Adressen und genau eine Anfrage im Quelltext: `/version.json`), `e2e/sicherheit.spec.ts` (Header kommen an, alle Ansichten samt Foto und Sicherung ohne Verstoß, offline keine Anfrage an fremde Adressen, „Meine Daten löschen“ entfernt Vorlieben und Fotos), `tests/sicherung-belege.test.ts` (Sicherungsformate 1 bis 6 ohne Datenverlust, defekte, zu große und leere Dateien ändern nichts, Löschen).
+- Belege: `tests/sicherheitsheader.test.ts` (Inhalt der Policy, keine Inline-Skripte, keine fremden Adressen und keine eigene Anfrage im Quelltext; die Update-Erkennung läuft nur über den Service Worker), `e2e/sicherheit.spec.ts` (Header kommen an, alle Ansichten samt Foto und Sicherung ohne Verstoß, offline keine Anfrage an fremde Adressen, „Meine Daten löschen“ entfernt Vorlieben und Fotos), `tests/sicherung-belege.test.ts` (Sicherungsformate 1 bis 6 ohne Datenverlust, defekte, zu große und leere Dateien ändern nichts, Löschen).
 
 ## Nicht automatisch geprüft
 

@@ -85,7 +85,7 @@ describe('Quelltext der App', () => {
     }
   });
 
-  it('stellt Anfragen nur an die eigene Adresse: genau eine, die Versionsdatei des Hosts', () => {
+  it('stellt im Quelltext gar keine eigenen Anfragen (die Versionsdatei wird nicht mehr abgerufen; die Erkennung läuft über den Service Worker)', () => {
     const calls: string[] = [];
     for (const [file, source] of Object.entries(sources)) {
       for (const line of source.split('\n')) {
@@ -94,7 +94,6 @@ describe('Quelltext der App', () => {
         if (/\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b/.test(line)) calls.push(`${file.replace('../', '')}: ${line.trim()}`);
       }
     }
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatch(/^src\/oberflaeche\/aktualisierung\.ts: .*fetch\('\/version\.json'/);
+    expect(calls).toEqual([]);
   });
 });

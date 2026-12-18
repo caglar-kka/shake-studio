@@ -125,6 +125,18 @@ export interface InfoActions {
   /** Meldung zum Ergebnis; null, wenn abgebrochen wurde. */
   exportData(): Promise<TextKey | null>;
   importData(file: File): Promise<{ message: TextKey | null; name: string }>;
+  /** „App aktualisieren“: Der Eintrag ist nur sichtbar, solange eine neue Version wartet. */
+  update: { waiting(): boolean; watch(listener: () => void): void; apply(): void };
+}
+
+function updateCard(update: InfoActions['update']): HTMLElement {
+  const button = el('button', { class: 'btn btn--primary btn--block', type: 'button', 'data-info-update': '' }, icon('refresh-cw'), t('update.jetzt'));
+  button.addEventListener('click', () => update.apply());
+  const card = infoCard('refresh-cw', 'update.app.titel', el('p', {}, t('update.daten')), button);
+  const sync = () => (card.hidden = !update.waiting());
+  sync();
+  update.watch(sync);
+  return card;
 }
 
 function backupCard(actions: InfoActions, restored: (name: string) => void): HTMLElement {
@@ -196,6 +208,7 @@ export function infoView(name: string, actions: InfoActions): Node[] {
 
   return [
     el('h1', { tabindex: '-1' }, t('info.titel')),
+    updateCard(actions.update),
     infoCard('user', 'name.titel', form),
     // In der installierten App kein Vorschlag, nur der Satz; sonst die Auswahl mit Anleitung.
     isStandalone()

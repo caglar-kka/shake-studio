@@ -468,6 +468,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* ---------- Karten der Infoansicht ---------- */
 .card { background: var(--color-surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-4); }
 .info-card { display: flex; flex-direction: column; gap: var(--space-3); overflow-wrap: anywhere; }
+.info-card[hidden] { display: none; }
 .info-card__head { display: flex; align-items: center; gap: var(--space-3); }
 .info-card__head .icon { color: var(--color-icon); width: var(--icon-size-lg); height: var(--icon-size-lg); }
 .info-card h2 { font-size: var(--font-size-card-title); }

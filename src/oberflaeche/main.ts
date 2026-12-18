@@ -34,7 +34,7 @@ import { parseCollection, type Collection } from '../kern/rezepte';
 import type { SavedShake } from '../kern/shakes';
 import { backupFileName, createBackup } from '../kern/sicherung';
 import { registerSW } from 'virtual:pwa-register';
-import { loadVersionInfo, updateBar, updateSheet } from './aktualisierung';
+import { updateBar, updateState } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { revealAboveBar, watchSpace } from './platz';
 import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
@@ -133,6 +133,8 @@ const filterAlarm = el('p', { class: 'filter-defekt', role: 'alert' }, t('filter
 filterAlarm.hidden = true;
 /** Ganz oben: „Neue Version verfügbar“. Leer, solange keine neue Version bereitsteht. */
 const updateNotice = updateBar(() => void applyUpdate());
+/** Wartet eine neue Version? Steuert den Eintrag „App aktualisieren“ auf der Info-Seite. */
+const updateWaiting = updateState();
 root.replaceChildren(updateNotice.element, filterAlarm, main, bottom);
 watchSpace(root, bottom);
 
@@ -897,6 +899,7 @@ function render(initial = false): void {
       deleteData,
       exportData,
       importData,
+      update: { waiting: updateWaiting.waiting, watch: updateWaiting.watch, apply: () => void applyUpdate() },
     });
     const back = el('a', { class: 'btn btn--ghost btn--small', href: infoReturn }, icon('arrow-left'), t('info.zurueck'));
     stepBack(back, 'infoFrom', OVERVIEW_HREF);
@@ -955,7 +958,7 @@ let applyServiceWorker: ((reload?: boolean) => Promise<void>) | undefined;
 let updating = false;
 
 /**
- * „Jetzt aktualisieren“ (Leiste oben und Hinweis unten): Nur auf Knopfdruck, nie von selbst.
+ * „Jetzt aktualisieren“ (Leiste oben und Info-Seite): Nur auf Knopfdruck, nie von selbst.
  * Der Mixer-Entwurf liegt schon nach jeder Änderung im Speicher (keepDraft) und kommt nach dem Neuladen zurück;
  * hier wird der letzte Stand vor dem Neuladen noch einmal festgehalten. Gelingt das nicht, bleibt die App, wie sie ist.
  */
@@ -975,12 +978,9 @@ async function applyUpdate(): Promise<void> {
 function watchForUpdates(): void {
   applyServiceWorker = registerSW({
     onNeedRefresh: () => {
-      // Sofort die Leiste oben; die Beschreibung der neuen Version (version.json) kommt danach in den Hinweis unten.
+      // Die Leiste oben und der Eintrag auf der Info-Seite; einen festen Hinweis über der Navigation gibt es nicht mehr.
+      updateWaiting.markWaiting();
       updateNotice.show();
-      void loadVersionInfo().then((info) => {
-        bottom.querySelector('.sheet')?.remove();
-        bottom.prepend(updateSheet(info, () => void applyUpdate()));
-      });
     },
     onRegisteredSW: (_url, registration) => {
       // Eine lange geöffnete App sucht sonst nie nach einer neuen Version.
