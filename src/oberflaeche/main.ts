@@ -34,7 +34,7 @@ import { parseCollection, type Collection } from '../kern/rezepte';
 import type { SavedShake } from '../kern/shakes';
 import { backupFileName, createBackup } from '../kern/sicherung';
 import { registerSW } from 'virtual:pwa-register';
-import { loadVersionInfo, updateSheet } from './aktualisierung';
+import { loadVersionInfo, updateBar, updateSheet } from './aktualisierung';
 import { installView, isStandalone } from './installation';
 import { revealAboveBar, watchSpace } from './platz';
 import { draftIngredients, editDraft, emptyDraft, loadDraft, mixerFoods, mixerView, savedView, shakeList, shakesProblem, shakesView, shakeView, summaryView, type Draft } from './mixer';
@@ -131,7 +131,9 @@ const bottom = el(
 /** Steht über jeder Ansicht, solange der gespeicherte Filter nicht lesbar ist. */
 const filterAlarm = el('p', { class: 'filter-defekt', role: 'alert' }, t('filter.defekt'));
 filterAlarm.hidden = true;
-root.replaceChildren(filterAlarm, main, bottom);
+/** Ganz oben: „Neue Version verfügbar“. Leer, solange keine neue Version bereitsteht. */
+const updateNotice = updateBar(() => void applyUpdate());
+root.replaceChildren(updateNotice.element, filterAlarm, main, bottom);
 watchSpace(root, bottom);
 
 const header = (...actions: Node[]) =>
@@ -949,12 +951,35 @@ function showInstall(onDone: () => void): void {
 }
 
 /** Neue Version anbieten. Gespeicherte Nutzerdaten liegen getrennt vom App-Cache und bleiben. */
+let applyServiceWorker: ((reload?: boolean) => Promise<void>) | undefined;
+let updating = false;
+
+/**
+ * „Jetzt aktualisieren“ (Leiste oben und Hinweis unten): Nur auf Knopfdruck, nie von selbst.
+ * Der Mixer-Entwurf liegt schon nach jeder Änderung im Speicher (keepDraft) und kommt nach dem Neuladen zurück;
+ * hier wird der letzte Stand vor dem Neuladen noch einmal festgehalten. Gelingt das nicht, bleibt die App, wie sie ist.
+ */
+async function applyUpdate(): Promise<void> {
+  if (updating) return;
+  updating = true;
+  window.setTimeout(() => (updating = false), 5000);
+  const kept = await userStore.saveDraft(draft);
+  if (!kept && draft.mix.size > 0) {
+    updating = false;
+    announce('speicher.fehler');
+    return;
+  }
+  await applyServiceWorker?.(true);
+}
+
 function watchForUpdates(): void {
-  const update = registerSW({
+  applyServiceWorker = registerSW({
     onNeedRefresh: () => {
+      // Sofort die Leiste oben; die Beschreibung der neuen Version (version.json) kommt danach in den Hinweis unten.
+      updateNotice.show();
       void loadVersionInfo().then((info) => {
         bottom.querySelector('.sheet')?.remove();
-        bottom.prepend(updateSheet(info, () => void update(true)));
+        bottom.prepend(updateSheet(info, () => void applyUpdate()));
       });
     },
     onRegisteredSW: (_url, registration) => {

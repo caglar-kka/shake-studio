@@ -15,6 +15,12 @@ export default defineConfig({
     // Zweite Umgebung: SHAKE_BROWSER_KANAL=msedge nutzt das installierte Microsoft Edge statt des mitgelieferten Chromium.
     ...(KANAL ? { channel: KANAL } : {}),
   },
+  projects: [
+    { name: 'app', testIgnore: /update-leiste\.spec\.ts/ },
+    // Verändert dist/sw.js (neue Version nachstellen): läuft erst, wenn alle anderen Tests fertig sind, damit sie nicht stören.
+    // Einzeln starten: npx playwright test --project=update --no-deps
+    { name: 'update', testMatch: /update-leiste\.spec\.ts/, dependencies: ['app'] },
+  ],
   // Gegen den echten Build: Nur dort gibt es den Service Worker für den Offline-Test.
   webServer: {
     command: 'npx vite build && npx vite preview --port 4317 --strictPort',
