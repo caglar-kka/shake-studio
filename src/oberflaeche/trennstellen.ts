@@ -1,4 +1,4 @@
-import { ohneTrennstriche, trennbar, WEICHER_STRICH } from '../kern/trennung';
+import { ohneTrennstriche, trennbar, UMBRUCHSTELLE, WEICHER_STRICH } from '../kern/trennung';
 
 /** In diesen Elementen steht Text, der nie verändert wird: Eingaben, Skripte, der Seitentitel. */
 const AUSGENOMMEN = 'textarea, input, select, option, script, style, title, noscript, [contenteditable]';
@@ -6,7 +6,7 @@ const AUSGENOMMEN = 'textarea, input, select, option, script, style, title, nosc
 /** Fügt einem Textknoten die weichen Trennstriche ein. Gibt es nichts zu ändern, bleibt er unberührt (sonst liefe der Beobachter im Kreis). */
 function bearbeite(knoten: Text): void {
   const alt = knoten.data;
-  if (alt.length < 9 && !alt.includes(WEICHER_STRICH)) return;
+  if (alt.length < 9 && !alt.includes(WEICHER_STRICH) && !alt.includes(UMBRUCHSTELLE)) return;
   if (knoten.parentElement?.closest(AUSGENOMMEN)) return;
   const neu = trennbar(alt);
   if (neu !== alt) knoten.data = neu;
@@ -37,7 +37,7 @@ export function trenneAnzeige(wurzel: HTMLElement = document.body): void {
 
   document.addEventListener('copy', (ereignis) => {
     const auswahl = window.getSelection()?.toString() ?? '';
-    if (!auswahl.includes(WEICHER_STRICH) || !ereignis.clipboardData) return;
+    if (!(auswahl.includes(WEICHER_STRICH) || auswahl.includes(UMBRUCHSTELLE)) || !ereignis.clipboardData) return;
     ereignis.clipboardData.setData('text/plain', ohneTrennstriche(auswahl));
     ereignis.preventDefault();
   });

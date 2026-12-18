@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import lebensmittel from '../src/inhalte/lebensmittel.json';
 import rezepte from '../src/inhalte/rezepte.json';
 import texte from '../src/inhalte/texte.de.json';
-import { MIN_STUECK, MIN_WORTLAENGE, ohneTrennstriche, trennbar, trenneWort, trennstellen, WEICHER_STRICH } from '../src/kern/trennung';
+import { MIN_STUECK, MIN_WORTLAENGE, ohneTrennstriche, trennbar, trenneWort, trennstellen, UMBRUCHSTELLE, WEICHER_STRICH } from '../src/kern/trennung';
 
 const SHY = WEICHER_STRICH;
 /** Sichtbar gemacht: „Trocken|früchte“. */
@@ -63,6 +63,14 @@ describe('weiche Trennstellen: Regeln', () => {
   it('Zahlen, Bindestriche und Satzzeichen trennen Wörter; Kurzes daneben bleibt', () => {
     expect(trennbar('Nuss-Honig-Shake, 200 g')).toBe('Nuss-Honig-Shake, 200 g');
     expect(trennbar('(Datensicherung)')).toBe(`(Daten${SHY}siche${SHY}rung)`);
+  });
+
+  it('E-Mail-Adressen bekommen Umbruchstellen nach @ und Punkten, aber keine Trennstriche', () => {
+    const getrennt = trennbar('E-Mail: test@example.invalid');
+    expect(getrennt).toBe(`E-Mail: test@${UMBRUCHSTELLE}example.${UMBRUCHSTELLE}invalid`);
+    expect(getrennt).not.toContain(SHY);
+    expect(ohneTrennstriche(getrennt)).toBe('E-Mail: test@example.invalid');
+    expect(trennbar(getrennt)).toBe(getrennt);
   });
 
   it('wiederholtes Einfügen ändert nichts, und der Text ohne Striche ist das Original', () => {

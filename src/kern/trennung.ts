@@ -15,6 +15,8 @@
  */
 
 export const WEICHER_STRICH = '\u00AD';
+/** Unsichtbare Umbruchstelle in E-Mail-Adressen (kein Trennstrich, denn „-“ gehört nicht in eine Adresse). */
+export const UMBRUCHSTELLE = '\u200B';
 
 /** Kürzere Wörter bleiben ganz. Gleiche Grenze wie die Prüfung „Wort zerrissen“ in e2e/schrift.ts. */
 export const MIN_WORTLAENGE = 9;
@@ -176,13 +178,21 @@ export function trenneWort(wort: string): string {
 /** Läufe von Buchstaben, mindestens so lang wie die Mindestlänge. Zahlen, Bindestriche und Satzzeichen trennen Wörter. */
 const LANGES_WORT = new RegExp(`\\p{L}{${MIN_WORTLAENGE},}`, 'gu');
 
-/** Der Text ohne weiche Trennstriche: so wird er verglichen, gesucht, gespeichert und kopiert. */
+/** Der Text ohne weiche Trennstriche und Umbruchstellen: so wird er verglichen, gesucht, gespeichert und kopiert. */
 export function ohneTrennstriche(text: string): string {
-  return text.replaceAll(WEICHER_STRICH, '');
+  return text.replaceAll(WEICHER_STRICH, '').replaceAll(UMBRUCHSTELLE, '');
 }
 
-/** Ein ganzer Text mit weichen Trennstrichen in allen langen Wörtern. Bereits vorhandene werden zuerst entfernt. */
+/** Eine einfache E-Mail-Adresse: Sie hat keine Silben, bricht aber nach „@“ und nach jedem Punkt. */
+const ADRESSE = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+
+/** Ein ganzer Text mit weichen Trennstrichen in allen langen Wörtern und Umbruchstellen in E-Mail-Adressen. Bereits vorhandene werden zuerst entfernt. */
 export function trennbar(text: string): string {
-  return ohneTrennstriche(text).replace(LANGES_WORT, trenneWort);
+  const adressen: string[] = [];
+  const geschuetzt = ohneTrennstriche(text).replace(ADRESSE, (adresse) => {
+    adressen.push(adresse.replaceAll('@', '@' + UMBRUCHSTELLE).replaceAll('.', '.' + UMBRUCHSTELLE));
+    return `\uE000${adressen.length - 1}\uE001`;
+  });
+  return geschuetzt.replace(LANGES_WORT, trenneWort).replace(/\uE000(\d+)\uE001/g, (_, index: string) => adressen[Number(index)]!);
 }
 
