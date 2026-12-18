@@ -258,7 +258,7 @@
   "ueber.titel": "Über Shake-Studio",
   "ueber.name": "Shake-Studio",
   "ueber.version": "Version {n}",
-  "ueber.urheber": "Konzept und Entwicklung: {n}",
+  "ueber.urheber.beschriftung": "Konzept & Entwicklung:",
 
   "update.titel": "Neue Version verfügbar",
   "update.titel.version": "Neue Version {n} verfügbar",

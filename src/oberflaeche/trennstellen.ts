@@ -1,7 +1,7 @@
 import { ohneTrennstriche, trennbar, UMBRUCHSTELLE, WEICHER_STRICH } from '../kern/trennung';
 
-/** In diesen Elementen steht Text, der nie verändert wird: Eingaben, Skripte, der Seitentitel. */
-const AUSGENOMMEN = 'textarea, input, select, option, script, style, title, noscript, [contenteditable]';
+/** In diesen Elementen steht Text, der nie verändert wird: Eingaben, Skripte, der Seitentitel, Namen von Personen („data-ohne-trennung“). */
+const AUSGENOMMEN = 'textarea, input, select, option, script, style, title, noscript, [contenteditable], [data-ohne-trennung]';
 
 /** Fügt einem Textknoten die weichen Trennstriche ein. Gibt es nichts zu ändern, bleibt er unberührt (sonst liefe der Beobachter im Kreis). */
 function bearbeite(knoten: Text): void {

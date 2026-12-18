@@ -162,7 +162,7 @@ test('Info: „Über Shake-Studio“ ist immer sichtbarer Text mit Name und Vers
   await expect(bereich.getByRole('heading', { name: 'Über Shake-Studio' })).toBeVisible();
   await expect(bereich).toContainText('Version 0.');
   // Der Name stammt aus e2e/anbieter-beispiel.txt (erfunden), siehe playwright.config.ts.
-  await expect(bereich).toContainText('Konzept und Entwicklung: Max Beispiel');
+  await expect(bereich).toContainText('Konzept & Entwicklung: Max Beispiel');
   await expect(bereich.locator('details, summary, button, a')).toHaveCount(0);
   await expect(bereich).not.toContainText(/©|Alle Rechte|Erstveröffentlichung/);
 });

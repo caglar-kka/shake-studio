@@ -14,8 +14,8 @@ beforeEach(() => vi.stubGlobal('document', fakeDocument));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Über Shake-Studio (Anzeige)', () => {
-  it('mit Namen: App-Name, Version und „Konzept und Entwicklung“', () => {
-    expect(aboutLines('0.9.0', 'Max Beispiel')).toEqual(['Shake-Studio', 'Version 0.9.0', 'Konzept und Entwicklung: Max Beispiel']);
+  it('mit Namen: App-Name, Version und „Konzept & Entwicklung“', () => {
+    expect(aboutLines('0.9.0', 'Max Beispiel')).toEqual(['Shake-Studio', 'Version 0.9.0', 'Konzept & Entwicklung: Max Beispiel']);
   });
 
   it('ohne Namen: nur App-Name und Version', () => {

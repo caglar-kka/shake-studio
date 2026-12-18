@@ -35,6 +35,12 @@ h1, h2, h3 { hyphenate-limit-chars: 9 3 3; }
   .chip-row--fill .chip { flex-basis: calc((100% - 2 * var(--space-1)) / 3 - 0.5px); }
 }
 
+/* Schmale Handys (um 360 px): Die Zeile „Konzept & Entwicklung: Name“ bleibt eine Zeile, auch bei langem Namen. */
+@container spalte (max-width: 23em) {
+  [data-ueber] { padding-inline: var(--space-3); }
+  .ueber__urheber { font-size: var(--font-size-nav); }
+}
+
 @container spalte (max-width: 16em) {
   .recipe-grid, .nutrition { grid-template-columns: minmax(0, 1fr); }
   .kacheln { grid-template-columns: minmax(0, 1fr); }

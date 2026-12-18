@@ -461,6 +461,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 .info-card__head .icon { color: var(--color-icon); width: var(--icon-size-lg); height: var(--icon-size-lg); }
 .info-card h2 { font-size: var(--font-size-card-title); }
 .info-card p, .info-card li { color: var(--color-text-secondary); }
+/* „Konzept & Entwicklung: Name“: kleiner, ohne Trennung. Der Name ist ein Stück (Block in der Zeile): Er bleibt ungeteilt
+   und rückt, wenn er nicht mehr neben die Beschriftung passt, ganz in die nächste Zeile. */
+.ueber__urheber { font-size: var(--font-size-caption); -webkit-hyphens: none; hyphens: none; overflow-wrap: normal; }
+.ueber__name { display: inline-block; max-width: 100%; vertical-align: top; }
 .bullets { display: flex; flex-direction: column; gap: var(--space-2); padding-left: var(--space-5); list-style: disc; }
 .kv { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--color-border); }
 .kv:last-child { border-bottom: 0; }
