@@ -77,14 +77,12 @@ test('Info-Seite: Namen ändern, Sicherung, Löschen, Impressum und Datenschutz 
   await expect(page.getByRole('button', { name: 'Daten sichern' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Daten wiederherstellen' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Meine Daten löschen' })).toBeVisible();
-  // Impressum und Datenschutz gibt es nur, wenn anbieter.txt gültig ausgefüllt ist (sonst blendet der Build sie aus).
-  if ((await page.locator('a[href="#/impressum"]').count()) > 0) {
-    await expect(page.locator('a[href="#/impressum"]').first()).toBeVisible();
-    await expect(page.locator('a[href="#/datenschutz"]').first()).toBeVisible();
-    // Aus dem Impressum geht es zu Info, von dort mit „Zurück“ zur Ausgangsseite.
-    await page.locator('a[href="#/impressum"]').first().click();
-    await page.getByRole('link', { name: 'Zurück zu Info' }).click();
-  }
+  // Die Browsertests bauen mit der vollständigen Beispieldatei e2e/anbieter-beispiel.txt: Beide Links müssen da sein.
+  await expect(page.locator('a[href="#/impressum"]').first()).toBeVisible();
+  await expect(page.locator('a[href="#/datenschutz"]').first()).toBeVisible();
+  // Aus dem Impressum geht es zu Info, von dort mit „Zurück“ zur Ausgangsseite.
+  await page.locator('a[href="#/impressum"]').first().click();
+  await page.getByRole('link', { name: 'Zurück zu Info' }).click();
   await page.getByRole('link', { name: 'Zurück', exact: true }).click();
   await expect(navLink(page, 'Favoriten')).toHaveAttribute('aria-current', 'page');
 });

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Baut die App mit erfundenen Angaben („Max Beispiel“) und prüft „Über Shake-Studio“ und die Release-Prüfung am echten Build.
  * Als .mjs, weil das Projekt keine Node-Typen hat; die Typprüfung (tsc) läuft nur über .ts.
  */
@@ -59,6 +59,22 @@ describe('Build mit erfundenen Angaben', () => {
     expect(ergebnis.meldung).toContain('Name');
   }, 180_000);
 
+  // Auftrag 6, Teil 4a: Fehlt eine Pflichtangabe des Impressums, zeigt die App nur den Namen im Über-Bereich.
+  for (const [fehlt, feld] of [['Strasse', 'Strasse = Testweg 1'], ['PLZ', 'PLZ = 00000'], ['Ort', 'Ort = Teststadt'], ['E-Mail', 'E-Mail = test@example.invalid']]) {
+    const unvollstaendig = VOLL.replace(feld, `${feld.split(' = ')[0]} =`);
+    it(`ohne ${fehlt}: normaler Build zeigt nur den Namen, keine Anschrift, kein Impressum; Release-Build bricht ab`, () => {
+      const normal = baue(unvollstaendig);
+      expect(normal.ok, normal.meldung).toBe(true);
+      const inhalt = bundle(normal.ziel);
+      expect(inhalt).toContain('Max Beispiel');
+      for (const angabe of ['Testweg 1', 'Teststadt', 'test@example.invalid']) expect(inhalt, angabe).not.toContain(angabe);
+      expect(normal.meldung).toBe('');
+      const release = baue(unvollstaendig, '--mode', 'release');
+      expect(release.ok).toBe(false);
+      expect(release.meldung).toContain('Release-Build abgebrochen');
+      expect(release.meldung).toContain(fehlt);
+    }, 240_000);
+  }
   it('Release-Build mit allen Angaben läuft durch', () => {
     const ergebnis = baue(VOLL, '--mode', 'release');
     expect(ergebnis.ok, ergebnis.meldung).toBe(true);

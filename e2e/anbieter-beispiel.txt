@@ -1,3 +1,6 @@
-﻿# Erfundene Angabe nur für die Browsertests (Name fuer Ueber Shake-Studio). Die uebrigen Pflichtangaben fehlen absichtlich: Impressum und Datenschutz bleiben ausgeblendet.
+# Erfundene Angaben nur für Tests (kein echter Mensch, keine echte Adresse; .invalid ist reserviert). Vollständig, damit Impressum und Datenschutz in den Browsertests erscheinen.
 Name = Max Beispiel
-
+Strasse = Testweg 1
+PLZ = 00000
+Ort = Teststadt
+E-Mail = test@example.invalid
